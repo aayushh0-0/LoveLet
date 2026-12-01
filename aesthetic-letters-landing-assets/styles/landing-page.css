@@ -1,0 +1,110 @@
+/* Starter styles. Integrate into the existing Tailwind/component system;
+   do not replace the project's global stylesheet blindly. */
+.al-site-shell {
+  min-height: 100vh;
+  color: var(--al-forest-deep);
+  background: var(--al-cream);
+  font-family: var(--al-font-body);
+}
+.al-nav {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  width: min(calc(100% - 2rem), var(--al-content-width));
+  margin: 0 auto;
+  padding: .85rem clamp(1rem, 3vw, 2.5rem);
+  border: 1px solid var(--al-border);
+  border-radius: 24px;
+  background: rgba(255, 249, 232, .94);
+  box-shadow: 0 5px 18px rgba(70,49,20,.08);
+}
+.al-brand {
+  font: 700 clamp(1.25rem, 2vw, 1.8rem)/1 var(--al-font-display);
+  white-space: nowrap;
+}
+.al-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: min(calc(100% - 1rem), 1600px);
+  min-height: min(850px, calc(100svh - 5.5rem));
+  margin: .5rem auto 2rem;
+  border: 1px solid var(--al-border);
+  border-radius: 28px;
+  background:
+    linear-gradient(90deg, rgba(255,246,224,.06), rgba(255,246,224,.52) 34%, rgba(255,246,224,.52) 66%, rgba(255,246,224,.04)),
+    url("/assets/images/hero-still-life.webp") center / cover no-repeat,
+    var(--al-parchment);
+}
+.al-hero-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(100% - 2rem, 720px);
+  min-height: inherit;
+  margin: 0 auto;
+  padding: clamp(4rem, 8vw, 7rem) 0;
+  text-align: center;
+}
+.al-eyebrow {
+  color: #5D4B2C;
+  font: 600 .9rem/1.4 var(--al-font-display);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+.al-hero h1 {
+  margin: 1rem 0;
+  color: var(--al-forest-deep);
+  font: 700 clamp(3.25rem, 7.5vw, 6.8rem)/.88 var(--al-font-display);
+  letter-spacing: -.035em;
+}
+.al-hero h1 em { font-weight: 500; }
+.al-hero p {
+  max-width: 590px;
+  color: #514638;
+  font: 500 clamp(1rem, 1.5vw, 1.3rem)/1.55 var(--al-font-display);
+}
+.al-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1.7rem;
+}
+.al-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .7rem;
+  min-height: 54px;
+  padding: .85rem 1.8rem;
+  border: 1px solid var(--al-forest);
+  border-radius: var(--al-radius-pill);
+  color: var(--al-forest-deep);
+  background: rgba(255,249,232,.82);
+  font: 700 1rem var(--al-font-display);
+  text-decoration: none;
+  transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+}
+.al-button:hover { transform: translateY(-2px); box-shadow: var(--al-shadow); }
+.al-button:focus-visible { outline: 3px solid var(--al-hot-pink); outline-offset: 3px; }
+.al-button--primary { color: #fffaf0; background: var(--al-forest-deep); }
+.al-button--primary:hover { background: var(--al-forest); }
+.al-button--accent { color: white; border-color: var(--al-hot-pink); background: var(--al-hot-pink); }
+@media (max-width: 700px) {
+  .al-nav { flex-wrap: wrap; border-radius: 16px; }
+  .al-hero { min-height: 760px; background-position: center; }
+  .al-hero h1 { font-size: clamp(3rem, 15vw, 5rem); }
+  .al-actions { width: 100%; flex-direction: column; align-items: stretch; }
+  .al-button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .al-button { transition: none; }
+  .al-button:hover { transform: none; }
+}

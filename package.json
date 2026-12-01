@@ -1,0 +1,14 @@
+{
+  "name": "letters-monorepo",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend",
+    "shared"
+  ],
+  "scripts": {
+    "dev:frontend": "npm run dev -w frontend",
+    "build:frontend": "npm run build -w frontend",
+    "dev:backend": "npm run dev -w backend"
+  }
+}

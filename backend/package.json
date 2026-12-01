@@ -1,0 +1,10 @@
+{
+  "name": "@letters/backend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "echo \"Backend dev starting in Phase 2\"",
+    "build": "echo \"Backend build in Phase 2\""
+  }
+}
