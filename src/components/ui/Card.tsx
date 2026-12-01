@@ -1,35 +1,45 @@
 import { motion } from 'framer-motion';
 import * as React from 'react';
 
+export type CardVariant = 'soft' | 'outlined' | 'paper' | 'template';
+export type CardPadding = 'none' | 'sm' | 'md' | 'lg';
+
 interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
-  variant?: 'soft' | 'outlined' | 'paper' | 'template';
-  padding?: 'none' | 'sm' | 'md' | 'lg';
-  children: React.ReactNode;
+  variant?: CardVariant;
+  padding?: CardPadding;
+  className?: string;
 }
 
 const Card = React.forwardRef<HTMLDivElement, CardProps>(({ variant = 'soft', padding = 'md', className = '', children }, ref) => {
   const baseStyles =
     'rounded-3xl transition-all duration-300 border overflow-hidden';
 
-  const variants: Record<string, string> = {
-    soft: 'bg-butter-100 border-forest-100 shadow-sm',
-    outlined: 'bg-white border-forest-200 shadow-sm',
-    paper: 'bg-butter-50 border-forest-200 shadow-md',
-    template: 'bg-white border-forest-200 shadow-lg',
+  const variants: Record<CardVariant, string> = {
+    soft:
+      'bg-al-cream border-al-forest-200 shadow-sm',
+    outlined:
+      'bg-white border-al-forest-200 shadow-sm',
+    paper:
+      'bg-al-parchment border-al-forest-200 shadow-md',
+    template:
+      'bg-white border-al-forest-200 shadow-lg',
   };
 
-  const paddings: Record<string, string> = {
+  const paddings: Record<CardPadding, string> = {
     none: 'p-0',
     sm: 'p-4',
     md: 'p-6',
     lg: 'p-8',
   };
 
+  const focusStyles =
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-al-antique-gold focus-visible:ring-offset-2';
+
   return (
     <motion.div
       ref={ref}
-      whileHover={{ y: -4 }}
-      className={`${baseStyles} ${variants[variant]} ${paddings[padding]} ${className}`}
+      whileHover={{ y: -2 }}
+      className={`${baseStyles} ${variants[variant]} ${paddings[padding]} ${className} ${focusStyles}`}
     >
       {children}
     </motion.div>
