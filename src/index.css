@@ -1,0 +1,224 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Design tokens from asset pack / styles/design-tokens.css */
+    --al-cream: #FFF6D0;
+    --al-cream-light: #FFF9E8;
+    --al-cream-100: #FFF9E8;
+    --al-cream-50: #FFFCF5;
+    --al-parchment: #F5E9D5;
+    --al-forest: #2D5A27;
+    --al-forest-deep: #1F421C;
+    --al-forest-50: #F0F5EE;
+    --al-forest-100: #DCE8D8;
+    --al-forest-200: #B9D1B1;
+    --al-forest-300: #8BB78A;
+    --al-forest-400: #5D9D63;
+    --al-forest-500: #3D8340;
+    --al-forest-600: #2D5A27;
+    --al-forest-700: #244B20;
+    --al-forest-800: #1F421C;
+    --al-forest-900: #183516;
+    --al-hot-pink: #FF3EA5;
+    --al-hot-pink-50: #FFF0F7;
+    --al-hot-pink-100: #FFD8E8;
+    --al-hot-pink-200: #FFB0D1;
+    --al-hot-pink-300: #FF88BA;
+    --al-hot-pink-400: #FF60A3;
+    --al-hot-pink-500: #FF3EA5;
+    --al-hot-pink-600: #E02D8C;
+    --al-hot-pink-700: #C11F73;
+    --al-hot-pink-800: #A2185A;
+    --al-hot-pink-900: #831041;
+    --al-sage: #D8E3D1;
+    --al-antique-gold: #C9A86A;
+    --al-antique-gold-50: #F5EFE0;
+    --al-antique-gold-100: #EBDCC1;
+    --al-antique-gold-200: #DCC99A;
+    --al-antique-gold-300: #CEB673;
+    --al-antique-gold-400: #C4A655;
+    --al-antique-gold-500: #B99550;
+    --al-antique-gold-600: #A37F40;
+    --al-antique-gold-700: #8C6933;
+    --al-antique-gold-800: #755326;
+    --al-antique-gold-900: #5E3D19;
+    --al-ink: #3C3325;
+    --al-muted: #756B58;
+    --al-border: rgba(92, 75, 43, .42);
+    --al-shadow: 0 14px 38px rgba(70, 49, 20, .13);
+
+    --font-display: 'EB Garamond', Georgia, serif;
+    --font-body: 'Quicksand', 'Trebuchet MS', sans-serif;
+    --font-script: 'Dancing Script', 'Brush Script MT', cursive;
+    --font-decorative: 'Dancing Script', 'Brush Script MT', cursive;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-al-cream text-al-forest-deep antialiased;
+    font-family: var(--font-body);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+  }
+
+  /* Stationery paper texture for preview areas */
+  .paper-texture {
+    background-image: radial-gradient(#e3ece3 0.5px, transparent 0.5px);
+    background-size: 10px 10px;
+  }
+
+  /* Ribbon decorative element */
+  .ribbon {
+    position: relative;
+    overflow: hidden;
+  }
+  .ribbon::before {
+    content: '';
+    position: absolute;
+    top: -10px;
+    left: -10px;
+    width: 30px;
+    height: 30px;
+    background: #ff3ea5;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    transform: rotate(-45deg);
+    box-shadow: -4px -4px 0 rgba(0,0,0,0.1);
+  }
+
+  /* Postage stamp decorative element */
+  .postage-stamp {
+    border: 2px dashed #2d5a27;
+    border-radius: 4px;
+    background: #fff;
+  }
+
+  /* Worn paper edge */
+  .deckled-edge {
+    mask-image: linear-gradient(to bottom, #000 95%, transparent 100%);
+    mask-size: 100% 102%;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  /* Focus-visible utility for keyboard navigation */
+  .focus-visible\:ring-al-forest-500 {
+    --tw-ring-color: #3D8340;
+  }
+
+  .reduce-motion *,
+  .reduce-motion ::before,
+  .reduce-motion ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-petal-fall {
+    animation: petalFall 10s linear infinite;
+  }
+}
+
+@layer components {
+  /* Button base styles using design tokens */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl font-body transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-al-forest-500 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none select-none;
+  }
+
+  .btn-primary {
+    @apply bg-al-forest-700 text-al-cream border border-al-antique-gold rounded-[9999px] font-display font-semibold text-[18px] shadow-[0_5px_16px_rgba(36,75,32,0.20)] hover:bg-al-forest-600 hover:-translate-y-[2px] hover:shadow-[0_8px_20px_rgba(36,75,32,0.30)];
+  }
+
+  .btn-secondary {
+    @apply bg-al-cream border border-al-antique-gold rounded-[9999px] font-display font-semibold text-[16px] text-al-forest-deep shadow-sm hover:bg-al-parchment;
+  }
+
+  .btn-romantic {
+    @apply bg-al-hot-pink text-white border border-al-hot-pink-700 rounded-[9999px] font-display font-semibold text-[16px] shadow-sm hover:bg-al-hot-pink-600;
+  }
+
+  .btn-ghost {
+    @apply bg-transparent text-al-forest-600 hover:bg-al-cream-100 active:scale-95 border border-transparent;
+  }
+
+  /* Card base styles using design tokens */
+  .card {
+    @apply rounded-3xl transition-all duration-300 border overflow-hidden;
+  }
+
+  .card-paper {
+    @apply bg-al-parchment border-al-forest-200 shadow-md;
+  }
+
+  .card-soft {
+    @apply bg-al-cream border-al-forest-200 shadow-sm;
+  }
+
+  .card-template {
+    @apply bg-white border-al-forest-200 shadow-lg;
+  }
+
+  /* Input styles */
+  .input-stationery {
+    @apply w-full px-4 py-3 rounded-xl border border-al-forest-200 bg-al-cream-50 text-al-forest-deep focus:outline-none focus:ring-2 focus:ring-al-forest-500 transition-colors;
+  }
+
+  .input-stationery:focus-visible {
+    @apply ring-al-antique-gold;
+  }
+
+  /* Decorative styles */
+  .paper-texture {
+    background-image: radial-gradient(#e3ece3 0.5px, transparent 0.5px);
+    background-size: 10px 10px;
+  }
+
+  .ribbon {
+    position: relative;
+    overflow: hidden;
+  }
+  .ribbon::before {
+    content: '';
+    position: absolute;
+    top: -10px;
+    left: -10px;
+    width: 30px;
+    height: 30px;
+    background: #ff3ea5;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    transform: rotate(-45deg);
+    box-shadow: -4px -4px 0 rgba(0,0,0,0.1);
+  }
+
+  .postage-stamp {
+    border: 2px dashed #2d5a27;
+    border-radius: 4px;
+    background: #fff;
+  }
+
+  .deckled-edge {
+    mask-image: linear-gradient(to bottom, #000 95%, transparent 100%);
+    mask-size: 100% 102%;
+  }
+}
+
+@keyframes petalFall {
+  0% {
+    transform: translateY(-10vh) rotate(0deg);
+  }
+  100% {
+    transform: translateY(100vh) rotate(360deg);
+  }
+}
