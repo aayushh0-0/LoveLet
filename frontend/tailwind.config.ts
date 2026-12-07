@@ -1,0 +1,131 @@
+import type { Config } from 'tailwindcss';
+
+const config: Config = {
+  content: [
+    './index.html',
+    './src/**/*.{js,ts,jsx,tsx}',
+  ],
+  theme: {
+    extend: {
+      colors: {
+        // Design tokens from asset pack / styles/design-tokens.css
+        al: {
+          cream: '#FFF6D0',
+          'cream-light': '#FFF9E8',
+          parchment: '#F5E9D5',
+          forest: '#2D5A27',
+          'forest-deep': '#1F421C',
+          'hot-pink': '#FF3EA5',
+          sage: '#D8E3D1',
+          'antique-gold': '#C9A86A',
+          ink: '#3C3325',
+          muted: '#756B58',
+          border: 'rgba(92, 75, 43, .42)',
+        },
+        // Google Stitch design tokens (design-reference/aesthetic_letters_desktop_editor.html)
+        'butter-cream': '#FFF6D0',
+        parchment: '#F5E9D5',
+        'forest-green': '#2D5A27',
+        'hot-pink': '#FF3EA5',
+        'antique-gold': '#C9A86A',
+        sage: '#D8E3D1',
+        primary: '#2D5A27',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D8E3D1',
+        'on-primary-container': '#0A3909',
+        secondary: '#C9A86A',
+        'on-secondary': '#261900',
+        'secondary-container': '#FFEFD6',
+        'on-secondary-container': '#412D00',
+        tertiary: '#FF3EA5',
+        'on-tertiary': '#3D0022',
+        'tertiary-container': '#FFD9E5',
+        'on-tertiary-container': '#3D0022',
+        surface: '#FFF6D0',
+        'surface-parchment': '#F5E9D5',
+        'surface-container-low': '#FBEFDB',
+        'surface-container': '#EDE1CD',
+        'surface-container-highest': '#FFFBFF',
+        'on-surface': '#201B0F',
+        'on-surface-variant': '#4D4637',
+        outline: '#7F7666',
+        'outline-variant': '#D0C5B2',
+        error: '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      boxShadow: {
+        al: '0 14px 38px rgba(70, 49, 20, .13)',
+      },
+      fontFamily: {
+        display: ['var(--font-display)', 'Georgia', 'serif'],
+        body: ['var(--font-body)', '"Trebuchet MS"', 'sans-serif'],
+        script: ['var(--font-script)', '"Brush Script MT"', 'cursive'],
+        headline: ['"EB Garamond"', 'Georgia', 'serif'],
+        title: ['"Quicksand"', 'sans-serif'],
+        label: ['"Quicksand"', 'sans-serif'],
+        'serif-body': ['"EB Garamond"', 'Georgia', 'serif'],
+        'serif-editorial': ['"Playfair Display"', 'Georgia', 'serif'],
+        'editor-serif': ['"Cormorant Garamond"', 'Georgia', 'serif'],
+      },
+      fontSize: {
+        'display-lg': ['42px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '500' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'script-lg': ['36px', { lineHeight: '44px', letterSpacing: '0px', fontWeight: '600' }],
+        'script-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '600' }],
+        'script-md': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      borderRadius: {
+        'card': '22px',
+        'pill': '999px',
+      },
+      spacing: {
+        '18': '4.5rem',
+        '22': '5.5rem',
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'page-turn': '300ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'page-turn': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+      animation: {
+        'float': 'float 6s ease-in-out infinite',
+        'fade-in': 'fadeIn 0.5s ease-out forwards',
+        'petal-fall': 'petalFall 10s linear infinite',
+      },
+      keyframes: {
+        float: {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-10px)' },
+        },
+        fadeIn: {
+          '0%': { opacity: '0' },
+          '100%': { opacity: '1' },
+        },
+        petalFall: {
+          '0%': { transform: 'translateY(-10vh) rotate(0deg)' },
+          '100%': { transform: 'translateY(100vh) rotate(360deg)' },
+        },
+      },
+    },
+  },
+  plugins: [],
+};
+
+export default config;

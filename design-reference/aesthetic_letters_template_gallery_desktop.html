@@ -1,0 +1,475 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aesthetic Letters — Template Gallery</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'butter-cream': '#FFF6D0',
+        'parchment': '#F5E9D5',
+        'forest-green': '#2D5A27',
+        'hot-pink': '#FF3EA5',
+        'antique-gold': '#C9A86A',
+        'sage': '#D8E3D1',
+        'primary': '#2D5A27',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D8E3D1',
+        'on-primary-container': '#0A3909',
+        'secondary': '#C9A86A',
+        'on-secondary': '#261900',
+        'secondary-container': '#FFEFD6',
+        'on-secondary-container': '#412D00',
+        'tertiary': '#FF3EA5',
+        'on-tertiary': '#3D0022',
+        'tertiary-container': '#FFD9E5',
+        'on-tertiary-container': '#3D0022',
+        'surface': '#FFF6D0',
+        'surface-parchment': '#F5E9D5',
+        'surface-container-low': '#FBEFDB',
+        'surface-container': '#EDE1CD',
+        'surface-container-highest': '#FFFBFF',
+        'on-surface': '#201B0F',
+        'on-surface-variant': '#4D4637',
+        'outline': '#7F7666',
+        'outline-variant': '#D0C5B2',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"EB Garamond"', 'sans-serif'],
+        'script': ['"Dancing Script"', 'sans-serif'],
+        'headline': ['"EB Garamond"', 'sans-serif'],
+        'title': ['"Quicksand"', 'sans-serif'],
+        'body': ['"EB Garamond"', 'sans-serif'],
+        'label': ['"Quicksand"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['42px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '500' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'script-lg': ['36px', { lineHeight: '44px', letterSpacing: '0px', fontWeight: '600' }],
+        'script-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '600' }],
+        'script-md': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'page-turn': '300ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'page-turn': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'page-turn': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500..700&amp;family=EB+Garamond:ital,wght@0,400..700;1,400..700&amp;family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .font-serif-editorial { font-family: "Playfair Display", Georgia, serif; }
+    .font-garamond { font-family: "EB Garamond", Georgia, serif; }
+    .font-script-hand { font-family: "Dancing Script", cursive; }
+
+    /* Warm parchment desk texture */
+    .desk-burgundy {
+      background-color: #741B20;
+      background-image: radial-gradient(circle at 50% 45%, #8B2528 0%, #5E1418 100%);
+    }
+    .parchment-sheet {
+      background-color: #F8E8D0;
+      background-image:
+        radial-gradient(ellipse at 20% 15%, rgba(255, 244, 226, 0.7) 0%, transparent 55%),
+        radial-gradient(ellipse at 85% 80%, rgba(197, 161, 106, 0.14) 0%, transparent 50%);
+      box-shadow: 0 24px 60px rgba(45, 12, 14, 0.45);
+    }
+
+    /* Scalloped postage-stamp bottom edge for navbar */
+    .navbar-scallop {
+      background-color: #FFF4E2;
+      box-shadow: 0 4px 14px rgba(73, 49, 38, 0.12);
+    }
+    .navbar-scallop::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -8px;
+      height: 8px;
+      background-image: radial-gradient(circle at 8px 0px, #FFF4E2 5.5px, transparent 6px);
+      background-size: 16px 8px;
+      background-repeat: repeat-x;
+    }
+
+    /* Perforated postage stamp frame */
+    .postage-stamp {
+      background-color: #FFF4E2;
+      padding: 5px;
+      box-shadow: 0 3px 10px rgba(73, 49, 38, 0.18);
+      border: 1px dashed rgba(197, 161, 106, 0.85);
+    }
+
+    /* Diagonal airmail borders */
+    .airmail-burgundy {
+      background: repeating-linear-gradient(
+        -45deg,
+        #8B2528 0px,
+        #8B2528 11px,
+        #FFF4E2 11px,
+        #FFF4E2 22px
+      );
+      box-shadow: 0 18px 38px rgba(73, 49, 38, 0.18), 0 4px 10px rgba(73, 49, 38, 0.1);
+    }
+    .airmail-sage {
+      background: repeating-linear-gradient(
+        -45deg,
+        #657451 0px,
+        #657451 11px,
+        #FFF4E2 11px,
+        #FFF4E2 22px
+      );
+      box-shadow: 0 18px 38px rgba(73, 49, 38, 0.18), 0 4px 10px rgba(73, 49, 38, 0.1);
+    }
+
+    /* Torn-edge inner envelope flap */
+    .torn-flap {
+      clip-path: polygon(
+        0% 0%, 100% 0%, 100% 56%,
+        96% 59%, 92% 57%, 88% 62%, 83% 61%, 78% 66%, 73% 65%, 68% 71%, 63% 70%, 57% 77%, 50% 82%,
+        43% 77%, 37% 70%, 32% 71%, 27% 65%, 22% 66%, 17% 61%, 12% 62%, 8% 57%, 4% 59%, 0% 56%
+      );
+    }
+
+    /* Torn parchment label for Gallery heading */
+    .heading-label {
+      background-color: #FFF4E2;
+      box-shadow: 0 6px 18px rgba(73, 49, 38, 0.12);
+      border: 1px dashed rgba(197, 161, 106, 0.7);
+    }
+
+    /* Wax seals */
+    .wax-burgundy {
+      background: radial-gradient(circle at 35% 30%, #9E2A30 0%, #741B20 60%, #4E1014 100%);
+      box-shadow: 0 6px 14px rgba(73, 49, 38, 0.35), inset 0 2px 3px rgba(255, 220, 220, 0.28);
+    }
+    .wax-olive {
+      background: radial-gradient(circle at 35% 30%, #657451 0%, #495639 60%, #313B25 100%);
+      box-shadow: 0 6px 14px rgba(73, 49, 38, 0.35), inset 0 2px 3px rgba(235, 245, 220, 0.25);
+    }
+  </style>
+</head>
+<body class="desk-burgundy text-[#493126] antialiased">
+  <div class="min-h-[1024px] flex flex-col relative overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Full-Width Scalloped Antique Cream Navbar -->
+    <header class="navbar-scallop relative z-30 w-full px-8 py-3.5">
+      <div class="max-w-[1240px] mx-auto flex items-center justify-between gap-6">
+
+        <!-- Left: Vintage Heart Stamp + Cancellation + Brand Name + Botanical -->
+        <a href="#home" class="flex items-center gap-3 shrink-0 group">
+          <div class="postage-stamp flex items-center justify-center w-10 h-11">
+            <div class="w-full h-full border border-[#C5A16A]/60 flex items-center justify-center bg-[#F8E8D0]">
+              <svg viewBox="0 0 24 24" class="w-5 h-5 text-[#741B20]" fill="currentColor" aria-hidden="true">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Fine Wavy Postal Cancellation Lines -->
+          <svg viewBox="0 0 46 24" class="w-10 h-5 text-[#493126]/45 shrink-0" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
+            <path d="M1 5C7 2 13 8 19 5C25 2 31 8 37 5C41 3 43 4 45 5"></path>
+            <path d="M1 12C7 9 13 15 19 12C25 9 31 15 37 12C41 10 43 11 45 12"></path>
+            <path d="M1 19C7 16 13 22 19 19C25 16 31 22 37 19C41 17 43 18 45 19"></path>
+          </svg>
+
+          <span class="font-serif-editorial text-[22px] font-semibold text-[#493126] tracking-tight">Aesthetic Letters</span>
+
+          <!-- Small Botanical Sprig -->
+          <svg viewBox="0 0 28 28" class="w-6 h-6 text-[#657451] shrink-0" fill="none" aria-hidden="true">
+            <path d="M4 24C10 17 16 11 23 4" stroke="#657451" stroke-width="1.3" stroke-linecap="round"></path>
+            <ellipse cx="12" cy="14" rx="4" ry="2" transform="rotate(-35 12 14)" fill="#8B2528" fill-opacity="0.75"></ellipse>
+            <ellipse cx="17" cy="12" rx="4" ry="2" transform="rotate(20 17 12)" fill="#657451" fill-opacity="0.8"></ellipse>
+            <ellipse cx="20" cy="7" rx="3.5" ry="1.8" transform="rotate(-25 20 7)" fill="#657451" fill-opacity="0.85"></ellipse>
+          </svg>
+        </a>
+
+        <!-- Center Decorative Divider with Heart -->
+        <div class="hidden lg:flex items-center gap-3 flex-1 max-w-xs justify-center" aria-hidden="true">
+          <span class="h-px flex-1 bg-[#C5A16A]/60"></span>
+          <svg viewBox="0 0 16 16" class="w-3 h-3 text-[#741B20]" fill="currentColor">
+            <path d="M8 14.2l-1-0.9C3.6 10.2 1.3 8.1 1.3 5.7 1.3 3.6 2.9 2 5 2c1.2 0 2.3.5 3 1.4C8.7 2.5 9.8 2 11 2c2.1 0 3.7 1.6 3.7 3.7 0 2.4-2.3 4.5-5.7 7.6l-1 0.9z"></path>
+          </svg>
+          <span class="h-px flex-1 bg-[#C5A16A]/60"></span>
+        </div>
+
+        <!-- Right: Navigation Links -->
+        <nav aria-label="Primary" class="flex items-center gap-2 sm:gap-5 shrink-0">
+          <a href="#home" class="font-garamond text-[17px] text-[#493126] hover:text-[#741B20] transition-colors px-2 py-1">Home</a>
+          <a href="#gallery" aria-current="page" class="rounded-full bg-[#741B20] px-5 py-1.5 font-garamond text-[17px] text-[#FFF4E2] shadow-sm transition-colors hover:bg-[#8B2528]">Gallery</a>
+          <a href="#create" class="font-garamond text-[17px] text-[#493126] hover:text-[#741B20] transition-colors px-2 py-1">Create</a>
+          <a href="#sign-in" class="rounded-full border border-[#C5A16A] bg-[#FFF4E2] px-5 py-1.5 font-garamond text-[17px] text-[#493126] transition-colors hover:bg-[#F8E8D0]">Sign In</a>
+        </nav>
+
+      </div>
+    </header>
+
+    <!-- Main Parchment Sheet Resting on Burgundy Desk -->
+    <main class="flex-1 relative flex items-center justify-center px-6 py-10 md:px-10">
+      <div class="parchment-sheet relative w-full max-w-[1200px] rounded-md px-8 py-12 md:px-14 md:py-14 border border-[#C5A16A]/45">
+
+        <!-- Gallery Heading Section -->
+        <section class="text-center max-w-2xl mx-auto mb-12 relative">
+          <div class="inline-flex items-center justify-center gap-5 mb-5">
+            <!-- Left Hand-Drawn Hearts -->
+            <svg viewBox="0 0 44 32" class="w-10 h-8 text-[#741B20]/80" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+              <path d="M16 26C16 26 5 18 5 10.5C5 7.5 7.5 5.5 10.2 5.5C12.5 5.5 14.5 7 16 9C17.5 7 19.5 5.5 21.8 5.5C24.5 5.5 27 7.5 27 10.5C27 18 16 26 16 26Z"></path>
+              <path d="M34 15C34 15 30 11 31 8C31.5 6.8 33 6.8 34 8C35 6.8 36.5 6.8 37 8C38 11 34 15 34 15Z"></path>
+            </svg>
+
+            <!-- Torn Parchment Heading Label with Burgundy Tape -->
+            <div class="relative">
+              <!-- Small Burgundy Tape at Top -->
+              <div class="absolute -top-3 left-1/2 -translate-x-1/2 -rotate-3 w-16 h-4 bg-[#741B20]/90 shadow-sm z-10" aria-hidden="true"></div>
+              <div class="heading-label px-10 py-3 rounded-sm">
+                <h1 class="font-serif-editorial italic text-[36px] md:text-[42px] font-semibold text-[#741B20] leading-tight">
+                  Template Gallery
+                </h1>
+              </div>
+            </div>
+
+            <!-- Right Hand-Drawn Hearts -->
+            <svg viewBox="0 0 44 32" class="w-10 h-8 text-[#741B20]/80" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+              <path d="M12 16C12 16 6 11 7 7.5C7.6 5.8 9.5 5.8 11 7.5C12.5 5.8 14.4 5.8 15 7.5C16 11 12 16 12 16Z"></path>
+              <path d="M27 25C27 25 19 18 20.5 12C21.2 9.5 23.8 9.2 25.5 11.2C27.2 9.2 29.8 9.5 30.5 12C32 18 27 25 27 25Z"></path>
+            </svg>
+          </div>
+
+          <p class="font-garamond text-[19px] text-[#493126] leading-relaxed max-w-xl mx-auto">
+            Choose a starting point for your digital letter. Each template is designed with romantic, vintage stationery aesthetics.
+          </p>
+        </section>
+
+        <!-- Two Large Envelope-Inspired Template Cards -->
+        <section aria-label="Letter templates" class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-stretch">
+
+          <!-- Card 1: Birthday Surprise -->
+          <article id="template-birthday-surprise" data-template-id="birthday-surprise" role="button" tabindex="0" class="template-card group relative cursor-pointer transition-transform duration-300 ease-out hover:-translate-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#741B20] rounded-sm">
+            <!-- Outer Burgundy & Cream Diagonal Airmail Frame -->
+            <div class="airmail-burgundy p-[11px] rounded-sm">
+              <!-- Warm Parchment Envelope Interior -->
+              <div class="relative bg-[#F8E8D0] min-h-[340px] rounded-sm overflow-hidden border border-[#C5A16A]/50 flex flex-col justify-between">
+
+                <!-- Torn-Paper Inner Letter Layer -->
+                <div class="torn-flap relative bg-[#FFF4E2] px-8 pt-10 pb-20 shadow-sm border-b border-[#C5A16A]/30">
+                  <!-- Upper-Right Vintage Birthday Cake Postage Stamp + Cancellation -->
+                  <div class="absolute top-5 right-6 flex items-start gap-1">
+                    <svg viewBox="0 0 60 28" class="w-14 h-7 text-[#493126]/50 mt-2" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
+                      <path d="M2 6C10 2 18 10 26 6C34 2 42 10 50 6C54 4 56 5 58 6"></path>
+                      <path d="M2 13C10 9 18 17 26 13C34 9 42 17 50 13C54 11 56 12 58 13"></path>
+                      <path d="M2 20C10 16 18 24 26 20C34 16 42 24 50 20C54 18 56 19 58 20"></path>
+                    </svg>
+                    <div class="postage-stamp w-16 h-16 shrink-0">
+                      <img src="https://lh3.googleusercontent.com/aida/ALJJyrDWmVamJkIFXnLggBvc3o41zGnhxWBNWPKw9IF7yHIsqHyKPrgZlSspsZXPtJOP7mGEveMkMz3601J5Ud0S0g4oUjUK-_jS_bpNlBfzh0XtsjobRtIGTwxm7-kkoryPRnJfTtoCHPPNvHANznrjMEql88t4DIYETXWjHoGYttzmHMXlbwsfTs95w-GN78GfHdprWAwe4eEouQx9UvbRyvk548tQ8QB4pnQUtiKFhDjr5soUZUTsYg8Odg-vdb8" alt="Vintage birthday cake postage stamp" class="w-full h-full object-cover">
+                    </div>
+                  </div>
+
+                  <!-- Centered Letter Title & Subtitle -->
+                  <div class="relative z-10 text-center max-w-xs mx-auto pt-4">
+                    <h2 class="font-serif-editorial text-[28px] font-semibold text-[#741B20] leading-snug">
+                      Birthday Surprise
+                    </h2>
+                    <div class="h-px w-36 bg-[#C5A16A]/70 mx-auto my-3"></div>
+                    <p class="font-garamond italic text-[19px] text-[#493126]">
+                      A little note, just for you
+                    </p>
+                    <div class="flex items-center justify-center gap-2 mt-3 text-[#741B20]/75" aria-hidden="true">
+                      <span class="h-px w-6 bg-[#C5A16A]"></span>
+                      <span class="text-sm">♡</span>
+                      <span class="h-px w-6 bg-[#C5A16A]"></span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Dried White Baby's Breath Sprig on Left (draping over fold) -->
+                <svg viewBox="0 0 80 180" class="pointer-events-none absolute left-3 bottom-10 z-20 w-16 h-44 text-[#493126]/70 transition-transform duration-500 group-hover:rotate-1" fill="none" aria-hidden="true">
+                  <path d="M18 174C24 128 32 82 42 24" stroke="#657451" stroke-width="1.4" stroke-linecap="round"></path>
+                  <path d="M27 118C18 100 14 82 14 66" stroke="#657451" stroke-width="1.1"></path>
+                  <path d="M33 88C44 72 52 56 58 38" stroke="#657451" stroke-width="1.1"></path>
+                  <circle cx="42" cy="22" r="4" fill="#FFFDF8" stroke="#C5A16A" stroke-width="0.7"></circle>
+                  <circle cx="34" cy="34" r="3.5" fill="#FFFDF8" stroke="#C5A16A" stroke-width="0.7"></circle>
+                  <circle cx="52" cy="36" r="3.5" fill="#FFFDF8" stroke="#C5A16A" stroke-width="0.7"></circle>
+                  <circle cx="14" cy="64" r="3.5" fill="#FFFDF8" stroke="#C5A16A" stroke-width="0.7"></circle>
+                  <circle cx="22" cy="78" r="3" fill="#FFFDF8" stroke="#C5A16A" stroke-width="0.7"></circle>
+                  <circle cx="58" cy="38" r="3" fill="#FFFDF8" stroke="#C5A16A" stroke-width="0.7"></circle>
+                  <circle cx="46" cy="54" r="3.5" fill="#FFFDF8" stroke="#C5A16A" stroke-width="0.7"></circle>
+                </svg>
+
+                <!-- Bottom Twine & Deep Burgundy Heart-Shaped Wax Seal -->
+                <div class="relative h-20 flex items-center justify-center">
+                  <!-- Natural Horizontal Twine -->
+                  <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[2px] bg-[#B49164] shadow-sm"></div>
+                  <!-- Twine Bow Ends -->
+                  <svg viewBox="0 0 120 30" class="w-28 h-8 relative z-10" fill="none" aria-hidden="true">
+                    <path d="M40 14L12 24" stroke="#B49164" stroke-width="1.5" stroke-linecap="round"></path>
+                    <path d="M80 14L108 24" stroke="#B49164" stroke-width="1.5" stroke-linecap="round"></path>
+                  </svg>
+                  <!-- Burgundy Heart Wax Seal -->
+                  <div class="wax-burgundy absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex h-14 w-14 items-center justify-center rounded-full border border-[#4E1014] transition-transform duration-300 group-hover:scale-105">
+                    <div class="absolute inset-[5px] rounded-full border border-[#FFF4E2]/25"></div>
+                    <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#FFF4E2]/45" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                      <path d="M12 20.5l-1.3-1.2C5.8 14.9 3 12.3 3 9c0-2.6 2-4.5 4.5-4.5 1.5 0 3 .7 3.8 1.9h1.4c.8-1.2 2.3-1.9 3.8-1.9 2.5 0 4.5 1.9 4.5 4.5 0 3.3-2.8 5.9-7.7 10.3L12 20.5z"></path>
+                    </svg>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 2: A Heartfelt Apology -->
+          <article id="template-heartfelt-apology" data-template-id="heartfelt-apology" role="button" tabindex="0" class="template-card group relative cursor-pointer transition-transform duration-300 ease-out hover:-translate-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#657451] rounded-sm">
+            <!-- Outer Sage-Green & Cream Diagonal Airmail Frame -->
+            <div class="airmail-sage p-[11px] rounded-sm">
+              <!-- Warm Parchment Envelope Interior -->
+              <div class="relative bg-[#F8E8D0] min-h-[340px] rounded-sm overflow-hidden border border-[#C5A16A]/50 flex flex-col justify-between">
+
+                <!-- Torn-Paper Inner Letter Layer -->
+                <div class="torn-flap relative bg-[#FFF4E2] px-8 pt-10 pb-20 shadow-sm border-b border-[#C5A16A]/30">
+                  <!-- Upper-Right Vintage Sky Postage Stamp + Cancellation -->
+                  <div class="absolute top-5 right-6 flex items-start gap-1">
+                    <svg viewBox="0 0 60 28" class="w-14 h-7 text-[#493126]/50 mt-2" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
+                      <path d="M2 6C10 2 18 10 26 6C34 2 42 10 50 6C54 4 56 5 58 6"></path>
+                      <path d="M2 13C10 9 18 17 26 13C34 9 42 17 50 13C54 11 56 12 58 13"></path>
+                      <path d="M2 20C10 16 18 24 26 20C34 16 42 24 50 20C54 18 56 19 58 20"></path>
+                    </svg>
+                    <div class="postage-stamp w-16 h-16 shrink-0">
+                      <img src="https://lh3.googleusercontent.com/aida/ALJJyrBhJHBwJxgTlk6xHfdPd6moPmllxUJYXHv1ie_5oLdGH1SfbH5MB0vLSK5IuYyu3ZKQ-6ClNYZ9jMKRwmBq_tsolcEmI4W6pdmQJ5W-nItzWPlrIm_lFrxATZqR-R79WAGOPEQomdMlryHf7T33tnsxoZql8hd4kXqR9BGvcWRcshBYKOEQNwxUG8W-WnMyhHbvdQkEllUn-ZkkLU2QinTy8Liu-M14XRzlVk5YKhljmlCIabK7C2HuC7dl" alt="Vintage pastel sky postage stamp" class="w-full h-full object-cover">
+                    </div>
+                  </div>
+
+                  <!-- Centered Letter Title & Subtitle -->
+                  <div class="relative z-10 text-center max-w-xs mx-auto pt-4">
+                    <h2 class="font-serif-editorial text-[28px] font-semibold text-[#741B20] leading-snug">
+                      A Heartfelt Apology
+                    </h2>
+                    <div class="h-px w-36 bg-[#C5A16A]/70 mx-auto my-3"></div>
+                    <p class="font-garamond italic text-[19px] text-[#493126]">
+                      A little note, just for you
+                    </p>
+                    <div class="flex items-center justify-center gap-2 mt-3 text-[#741B20]/75" aria-hidden="true">
+                      <span class="h-px w-6 bg-[#C5A16A]"></span>
+                      <span class="text-sm">♡</span>
+                      <span class="h-px w-6 bg-[#C5A16A]"></span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Dried Lavender Sprig on Right (draping over fold) -->
+                <svg viewBox="0 0 80 170" class="pointer-events-none absolute right-3 bottom-10 z-20 w-16 h-40 transition-transform duration-500 group-hover:-rotate-1" fill="none" aria-hidden="true">
+                  <path d="M36 164C40 120 46 78 52 26" stroke="#657451" stroke-width="1.4" stroke-linecap="round"></path>
+                  <path d="M40 112C30 96 24 80 20 62" stroke="#657451" stroke-width="1.1"></path>
+                  <ellipse cx="52" cy="26" rx="3.2" ry="5" transform="rotate(10 52 26)" fill="#7B6B9E"></ellipse>
+                  <ellipse cx="48" cy="38" rx="3" ry="4.5" transform="rotate(-12 48 38)" fill="#8B7AAE"></ellipse>
+                  <ellipse cx="54" cy="46" rx="3" ry="4.5" transform="rotate(15 54 46)" fill="#6D5E8F"></ellipse>
+                  <ellipse cx="46" cy="56" rx="3" ry="4.5" transform="rotate(-10 46 56)" fill="#7B6B9E"></ellipse>
+                  <ellipse cx="20" cy="60" rx="2.8" ry="4.5" transform="rotate(-18 20 60)" fill="#8B7AAE"></ellipse>
+                  <ellipse cx="26" cy="74" rx="2.8" ry="4" transform="rotate(12 26 74)" fill="#6D5E8F"></ellipse>
+                </svg>
+
+                <!-- Bottom Twine & Dark Olive-Green Botanical Wax Seal -->
+                <div class="relative h-20 flex items-center justify-center">
+                  <!-- Natural Horizontal Twine -->
+                  <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[2px] bg-[#B49164] shadow-sm"></div>
+                  <!-- Twine Bow Ends -->
+                  <svg viewBox="0 0 120 30" class="w-28 h-8 relative z-10" fill="none" aria-hidden="true">
+                    <path d="M40 14L12 24" stroke="#B49164" stroke-width="1.5" stroke-linecap="round"></path>
+                    <path d="M80 14L108 24" stroke="#B49164" stroke-width="1.5" stroke-linecap="round"></path>
+                  </svg>
+                  <!-- Olive-Green Botanical Wax Seal -->
+                  <div class="wax-olive absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex h-14 w-14 items-center justify-center rounded-full border border-[#313B25] transition-transform duration-300 group-hover:scale-105">
+                    <div class="absolute inset-[5px] rounded-full border border-[#FFF4E2]/25"></div>
+                    <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#FFF4E2]/55" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                      <path d="M12 19V5" stroke-linecap="round"></path>
+                      <path d="M12 14C9.5 13.5 8 11.8 8 10C9.8 10 11.4 11.5 12 14Z"></path>
+                      <path d="M12 11.5C14.5 11 16 9.3 16 7.5C14.2 7.5 12.6 9 12 11.5Z"></path>
+                    </svg>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </article>
+
+        </section>
+
+        <!-- Selection Feedback Bar (appears when user clicks a template) -->
+        <div id="selection-status" class="hidden mt-8 rounded-full border border-[#C5A16A] bg-[#FFF4E2] px-6 py-2.5 max-w-md mx-auto items-center justify-between gap-4 shadow-sm">
+          <span id="selection-text" class="font-garamond text-[17px] text-[#493126]">Selected: Birthday Surprise</span>
+          <a href="#create" class="rounded-full bg-[#741B20] px-4 py-1 font-garamond text-[15px] text-[#FFF4E2] hover:bg-[#8B2528]">Open in Editor →</a>
+        </div>
+
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      const cards = document.querySelectorAll('.template-card');
+      const status = document.getElementById('selection-status');
+      const statusText = document.getElementById('selection-text');
+
+      cards.forEach((card) => {
+        const selectCard = () => {
+          cards.forEach((c) => c.classList.remove('ring-2', 'ring-[#741B20]', 'ring-offset-4', 'ring-offset-[#F8E8D0]'));
+          card.classList.add('ring-2', 'ring-[#741B20]', 'ring-offset-4', 'ring-offset-[#F8E8D0]');
+          const title = card.querySelector('h2')?.textContent?.trim() || card.dataset.templateId;
+          statusText.textContent = `Selected: ${title}`;
+          status.classList.remove('hidden');
+          status.classList.add('flex');
+        };
+        card.addEventListener('click', selectCard);
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectCard();
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,673 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aesthetic Letters — Letter Editor</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'butter-cream': '#FFF6D0',
+        'parchment': '#F5E9D5',
+        'forest-green': '#2D5A27',
+        'hot-pink': '#FF3EA5',
+        'antique-gold': '#C9A86A',
+        'sage': '#D8E3D1',
+        'primary': '#2D5A27',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D8E3D1',
+        'on-primary-container': '#0A3909',
+        'secondary': '#C9A86A',
+        'on-secondary': '#261900',
+        'secondary-container': '#FFEFD6',
+        'on-secondary-container': '#412D00',
+        'tertiary': '#FF3EA5',
+        'on-tertiary': '#3D0022',
+        'tertiary-container': '#FFD9E5',
+        'on-tertiary-container': '#3D0022',
+        'surface': '#FFF6D0',
+        'surface-parchment': '#F5E9D5',
+        'surface-container-low': '#FBEFDB',
+        'surface-container': '#EDE1CD',
+        'surface-container-highest': '#FFFBFF',
+        'on-surface': '#201B0F',
+        'on-surface-variant': '#4D4637',
+        'outline': '#7F7666',
+        'outline-variant': '#D0C5B2',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"EB Garamond"', 'sans-serif'],
+        'script': ['"Dancing Script"', 'sans-serif'],
+        'headline': ['"EB Garamond"', 'sans-serif'],
+        'title': ['"Quicksand"', 'sans-serif'],
+        'body': ['"EB Garamond"', 'sans-serif'],
+        'label': ['"Quicksand"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['42px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '500' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'script-lg': ['36px', { lineHeight: '44px', letterSpacing: '0px', fontWeight: '600' }],
+        'script-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '600' }],
+        'script-md': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'page-turn': '300ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'page-turn': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'page-turn': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500..700&amp;family=EB+Garamond:ital,wght@0,400..700;1,400..700&amp;family=Quicksand:wght@400..700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .letter-shadow {
+      box-shadow: 0 18px 44px rgba(32, 27, 15, 0.08), 0 2px 8px rgba(32, 27, 15, 0.04);
+    }
+    .envelope-flap {
+      clip-path: polygon(0 0, 50% 58%, 100% 0);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Studio Header -->
+    <header class="border-b border-outline-variant bg-surface-container-low px-gutter-xl py-gutter-md">
+      <div class="max-w-[1360px] mx-auto flex items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-md">
+          <div class="flex h-10 w-10 items-center justify-center rounded-full border border-antique-gold bg-parchment text-forest-green">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">spa</span>
+          </div>
+          <div>
+            <p class="font-script text-script-md text-on-surface leading-none" data-design-text-token="script-md">Aesthetic Letters</p>
+            <p class="font-label text-label-sm text-on-surface-variant mt-1" data-design-text-token="label-sm">Heirloom Digital Stationery Studio</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-md">
+          <span class="inline-flex items-center gap-gutter-xs rounded-full bg-sage px-gutter-md py-gutter-xs font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-label-lg" aria-hidden="true">check_circle</span>
+            Draft saved
+          </span>
+
+          <!-- COMPONENT: button-secondary -->
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" id="btn-save-draft" class="inline-flex items-center justify-center gap-gutter-sm rounded-full border border-antique-gold bg-surface-container-highest px-gutter-lg py-gutter-sm text-on-surface transition-colors duration-state-change ease-state-change hover:bg-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-antique-gold">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Save Keepsake</span>
+          </button>
+
+          <!-- COMPONENT: button-with-icon -->
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" id="btn-continue-envelope-top" class="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-gutter-sm text-on-primary shadow-sm transition-colors duration-state-change ease-state-change hover:bg-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-antique-gold">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">mail</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Continue to Envelope</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Two-Column Studio Workspace -->
+    <main class="flex-1 max-w-[1360px] w-full mx-auto px-gutter-xl py-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+      <!-- Left Column: Clean Editing Panel + Wax-Sealed Envelope Preview -->
+      <aside class="lg:col-span-4 flex flex-col gap-gutter-lg">
+
+        <!-- Editing Panel Card -->
+        <section class="rounded-md border border-outline-variant bg-surface-container-highest p-gutter-lg">
+          <div class="flex items-center justify-between mb-gutter-md">
+            <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Compose Letter</h1>
+            <span class="font-label text-label-sm text-on-surface-variant" id="page-badge-panel" data-design-text-token="label-sm">Page 1 of 2</span>
+          </div>
+
+          <!-- COMPONENT: tabs-horizontal -->
+          <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+            <div role="tablist" aria-label="Editor sections" class="grid grid-cols-3 gap-gutter-xs rounded-full bg-surface-container p-gutter-xs border border-outline-variant mb-gutter-lg">
+              <button role="tab" id="tab-details" aria-selected="true" aria-controls="panel-details" tabindex="0" class="editor-tab rounded-full bg-surface-container-highest px-gutter-sm py-gutter-sm text-on-surface shadow-sm transition-colors duration-state-change ease-state-change">
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Details</span>
+              </button>
+              <button role="tab" id="tab-typography" aria-selected="false" aria-controls="panel-typography" tabindex="-1" class="editor-tab rounded-full px-gutter-sm py-gutter-sm text-on-surface-variant transition-colors duration-state-change ease-state-change hover:text-on-surface">
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Typography</span>
+              </button>
+              <button role="tab" id="tab-paper" aria-selected="false" aria-controls="panel-paper" tabindex="-1" class="editor-tab rounded-full px-gutter-sm py-gutter-sm text-on-surface-variant transition-colors duration-state-change ease-state-change hover:text-on-surface">
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Paper</span>
+              </button>
+            </div>
+
+            <!-- Panel 1: Details -->
+            <div role="tabpanel" id="panel-details" aria-labelledby="tab-details" class="flex flex-col gap-gutter-md">
+              <!-- COMPONENT: input-field-text -->
+              <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Recipient name</span>
+                <input id="input-recipient" type="text" value="Clara Vance" placeholder="Who is this letter for?" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm font-label text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+              </label>
+
+              <!-- COMPONENT: input-field-icon -->
+              <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Letter title</span>
+                <div class="relative flex items-center">
+                  <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-title-md text-on-surface-variant">edit_note</span>
+                  <input id="input-title" type="text" value="Afternoon Notes from the Conservatory" placeholder="Give your letter a title" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-low pl-10 pr-gutter-md py-gutter-sm font-label text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+                </div>
+              </label>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Message on current page</span>
+                  <span class="font-label text-label-sm text-forest-green" id="char-count" data-design-text-token="label-sm">312 chars</span>
+                </div>
+                <textarea id="input-body" rows="5" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm font-label text-body-md text-on-surface leading-relaxed focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">The morning light through the glasshouse has been extraordinary this week. I pressed two sprigs of garden sage between the pages of my notebook just for you, hoping their quiet scent reaches you before the first winter frost settles over the hills.
+
+Every afternoon at four, I still brew the chamomile tea you brought back from Kyoto and read beside the tall window.</textarea>
+              </label>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Closing signature</span>
+                <input id="input-signature" type="text" value="Yours always, Julian" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm font-label text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary">
+              </label>
+            </div>
+
+            <!-- Panel 2: Typography -->
+            <div role="tabpanel" id="panel-typography" aria-labelledby="tab-typography" class="hidden flex-col gap-gutter-lg">
+              <div>
+                <p class="font-label text-label-sm text-on-surface-variant mb-gutter-sm" data-design-text-token="label-sm">Letter typeface</p>
+                <div class="grid grid-cols-1 gap-gutter-sm">
+                  <button type="button" data-font="garamond" class="font-choice flex items-center justify-between rounded-DEFAULT border border-primary bg-sage px-gutter-md py-gutter-sm text-left text-on-primary-container">
+                    <div>
+                      <span class="block font-headline text-headline-md" data-design-text-token="headline-md">EB Garamond</span>
+                      <span class="block font-label text-label-sm" data-design-text-token="label-sm">Timeless literary serif</span>
+                    </div>
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+                  </button>
+                  <button type="button" data-font="script" class="font-choice flex items-center justify-between rounded-DEFAULT border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm text-left text-on-surface hover:border-antique-gold">
+                    <div>
+                      <span class="block font-script text-script-md" data-design-text-token="script-md">Dancing Script</span>
+                      <span class="block font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Romantic handwritten flow</span>
+                    </div>
+                  </button>
+                  <button type="button" data-font="quicksand" class="font-choice flex items-center justify-between rounded-DEFAULT border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm text-left text-on-surface hover:border-antique-gold">
+                    <div>
+                      <span class="block font-title text-title-md" data-design-text-token="title-md">Quicksand</span>
+                      <span class="block font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Soft, airy modern note</span>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <p class="font-label text-label-sm text-on-surface-variant mb-gutter-sm" data-design-text-token="label-sm">Ink shade</p>
+                <div class="grid grid-cols-3 gap-gutter-sm">
+                  <button type="button" data-ink="sepia" class="ink-choice flex items-center justify-center gap-gutter-xs rounded-full border border-primary bg-sage px-gutter-sm py-gutter-xs font-label text-label-sm text-on-primary-container">
+                    <span class="h-3 w-3 rounded-full bg-on-surface"></span>
+                    Sepia
+                  </button>
+                  <button type="button" data-ink="forest" class="ink-choice flex items-center justify-center gap-gutter-xs rounded-full border border-outline-variant bg-surface-container-low px-gutter-sm py-gutter-xs font-label text-label-sm text-on-surface">
+                    <span class="h-3 w-3 rounded-full bg-forest-green"></span>
+                    Forest
+                  </button>
+                  <button type="button" data-ink="plum" class="ink-choice flex items-center justify-center gap-gutter-xs rounded-full border border-outline-variant bg-surface-container-low px-gutter-sm py-gutter-xs font-label text-label-sm text-on-surface">
+                    <span class="h-3 w-3 rounded-full bg-on-tertiary"></span>
+                    Plum
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 3: Paper & Botanicals -->
+            <div role="tabpanel" id="panel-paper" aria-labelledby="tab-paper" class="hidden flex-col gap-gutter-lg">
+              <div>
+                <p class="font-label text-label-sm text-on-surface-variant mb-gutter-sm" data-design-text-token="label-sm">Stationery paper</p>
+                <div class="grid grid-cols-2 gap-gutter-sm">
+                  <button type="button" data-paper="ivory" class="paper-choice flex items-center gap-gutter-sm rounded-DEFAULT border border-primary bg-sage p-gutter-sm text-left text-on-primary-container">
+                    <span class="h-6 w-6 rounded-full border border-antique-gold bg-surface-container-highest shrink-0"></span>
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">Ivory Cotton</span>
+                  </button>
+                  <button type="button" data-paper="parchment" class="paper-choice flex items-center gap-gutter-sm rounded-DEFAULT border border-outline-variant bg-surface-container-low p-gutter-sm text-left text-on-surface hover:border-antique-gold">
+                    <span class="h-6 w-6 rounded-full border border-antique-gold bg-parchment shrink-0"></span>
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">Parchment</span>
+                  </button>
+                  <button type="button" data-paper="butter" class="paper-choice flex items-center gap-gutter-sm rounded-DEFAULT border border-outline-variant bg-surface-container-low p-gutter-sm text-left text-on-surface hover:border-antique-gold">
+                    <span class="h-6 w-6 rounded-full border border-antique-gold bg-butter-cream shrink-0"></span>
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">Butter Cream</span>
+                  </button>
+                  <button type="button" data-paper="sage" class="paper-choice flex items-center gap-gutter-sm rounded-DEFAULT border border-outline-variant bg-surface-container-low p-gutter-sm text-left text-on-surface hover:border-antique-gold">
+                    <span class="h-6 w-6 rounded-full border border-antique-gold bg-sage shrink-0"></span>
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">Pressed Sage</span>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <p class="font-label text-label-sm text-on-surface-variant mb-gutter-sm" data-design-text-token="label-sm">Botanical &amp; border trim</p>
+                <div class="grid grid-cols-2 gap-gutter-sm">
+                  <button type="button" data-decor="botanical" class="decor-choice rounded-DEFAULT border border-primary bg-sage px-gutter-md py-gutter-sm font-label text-label-sm text-on-primary-container">
+                    Pressed Botanicals
+                  </button>
+                  <button type="button" data-decor="minimal" class="decor-choice rounded-DEFAULT border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface">
+                    Clean Hairline
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <p class="font-label text-label-sm text-on-surface-variant mb-gutter-sm" data-design-text-token="label-sm">Wax seal color</p>
+                <div class="grid grid-cols-3 gap-gutter-sm">
+                  <button type="button" data-seal="gold" class="seal-choice flex items-center justify-center gap-gutter-xs rounded-full border border-primary bg-sage px-gutter-sm py-gutter-xs font-label text-label-sm text-on-primary-container">
+                    <span class="h-3 w-3 rounded-full bg-antique-gold"></span>
+                    Gold
+                  </button>
+                  <button type="button" data-seal="pink" class="seal-choice flex items-center justify-center gap-gutter-xs rounded-full border border-outline-variant bg-surface-container-low px-gutter-sm py-gutter-xs font-label text-label-sm text-on-surface">
+                    <span class="h-3 w-3 rounded-full bg-hot-pink"></span>
+                    Rose Pink
+                  </button>
+                  <button type="button" data-seal="green" class="seal-choice flex items-center justify-center gap-gutter-xs rounded-full border border-outline-variant bg-surface-container-low px-gutter-sm py-gutter-xs font-label text-label-sm text-on-surface">
+                    <span class="h-3 w-3 rounded-full bg-forest-green"></span>
+                    Forest
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Wax-Sealed Envelope Preview Card -->
+        <!-- COMPONENT: card-action -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-md border border-antique-gold bg-parchment p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between">
+            <div>
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Envelope Preview</h2>
+              <p class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Hand-addressed &amp; wax-sealed</p>
+            </div>
+            <span class="inline-flex items-center gap-gutter-xs rounded-full bg-tertiary-container px-gutter-sm py-gutter-xs font-label text-label-sm text-on-tertiary-container" data-design-text-token="label-sm">
+              <span class="h-2 w-2 rounded-full bg-hot-pink"></span>
+              Ready
+            </span>
+          </header>
+
+          <!-- Tactile Envelope Mockup -->
+          <div class="relative rounded-sm border border-antique-gold bg-surface-container-highest p-gutter-md overflow-hidden">
+            <div class="envelope-flap absolute inset-x-0 top-0 h-16 bg-surface-container border-b border-antique-gold/50"></div>
+            <div class="relative z-10 pt-gutter-lg flex items-end justify-between gap-gutter-md">
+              <div class="min-w-0">
+                <p class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">To:</p>
+                <p id="envelope-recipient" class="font-script text-script-md text-on-surface truncate" data-design-text-token="script-md">Clara Vance</p>
+                <p class="font-label text-label-sm text-on-surface-variant mt-gutter-xs" data-design-text-token="label-sm">2 pages · Botanical Edition</p>
+              </div>
+              <div class="relative shrink-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBt0VMQ2e9gssVwsz66fX1GH97WyKmkIfXXpqemWFSNr60aY6Leto6SThyxLdj64uoeAYp-oY4VxdBvlXl8IipJh8dftMGMx59BBRhIfUi2sWoxrS5rLgdaua9WZoPmRI8qkxl-G5gSU8g04jUSI3BzNtYWxVtef9XnAnuwV8ThOFhXv_zCbJQPDQcY66jVCTT8bphgNhQs-TAhGKTPnkglR1qNpu1vsCckefkBP42Uj1WZmTV0FA" alt="Hand-pressed botanical wax seal" class="h-16 w-16 rounded-full object-cover border-2 border-antique-gold shadow-sm">
+                <span id="wax-seal-tint" class="absolute inset-0 rounded-full opacity-25 pointer-events-none"></span>
+              </div>
+            </div>
+          </div>
+
+          <footer>
+            <button type="button" id="btn-continue-envelope-card" class="w-full inline-flex items-center justify-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-gutter-sm text-on-primary transition-colors duration-state-change ease-state-change hover:bg-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-antique-gold">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">mark_email_read</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Continue to Envelope</span>
+            </button>
+          </footer>
+        </article>
+
+      </aside>
+
+      <!-- Right Column: Large Live Letter Preview Desk -->
+      <section class="lg:col-span-8 flex flex-col gap-gutter-md">
+
+        <!-- Multi-Page Navigation & Desk Controls Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md rounded-md border border-outline-variant bg-surface-container-low px-gutter-lg py-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <!-- COMPONENT: button-icon -->
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" id="btn-prev-page" aria-label="Previous page" class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant bg-surface-container-highest text-on-surface transition-colors duration-state-change ease-state-change hover:border-antique-gold hover:bg-parchment disabled:opacity-40">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_left</span>
+            </button>
+
+            <div class="flex items-center gap-gutter-xs px-gutter-sm">
+              <button type="button" data-page="0" class="page-pill rounded-full bg-primary px-gutter-md py-gutter-xs font-label text-label-sm text-on-primary">Page 1</button>
+              <button type="button" data-page="1" class="page-pill rounded-full bg-surface-container-highest border border-outline-variant px-gutter-md py-gutter-xs font-label text-label-sm text-on-surface hover:border-antique-gold">Page 2</button>
+            </div>
+
+            <button type="button" id="btn-next-page" aria-label="Next page" class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant bg-surface-container-highest text-on-surface transition-colors duration-state-change ease-state-change hover:border-antique-gold hover:bg-parchment disabled:opacity-40">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-gutter-md">
+            <span id="paper-status-label" class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Ivory Cotton · EB Garamond</span>
+            <button type="button" id="btn-add-page" class="inline-flex items-center gap-gutter-xs rounded-full border border-antique-gold bg-surface-container-highest px-gutter-md py-gutter-xs font-label text-label-sm text-on-surface hover:bg-parchment">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">add</span>
+              New Page
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Letter Sheet -->
+        <div id="letter-sheet" class="relative rounded-sm border border-antique-gold bg-surface-container-highest letter-shadow p-gutter-xl md:p-section min-h-[760px] flex flex-col justify-between transition-colors duration-page-turn ease-page-turn overflow-hidden">
+          <!-- Inner Heirloom Double Border -->
+          <div class="pointer-events-none absolute inset-4 rounded-sm border border-antique-gold/40"></div>
+
+          <!-- Botanical Corner Illustration -->
+          <div id="botanical-corner" class="pointer-events-none absolute top-6 right-6 w-28 md:w-36 opacity-90">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBZATruzr48o8VW6X64g2IYUKodv4ntKzSK8u-lVbKncGF-zSdWSAAxhtqxnNttGi1XWT13FXa72PBSGdiNM_KXxdu-wQKEJLDPIIm3mjOX6Ekm9jX_PbGmZhY0r6cCkJhvZWhq07MRBp8xnJBqGK0AThTvgG4ieBceqHRLw81oA_28LsOv2Zhx3UOitlwptc2wtgnFUB_-GRb4DklS2bINMmbwzUyYSuSoi8CaIMWUdtNmFItDGFNNAQ" alt="Pressed botanical illustration" class="w-full h-auto rounded-sm object-cover mix-blend-multiply">
+          </div>
+
+          <!-- Letter Content -->
+          <div class="relative z-10 max-w-prose">
+            <div class="flex items-center gap-gutter-sm mb-gutter-lg">
+              <span class="font-label text-label-sm text-on-surface-variant tracking-wider uppercase" data-design-text-token="label-sm">December 7, 2026</span>
+              <span class="h-1 w-1 rounded-full bg-antique-gold"></span>
+              <span id="sheet-page-number" class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Sheet I</span>
+            </div>
+
+            <h2 id="preview-title" class="font-display text-display-lg text-on-surface text-balance mb-gutter-lg pr-28" data-design-text-token="display-lg">
+              Afternoon Notes from the Conservatory
+            </h2>
+
+            <p id="preview-salutation" class="font-script text-script-lg text-forest-green mb-gutter-lg" data-design-text-token="script-lg">
+              Dearest Clara Vance,
+            </p>
+
+            <div id="preview-body" class="font-body text-body-lg text-on-surface text-pretty whitespace-pre-line space-y-4 leading-relaxed" data-design-text-token="body-lg">The morning light through the glasshouse has been extraordinary this week. I pressed two sprigs of garden sage between the pages of my notebook just for you, hoping their quiet scent reaches you before the first winter frost settles over the hills.
+
+Every afternoon at four, I still brew the chamomile tea you brought back from Kyoto and read beside the tall window.</div>
+          </div>
+
+          <!-- Letter Footer & Signature -->
+          <footer class="relative z-10 mt-section pt-gutter-lg border-t border-antique-gold/30 flex items-end justify-between gap-gutter-lg">
+            <div>
+              <p id="preview-signature" class="font-script text-script-lg text-on-surface" data-design-text-token="script-lg">
+                Yours always, Julian
+              </p>
+              <p class="font-label text-label-sm text-on-surface-variant mt-gutter-xs" data-design-text-token="label-sm">Written on Aesthetic Letters</p>
+            </div>
+
+            <div class="flex items-center gap-gutter-sm">
+              <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-tertiary-container text-on-tertiary-container">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">favorite</span>
+              </span>
+            </div>
+          </footer>
+        </div>
+
+      </section>
+    </main>
+
+    <!-- Envelope Transition Preview Modal (triggered by Continue to Envelope) -->
+    <div id="envelope-modal" class="hidden fixed inset-0 z-50 bg-on-surface/40 flex items-center justify-center p-gutter-lg" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="max-w-lg w-full rounded-lg border border-antique-gold bg-parchment p-gutter-xl letter-shadow flex flex-col gap-gutter-lg">
+        <div class="flex items-start justify-between gap-gutter-md">
+          <div>
+            <h2 id="modal-title" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Sealed for Delivery</h2>
+            <p class="font-label text-body-md text-on-surface-variant mt-gutter-xs" data-design-text-token="body-md">Your letter is tucked inside a handmade parchment envelope.</p>
+          </div>
+          <button type="button" id="btn-close-modal" aria-label="Close envelope preview" class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant bg-surface-container-highest text-on-surface hover:bg-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <div class="overflow-hidden rounded-md border border-antique-gold">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCdNkvaAzHYnsGepoveAA9WjzBuGH17JHfmyZM7TgjprQkQXntW3VbM5zXIzZO4YpYa5n68JfYn_BI0sHvewIHwmIqZIxZ5JFfJkEJx6lCVlgITXl-KrKmF01PSMs7tr1t3OWgDBEdVlqLHWLkrXizZfPVORxP8Pamy5EFZgNBpIg9fy5nyznqbxwAeMWNySZOJjl3gaOzS3L4LuZTyW8z-XEH2oEkkEG-mx8a2rCXFIaydnjRtsaVZyzw" alt="Luxury handmade parchment envelope with wax seal" class="w-full h-56 object-cover">
+        </div>
+
+        <div class="flex items-center justify-between gap-gutter-md pt-gutter-xs">
+          <div>
+            <p class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Addressed to</p>
+            <p id="modal-recipient" class="font-script text-script-md text-on-surface" data-design-text-token="script-md">Clara Vance</p>
+          </div>
+          <button type="button" id="btn-back-edit" class="inline-flex items-center gap-gutter-sm rounded-full bg-primary px-gutter-lg py-gutter-sm text-on-primary hover:bg-on-primary-container">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Back to Letter</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      const pages = [
+        "The morning light through the glasshouse has been extraordinary this week. I pressed two sprigs of garden sage between the pages of my notebook just for you, hoping their quiet scent reaches you before the first winter frost settles over the hills.\n\nEvery afternoon at four, I still brew the chamomile tea you brought back from Kyoto and read beside the tall window.",
+        "P.S. I have tucked a pressed wildflower from the conservatory garden inside the envelope fold. Write back whenever the snow begins to fall—I will keep the kettle warm."
+      ];
+      let currentPage = 0;
+
+      const tabs = document.querySelectorAll('.editor-tab');
+      const panels = {
+        'panel-details': document.getElementById('panel-details'),
+        'panel-typography': document.getElementById('panel-typography'),
+        'panel-paper': document.getElementById('panel-paper'),
+      };
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          tabs.forEach((t) => {
+            t.setAttribute('aria-selected', 'false');
+            t.tabIndex = -1;
+            t.classList.remove('bg-surface-container-highest', 'text-on-surface', 'shadow-sm');
+            t.classList.add('text-on-surface-variant');
+          });
+          Object.values(panels).forEach((p) => {
+            p.classList.add('hidden');
+            p.classList.remove('flex');
+          });
+
+          tab.setAttribute('aria-selected', 'true');
+          tab.tabIndex = 0;
+          tab.classList.add('bg-surface-container-highest', 'text-on-surface', 'shadow-sm');
+          tab.classList.remove('text-on-surface-variant');
+
+          const target = panels[tab.getAttribute('aria-controls')];
+          if (target) {
+            target.classList.remove('hidden');
+            target.classList.add('flex');
+          }
+        });
+      });
+
+      const inputRecipient = document.getElementById('input-recipient');
+      const inputTitle = document.getElementById('input-title');
+      const inputBody = document.getElementById('input-body');
+      const inputSignature = document.getElementById('input-signature');
+
+      const previewSalutation = document.getElementById('preview-salutation');
+      const previewTitle = document.getElementById('preview-title');
+      const previewBody = document.getElementById('preview-body');
+      const previewSignature = document.getElementById('preview-signature');
+      const envelopeRecipient = document.getElementById('envelope-recipient');
+      const modalRecipient = document.getElementById('modal-recipient');
+      const charCount = document.getElementById('char-count');
+
+      inputRecipient.addEventListener('input', (e) => {
+        const val = e.target.value.trim() || 'Dear Friend';
+        previewSalutation.textContent = `Dearest ${val},`;
+        envelopeRecipient.textContent = val;
+        modalRecipient.textContent = val;
+      });
+
+      inputTitle.addEventListener('input', (e) => {
+        previewTitle.textContent = e.target.value.trim() || 'Untitled Letter';
+      });
+
+      inputBody.addEventListener('input', (e) => {
+        pages[currentPage] = e.target.value;
+        previewBody.textContent = e.target.value;
+        charCount.textContent = `${e.target.value.length} chars`;
+      });
+
+      inputSignature.addEventListener('input', (e) => {
+        previewSignature.textContent = e.target.value.trim() || 'Warmly,';
+      });
+
+      // Page navigation
+      const pagePills = document.querySelectorAll('.page-pill');
+      const pageBadgePanel = document.getElementById('page-badge-panel');
+      const sheetPageNumber = document.getElementById('sheet-page-number');
+      const btnPrev = document.getElementById('btn-prev-page');
+      const btnNext = document.getElementById('btn-next-page');
+
+      function renderPage(idx) {
+        currentPage = idx;
+        inputBody.value = pages[currentPage] || '';
+        previewBody.textContent = pages[currentPage] || '';
+        charCount.textContent = `${inputBody.value.length} chars`;
+        pageBadgePanel.textContent = `Page ${currentPage + 1} of ${pages.length}`;
+        sheetPageNumber.textContent = currentPage === 0 ? 'Sheet I' : 'Sheet II';
+        previewTitle.classList.toggle('hidden', currentPage > 0);
+        previewSalutation.classList.toggle('hidden', currentPage > 0);
+
+        pagePills.forEach((pill, i) => {
+          if (i === currentPage) {
+            pill.classList.add('bg-primary', 'text-on-primary');
+            pill.classList.remove('bg-surface-container-highest', 'border', 'border-outline-variant', 'text-on-surface');
+          } else {
+            pill.classList.remove('bg-primary', 'text-on-primary');
+            pill.classList.add('bg-surface-container-highest', 'border', 'border-outline-variant', 'text-on-surface');
+          }
+        });
+        btnPrev.disabled = currentPage === 0;
+        btnNext.disabled = currentPage === pages.length - 1;
+      }
+
+      pagePills.forEach((pill) => {
+        pill.addEventListener('click', () => renderPage(Number(pill.dataset.page)));
+      });
+      btnPrev.addEventListener('click', () => { if (currentPage > 0) renderPage(currentPage - 1); });
+      btnNext.addEventListener('click', () => { if (currentPage < pages.length - 1) renderPage(currentPage + 1); });
+
+      // Typography & Ink controls
+      const fontMap = {
+        garamond: ['font-body', 'text-body-lg'],
+        script: ['font-script', 'text-script-md'],
+        quicksand: ['font-label', 'text-body-md'],
+      };
+      document.querySelectorAll('.font-choice').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.font-choice').forEach((b) => {
+            b.classList.remove('border-primary', 'bg-sage', 'text-on-primary-container');
+            b.classList.add('border-outline-variant', 'bg-surface-container-low', 'text-on-surface');
+          });
+          btn.classList.add('border-primary', 'bg-sage', 'text-on-primary-container');
+          btn.classList.remove('border-outline-variant', 'bg-surface-container-low', 'text-on-surface');
+          previewBody.classList.remove('font-body', 'text-body-lg', 'font-script', 'text-script-md', 'font-label', 'text-body-md');
+          previewBody.classList.add(...fontMap[btn.dataset.font]);
+        });
+      });
+
+      const inkMap = { sepia: 'text-on-surface', forest: 'text-forest-green', plum: 'text-on-tertiary' };
+      document.querySelectorAll('.ink-choice').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.ink-choice').forEach((b) => {
+            b.classList.remove('border-primary', 'bg-sage', 'text-on-primary-container');
+            b.classList.add('border-outline-variant', 'bg-surface-container-low', 'text-on-surface');
+          });
+          btn.classList.add('border-primary', 'bg-sage', 'text-on-primary-container');
+          previewBody.classList.remove('text-on-surface', 'text-forest-green', 'text-on-tertiary');
+          previewBody.classList.add(inkMap[btn.dataset.ink]);
+        });
+      });
+
+      // Paper & Decoration controls
+      const letterSheet = document.getElementById('letter-sheet');
+      const paperMap = {
+        ivory: 'bg-surface-container-highest',
+        parchment: 'bg-parchment',
+        butter: 'bg-butter-cream',
+        sage: 'bg-sage',
+      };
+      document.querySelectorAll('.paper-choice').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.paper-choice').forEach((b) => {
+            b.classList.remove('border-primary', 'bg-sage', 'text-on-primary-container');
+            b.classList.add('border-outline-variant', 'bg-surface-container-low', 'text-on-surface');
+          });
+          btn.classList.add('border-primary', 'bg-sage', 'text-on-primary-container');
+          letterSheet.classList.remove('bg-surface-container-highest', 'bg-parchment', 'bg-butter-cream', 'bg-sage');
+          letterSheet.classList.add(paperMap[btn.dataset.paper]);
+        });
+      });
+
+      const botanicalCorner = document.getElementById('botanical-corner');
+      document.querySelectorAll('.decor-choice').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.decor-choice').forEach((b) => {
+            b.classList.remove('border-primary', 'bg-sage', 'text-on-primary-container');
+            b.classList.add('border-outline-variant', 'bg-surface-container-low', 'text-on-surface');
+          });
+          btn.classList.add('border-primary', 'bg-sage', 'text-on-primary-container');
+          botanicalCorner.classList.toggle('hidden', btn.dataset.decor === 'minimal');
+        });
+      });
+
+      const waxTint = document.getElementById('wax-seal-tint');
+      const sealMap = { gold: 'bg-antique-gold', pink: 'bg-hot-pink', green: 'bg-forest-green' };
+      document.querySelectorAll('.seal-choice').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.seal-choice').forEach((b) => {
+            b.classList.remove('border-primary', 'bg-sage', 'text-on-primary-container');
+            b.classList.add('border-outline-variant', 'bg-surface-container-low', 'text-on-surface');
+          });
+          btn.classList.add('border-primary', 'bg-sage', 'text-on-primary-container');
+          waxTint.classList.remove('bg-antique-gold', 'bg-hot-pink', 'bg-forest-green');
+          waxTint.classList.add(sealMap[btn.dataset.seal]);
+        });
+      });
+
+      // Envelope Modal
+      const modal = document.getElementById('envelope-modal');
+      const openModal = () => modal.classList.remove('hidden');
+      const closeModal = () => modal.classList.add('hidden');
+      document.getElementById('btn-continue-envelope-top').addEventListener('click', openModal);
+      document.getElementById('btn-continue-envelope-card').addEventListener('click', openModal);
+      document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+      document.getElementById('btn-back-edit').addEventListener('click', closeModal);
+    })();
+  </script>
+
+
+</body></html>

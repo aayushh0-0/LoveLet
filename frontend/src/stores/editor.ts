@@ -1,0 +1,849 @@
+import { create } from 'zustand';
+import type {
+  EnvelopeConfig,
+  EnvironmentalEffect,
+  LetterElement,
+  LetterElementContent,
+  LetterElementStyle,
+  LetterPage,
+  PageBackgroundConfig,
+  TemplateDefinition,
+  TemplateId,
+} from '@letters/shared';
+
+export const EDITOR_DRAFT_STORAGE_KEY = 'letters-editor-draft-v1';
+export const LEGACY_DRAFT_STORAGE_KEY = 'letters-create-draft';
+export const MAX_HISTORY_STEPS = 50;
+
+export const INITIAL_TEMPLATES: Record<TemplateId, TemplateDefinition> = {
+  birthday: {
+    id: 'birthday',
+    name: 'Birthday Surprise',
+    category: 'Birthday',
+    description:
+      'Make their special day unforgettable with a heartfelt letter, warm memories, and delightful surprises.',
+    primaryColor: '#FF3EA5',
+    accentColor: '#FFF6D0',
+    defaultEnvelopeConfig: {
+      envelopeColor: '#FFF9E8',
+      waxSealColor: '#FF3EA5',
+      waxSealType: 'flower',
+    },
+    defaultEnvironmentalEffect: 'both',
+    defaultBackgroundConfig: {
+      color: '#FFF9E8',
+      texture: 'paper-dots',
+    },
+    defaultFontFamily: 'body',
+    defaultItalic: false,
+    previewImageUrl: '/assets/templates/birthday-preview.svg',
+  },
+  apology: {
+    id: 'apology',
+    name: 'A Heartfelt Apology',
+    category: 'Apology',
+    description:
+      'Some feelings deserve more than a simple sorry. Create a thoughtful letter that expresses what words sometimes cannot.',
+    primaryColor: '#2D5A27',
+    accentColor: '#F5E9D5',
+    defaultEnvelopeConfig: {
+      envelopeColor: '#F5E9D5',
+      waxSealColor: '#2D5A27',
+      waxSealType: 'heart',
+    },
+    defaultEnvironmentalEffect: 'petals',
+    defaultBackgroundConfig: {
+      color: '#F5E9D5',
+      texture: 'parchment',
+    },
+    defaultFontFamily: 'display',
+    defaultItalic: true,
+    previewImageUrl: '/assets/templates/apology-preview.svg',
+  },
+};
+
+export interface EditorSnapshot {
+  title: string;
+  templateId: TemplateId;
+  recipientName: string;
+  closingSignature: string;
+  envelopeConfig: EnvelopeConfig;
+  environmentalEffect: EnvironmentalEffect;
+  musicUrl: string | null;
+  pages: LetterPage[];
+  activePageId: string;
+  selectedElementId: string | null;
+}
+
+export interface EditorState extends EditorSnapshot {
+  elements: LetterElement[];
+  isDirty: boolean;
+  lastSavedAt: string | null;
+  past: EditorSnapshot[];
+  future: EditorSnapshot[];
+
+  // Document-level actions
+  setTitle: (title: string) => void;
+  setRecipientName: (recipientName: string) => void;
+  setClosingSignature: (closingSignature: string) => void;
+  setEnvelopeConfig: (patch: Partial<EnvelopeConfig>) => void;
+  setEnvironmentalEffect: (effect: EnvironmentalEffect) => void;
+  setMusicUrl: (musicUrl: string | null) => void;
+  switchTemplate: (templateId: TemplateId) => void;
+  resetDraft: (templateId?: TemplateId) => void;
+
+  // Page & Element actions
+  addPage: () => void;
+  removePage: (pageId: string) => void;
+  setActivePage: (pageId: string) => void;
+  updateActivePageBackground: (patch: Partial<PageBackgroundConfig>) => void;
+  selectElement: (elementId: string | null) => void;
+  updatePrimaryMessage: (text: string) => void;
+  updateElementContent: (elementId: string, contentPatch: Partial<LetterElementContent>) => void;
+  updateElementStyle: (elementId: string, stylePatch: Partial<LetterElementStyle>) => void;
+  addTextElement: (initialText?: string) => void;
+  removeElement: (elementId: string) => void;
+
+  // History actions
+  undo: () => void;
+  redo: () => void;
+  canUndo: () => boolean;
+  canRedo: () => boolean;
+
+  // Local draft persistence
+  saveDraftToStorage: () => boolean;
+  hydrateDraftFromStorage: (requestedTemplateId?: string | null) => boolean;
+}
+
+function createId(prefix: string): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
+  }
+  return `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function isValidTemplateId(value: unknown): value is TemplateId {
+  return value === 'birthday' || value === 'apology';
+}
+
+function createDefaultPage(
+  templateId: TemplateId,
+  orderIndex: number,
+  pageId = createId('page'),
+  elementId = createId('el')
+): LetterPage {
+  const template = INITIAL_TEMPLATES[templateId];
+  return {
+    id: pageId,
+    letterId: 'local-draft',
+    orderIndex,
+    layoutType: 'centered',
+    backgroundConfig: { ...template.defaultBackgroundConfig },
+    elements: [
+      {
+        id: elementId,
+        pageId,
+        type: 'text',
+        content: { text: '' },
+        styleConfig: {
+          fontFamily: template.defaultFontFamily,
+          fontSize: 'md',
+          textAlign: 'center',
+          color: '#3C3325',
+          italic: template.defaultItalic,
+        },
+        orderIndex: 0,
+      },
+    ],
+  };
+}
+
+export function createInitialSnapshot(templateId: TemplateId = 'birthday'): EditorSnapshot {
+  const template = INITIAL_TEMPLATES[templateId];
+  const firstPage = createDefaultPage(templateId, 0, 'page-1', 'el-1');
+  return {
+    title: '',
+    templateId,
+    recipientName: '',
+    closingSignature: 'With love',
+    envelopeConfig: { ...template.defaultEnvelopeConfig },
+    environmentalEffect: template.defaultEnvironmentalEffect,
+    musicUrl: null,
+    pages: [firstPage],
+    activePageId: firstPage.id,
+    selectedElementId: firstPage.elements[0]?.id ?? null,
+  };
+}
+
+function flattenElements(pages: LetterPage[]): LetterElement[] {
+  return pages.flatMap((page) => page.elements);
+}
+
+function cloneSnapshot(snapshot: EditorSnapshot): EditorSnapshot {
+  return {
+    title: snapshot.title,
+    templateId: snapshot.templateId,
+    recipientName: snapshot.recipientName,
+    closingSignature: snapshot.closingSignature,
+    envelopeConfig: { ...snapshot.envelopeConfig },
+    environmentalEffect: snapshot.environmentalEffect,
+    musicUrl: snapshot.musicUrl,
+    activePageId: snapshot.activePageId,
+    selectedElementId: snapshot.selectedElementId,
+    pages: snapshot.pages.map((page) => ({
+      ...page,
+      backgroundConfig: { ...page.backgroundConfig },
+      elements: page.elements.map((el) => ({
+        ...el,
+        content: { ...el.content },
+        styleConfig: { ...el.styleConfig },
+      })),
+    })),
+  };
+}
+
+function extractSnapshot(state: EditorSnapshot): EditorSnapshot {
+  return cloneSnapshot({
+    title: state.title,
+    templateId: state.templateId,
+    recipientName: state.recipientName,
+    closingSignature: state.closingSignature,
+    envelopeConfig: state.envelopeConfig,
+    environmentalEffect: state.environmentalEffect,
+    musicUrl: state.musicUrl,
+    pages: state.pages,
+    activePageId: state.activePageId,
+    selectedElementId: state.selectedElementId,
+  });
+}
+
+function snapshotsEqual(a: EditorSnapshot, b: EditorSnapshot): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function pushHistory(past: EditorSnapshot[], current: EditorSnapshot): EditorSnapshot[] {
+  const next = [...past, cloneSnapshot(current)];
+  if (next.length > MAX_HISTORY_STEPS) {
+    return next.slice(next.length - MAX_HISTORY_STEPS);
+  }
+  return next;
+}
+
+function sanitizeUrlForStorage(url: unknown): string | undefined {
+  if (typeof url !== 'string' || !url.trim()) return undefined;
+  // Never store base64 data URIs in localStorage to avoid quota exhaustion
+  if (url.trim().toLowerCase().startsWith('data:')) return undefined;
+  return url;
+}
+
+function sanitizeSnapshotForStorage(snapshot: EditorSnapshot): EditorSnapshot {
+  const cleaned = cloneSnapshot(snapshot);
+  cleaned.musicUrl = sanitizeUrlForStorage(cleaned.musicUrl) ?? null;
+  cleaned.pages = cleaned.pages.map((page) => ({
+    ...page,
+    elements: page.elements.map((el) => ({
+      ...el,
+      content: {
+        ...el.content,
+        url: sanitizeUrlForStorage(el.content.url),
+      },
+    })),
+  }));
+  return cleaned;
+}
+
+function parsePersistedSnapshot(raw: unknown): EditorSnapshot | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+
+  // Support legacy { templateId, recipientName, letterTitle, message } format
+  if (typeof obj.letterTitle === 'string' && !Array.isArray(obj.pages)) {
+    const tplId: TemplateId = isValidTemplateId(obj.templateId) ? obj.templateId : 'birthday';
+    const base = createInitialSnapshot(tplId);
+    base.title = obj.letterTitle;
+    base.recipientName = typeof obj.recipientName === 'string' ? obj.recipientName : '';
+    if (typeof obj.message === 'string' && base.pages[0]?.elements[0]) {
+      base.pages[0].elements[0].content.text = obj.message;
+    }
+    return base;
+  }
+
+  if (!Array.isArray(obj.pages) || obj.pages.length === 0) {
+    return null;
+  }
+
+  const templateId: TemplateId = isValidTemplateId(obj.templateId) ? obj.templateId : 'birthday';
+  const template = INITIAL_TEMPLATES[templateId];
+
+  const validPages: LetterPage[] = [];
+  obj.pages.forEach((rawPage, idx) => {
+    if (!rawPage || typeof rawPage !== 'object') return;
+    const p = rawPage as Record<string, unknown>;
+    const pageId = typeof p.id === 'string' && p.id ? p.id : createId('page');
+    const bgRaw = (p.backgroundConfig && typeof p.backgroundConfig === 'object'
+      ? p.backgroundConfig
+      : {}) as Record<string, unknown>;
+    const elsRaw = Array.isArray(p.elements) ? p.elements : [];
+
+    const validElements: LetterElement[] = [];
+    elsRaw.forEach((rawEl, elIdx) => {
+      if (!rawEl || typeof rawEl !== 'object') return;
+      const e = rawEl as Record<string, unknown>;
+      const type =
+        e.type === 'text' || e.type === 'photo' || e.type === 'sticker' || e.type === 'audio'
+          ? e.type
+          : 'text';
+      const contentRaw = (e.content && typeof e.content === 'object' ? e.content : {}) as Record<
+        string,
+        unknown
+      >;
+      const styleRaw = (e.styleConfig && typeof e.styleConfig === 'object'
+        ? e.styleConfig
+        : {}) as Record<string, unknown>;
+
+      validElements.push({
+        id: typeof e.id === 'string' && e.id ? e.id : createId('el'),
+        pageId,
+        type,
+        content: {
+          text: typeof contentRaw.text === 'string' ? contentRaw.text : undefined,
+          url: sanitizeUrlForStorage(contentRaw.url),
+          caption: typeof contentRaw.caption === 'string' ? contentRaw.caption : undefined,
+          stickerId: typeof contentRaw.stickerId === 'string' ? contentRaw.stickerId : undefined,
+        },
+        styleConfig: {
+          fontFamily:
+            styleRaw.fontFamily === 'display' ||
+            styleRaw.fontFamily === 'body' ||
+            styleRaw.fontFamily === 'script'
+              ? styleRaw.fontFamily
+              : template.defaultFontFamily,
+          fontSize:
+            styleRaw.fontSize === 'sm' ||
+            styleRaw.fontSize === 'md' ||
+            styleRaw.fontSize === 'lg' ||
+            styleRaw.fontSize === 'xl'
+              ? styleRaw.fontSize
+              : 'md',
+          textAlign:
+            styleRaw.textAlign === 'left' ||
+            styleRaw.textAlign === 'center' ||
+            styleRaw.textAlign === 'right'
+              ? styleRaw.textAlign
+              : 'center',
+          color: typeof styleRaw.color === 'string' ? styleRaw.color : '#3C3325',
+          italic: typeof styleRaw.italic === 'boolean' ? styleRaw.italic : template.defaultItalic,
+        },
+        orderIndex: typeof e.orderIndex === 'number' ? e.orderIndex : elIdx,
+      });
+    });
+
+    if (validElements.length === 0) {
+      validElements.push(createDefaultPage(templateId, idx, pageId).elements[0]);
+    }
+
+    validPages.push({
+      id: pageId,
+      letterId: typeof p.letterId === 'string' ? p.letterId : 'local-draft',
+      orderIndex: typeof p.orderIndex === 'number' ? p.orderIndex : idx,
+      layoutType:
+        p.layoutType === 'centered' || p.layoutType === 'scrapbook' || p.layoutType === 'split'
+          ? p.layoutType
+          : 'centered',
+      backgroundConfig: {
+        color:
+          typeof bgRaw.color === 'string' ? bgRaw.color : template.defaultBackgroundConfig.color,
+        texture:
+          bgRaw.texture === 'none' || bgRaw.texture === 'paper-dots' || bgRaw.texture === 'parchment'
+            ? bgRaw.texture
+            : template.defaultBackgroundConfig.texture,
+        botanicalTrim:
+          typeof bgRaw.botanicalTrim === 'boolean' ? bgRaw.botanicalTrim : true,
+      },
+      elements: validElements,
+    });
+  });
+
+  if (validPages.length === 0) return null;
+
+  const envRaw = (obj.envelopeConfig && typeof obj.envelopeConfig === 'object'
+    ? obj.envelopeConfig
+    : {}) as Record<string, unknown>;
+
+  const activePageId =
+    typeof obj.activePageId === 'string' && validPages.some((p) => p.id === obj.activePageId)
+      ? obj.activePageId
+      : validPages[0].id;
+
+  const activePage = validPages.find((p) => p.id === activePageId) ?? validPages[0];
+  const selectedElementId =
+    typeof obj.selectedElementId === 'string' &&
+    activePage.elements.some((el) => el.id === obj.selectedElementId)
+      ? obj.selectedElementId
+      : activePage.elements[0]?.id ?? null;
+
+  const effect: EnvironmentalEffect =
+    obj.environmentalEffect === 'petals' ||
+    obj.environmentalEffect === 'maple' ||
+    obj.environmentalEffect === 'both' ||
+    obj.environmentalEffect === 'none'
+      ? obj.environmentalEffect
+      : template.defaultEnvironmentalEffect;
+
+  return {
+    title: typeof obj.title === 'string' ? obj.title : '',
+    templateId,
+    recipientName: typeof obj.recipientName === 'string' ? obj.recipientName : '',
+    closingSignature:
+      typeof obj.closingSignature === 'string' ? obj.closingSignature : 'With love',
+    envelopeConfig: {
+      envelopeColor:
+        typeof envRaw.envelopeColor === 'string'
+          ? envRaw.envelopeColor
+          : template.defaultEnvelopeConfig.envelopeColor,
+      waxSealColor:
+        typeof envRaw.waxSealColor === 'string'
+          ? envRaw.waxSealColor
+          : template.defaultEnvelopeConfig.waxSealColor,
+      waxSealType:
+        envRaw.waxSealType === 'heart' ||
+        envRaw.waxSealType === 'flower' ||
+        envRaw.waxSealType === 'envelope'
+          ? envRaw.waxSealType
+          : template.defaultEnvelopeConfig.waxSealType,
+    },
+    environmentalEffect: effect,
+    musicUrl: sanitizeUrlForStorage(obj.musicUrl) ?? null,
+    pages: validPages,
+    activePageId,
+    selectedElementId,
+  };
+}
+
+function readDraftFromStorage(): { snapshot: EditorSnapshot; savedAt: string | null } | null {
+  if (typeof window === 'undefined' || !window.localStorage) return null;
+
+  try {
+    const rawCurrent = window.localStorage.getItem(EDITOR_DRAFT_STORAGE_KEY);
+    if (rawCurrent) {
+      const parsed = JSON.parse(rawCurrent) as { snapshot?: unknown; savedAt?: unknown } | unknown;
+      const candidate =
+        parsed && typeof parsed === 'object' && 'snapshot' in parsed
+          ? (parsed as { snapshot: unknown }).snapshot
+          : parsed;
+      const snapshot = parsePersistedSnapshot(candidate);
+      if (snapshot) {
+        const savedAt =
+          parsed &&
+          typeof parsed === 'object' &&
+          'savedAt' in parsed &&
+          typeof (parsed as { savedAt: unknown }).savedAt === 'string'
+            ? (parsed as { savedAt: string }).savedAt
+            : null;
+        return { snapshot, savedAt };
+      }
+    }
+  } catch {
+    // Ignore malformed v1 draft and try legacy fallback
+  }
+
+  try {
+    const rawLegacy = window.localStorage.getItem(LEGACY_DRAFT_STORAGE_KEY);
+    if (rawLegacy) {
+      const parsedLegacy = JSON.parse(rawLegacy);
+      const snapshot = parsePersistedSnapshot(parsedLegacy);
+      if (snapshot) {
+        return { snapshot, savedAt: null };
+      }
+    }
+  } catch {
+    // Ignore malformed legacy draft
+  }
+
+  return null;
+}
+
+function writeDraftToStorage(snapshot: EditorSnapshot, savedAt: string): boolean {
+  if (typeof window === 'undefined' || !window.localStorage) return false;
+  try {
+    const payload = {
+      version: 1,
+      savedAt,
+      snapshot: sanitizeSnapshotForStorage(snapshot),
+    };
+    window.localStorage.setItem(EDITOR_DRAFT_STORAGE_KEY, JSON.stringify(payload));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function applyMutation(
+  state: EditorState,
+  buildNext: (draft: EditorSnapshot) => EditorSnapshot
+): Partial<EditorState> | EditorState {
+  const current = extractSnapshot(state);
+  const next = buildNext(cloneSnapshot(current));
+  if (snapshotsEqual(current, next)) {
+    return state;
+  }
+  return {
+    ...next,
+    elements: flattenElements(next.pages),
+    past: pushHistory(state.past, current),
+    future: [],
+    isDirty: true,
+  };
+}
+
+function applyTemplateStyling(snapshot: EditorSnapshot, templateId: TemplateId): EditorSnapshot {
+  const prevTemplate = INITIAL_TEMPLATES[snapshot.templateId];
+  const nextTemplate = INITIAL_TEMPLATES[templateId];
+  const next = cloneSnapshot(snapshot);
+  next.templateId = templateId;
+  next.envelopeConfig = { ...nextTemplate.defaultEnvelopeConfig };
+  next.environmentalEffect = nextTemplate.defaultEnvironmentalEffect;
+  next.pages = next.pages.map((page) => {
+    const usesPrevDefaultBg =
+      page.backgroundConfig.color === prevTemplate.defaultBackgroundConfig.color &&
+      page.backgroundConfig.texture === prevTemplate.defaultBackgroundConfig.texture;
+
+    return {
+      ...page,
+      backgroundConfig: usesPrevDefaultBg
+        ? { ...nextTemplate.defaultBackgroundConfig }
+        : page.backgroundConfig,
+      elements: page.elements.map((el) => {
+        if (el.type !== 'text') return el;
+        const usesPrevDefaultFont =
+          el.styleConfig.fontFamily === prevTemplate.defaultFontFamily &&
+          el.styleConfig.italic === prevTemplate.defaultItalic;
+        return usesPrevDefaultFont
+          ? {
+              ...el,
+              styleConfig: {
+                ...el.styleConfig,
+                fontFamily: nextTemplate.defaultFontFamily,
+                italic: nextTemplate.defaultItalic,
+              },
+            }
+          : el;
+      }),
+    };
+  });
+  return next;
+}
+
+const initialSnapshot = createInitialSnapshot('birthday');
+
+export const useEditorStore = create<EditorState>((set, get) => ({
+  ...initialSnapshot,
+  elements: flattenElements(initialSnapshot.pages),
+  isDirty: false,
+  lastSavedAt: null,
+  past: [],
+  future: [],
+
+  setTitle: (title) =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        draft.title = title;
+        return draft;
+      })
+    ),
+
+  setRecipientName: (recipientName) =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        draft.recipientName = recipientName;
+        return draft;
+      })
+    ),
+
+  setClosingSignature: (closingSignature) =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        draft.closingSignature = closingSignature;
+        return draft;
+      })
+    ),
+
+  setEnvelopeConfig: (patch) =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        draft.envelopeConfig = { ...draft.envelopeConfig, ...patch };
+        return draft;
+      })
+    ),
+
+  setEnvironmentalEffect: (environmentalEffect) =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        draft.environmentalEffect = environmentalEffect;
+        return draft;
+      })
+    ),
+
+  setMusicUrl: (musicUrl) =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        draft.musicUrl = musicUrl;
+        return draft;
+      })
+    ),
+
+  switchTemplate: (templateId) =>
+    set((state) =>
+      applyMutation(state, (draft) => applyTemplateStyling(draft, templateId))
+    ),
+
+  resetDraft: (templateId = 'birthday') => {
+    const fresh = createInitialSnapshot(templateId);
+    set({
+      ...fresh,
+      elements: flattenElements(fresh.pages),
+      isDirty: false,
+      lastSavedAt: null,
+      past: [],
+      future: [],
+    });
+  },
+
+  addPage: () =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        const newPage = createDefaultPage(draft.templateId, draft.pages.length);
+        draft.pages.push(newPage);
+        draft.activePageId = newPage.id;
+        draft.selectedElementId = newPage.elements[0]?.id ?? null;
+        return draft;
+      })
+    ),
+
+  removePage: (pageId) =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        if (draft.pages.length <= 1) return draft;
+        const filtered = draft.pages.filter((p) => p.id !== pageId);
+        if (filtered.length === draft.pages.length) return draft;
+        draft.pages = filtered.map((p, idx) => ({ ...p, orderIndex: idx }));
+        if (draft.activePageId === pageId) {
+          draft.activePageId = draft.pages[0].id;
+          draft.selectedElementId = draft.pages[0].elements[0]?.id ?? null;
+        }
+        return draft;
+      })
+    ),
+
+  setActivePage: (pageId) =>
+    set((state) => {
+      const target = state.pages.find((p) => p.id === pageId);
+      if (!target || state.activePageId === pageId) return state;
+      return {
+        activePageId: pageId,
+        selectedElementId: target.elements[0]?.id ?? null,
+      };
+    }),
+
+  updateActivePageBackground: (patch) =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        draft.pages = draft.pages.map((page) =>
+          page.id === draft.activePageId
+            ? { ...page, backgroundConfig: { ...page.backgroundConfig, ...patch } }
+            : page
+        );
+        return draft;
+      })
+    ),
+
+  selectElement: (elementId) =>
+    set((state) => {
+      if (state.selectedElementId === elementId) return state;
+      return { selectedElementId: elementId };
+    }),
+
+  updatePrimaryMessage: (text) =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        const pageIndex = draft.pages.findIndex((p) => p.id === draft.activePageId);
+        const targetIndex = pageIndex >= 0 ? pageIndex : 0;
+        const targetPage = draft.pages[targetIndex];
+        const selectedText = targetPage.elements.find(
+          (el) => el.id === draft.selectedElementId && el.type === 'text'
+        );
+        const firstText = targetPage.elements.find((el) => el.type === 'text');
+        const targetElement = selectedText ?? firstText;
+
+        if (targetElement) {
+          targetElement.content = { ...targetElement.content, text };
+          draft.selectedElementId = targetElement.id;
+        } else {
+          const template = INITIAL_TEMPLATES[draft.templateId];
+          const newEl: LetterElement = {
+            id: createId('el'),
+            pageId: targetPage.id,
+            type: 'text',
+            content: { text },
+            styleConfig: {
+              fontFamily: template.defaultFontFamily,
+              fontSize: 'md',
+              textAlign: 'center',
+              color: '#3C3325',
+              italic: template.defaultItalic,
+            },
+            orderIndex: targetPage.elements.length,
+          };
+          targetPage.elements.push(newEl);
+          draft.selectedElementId = newEl.id;
+        }
+        return draft;
+      })
+    ),
+
+  updateElementContent: (elementId, contentPatch) =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        draft.pages = draft.pages.map((page) => ({
+          ...page,
+          elements: page.elements.map((el) =>
+            el.id === elementId
+              ? { ...el, content: { ...el.content, ...contentPatch } }
+              : el
+          ),
+        }));
+        return draft;
+      })
+    ),
+
+  updateElementStyle: (elementId, stylePatch) =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        draft.pages = draft.pages.map((page) => ({
+          ...page,
+          elements: page.elements.map((el) =>
+            el.id === elementId
+              ? { ...el, styleConfig: { ...el.styleConfig, ...stylePatch } }
+              : el
+          ),
+        }));
+        return draft;
+      })
+    ),
+
+  addTextElement: (initialText = '') =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        const template = INITIAL_TEMPLATES[draft.templateId];
+        const page = draft.pages.find((p) => p.id === draft.activePageId);
+        if (!page) return draft;
+        const newEl: LetterElement = {
+          id: createId('el'),
+          pageId: page.id,
+          type: 'text',
+          content: { text: initialText },
+          styleConfig: {
+            fontFamily: template.defaultFontFamily,
+            fontSize: 'md',
+            textAlign: 'center',
+            color: '#3C3325',
+            italic: template.defaultItalic,
+          },
+          orderIndex: page.elements.length,
+        };
+        page.elements.push(newEl);
+        draft.selectedElementId = newEl.id;
+        return draft;
+      })
+    ),
+
+  removeElement: (elementId) =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        const page = draft.pages.find((p) => p.elements.some((el) => el.id === elementId));
+        if (!page || page.elements.length <= 1) return draft;
+        page.elements = page.elements
+          .filter((el) => el.id !== elementId)
+          .map((el, idx) => ({ ...el, orderIndex: idx }));
+        if (draft.selectedElementId === elementId) {
+          draft.selectedElementId = page.elements[0]?.id ?? null;
+        }
+        return draft;
+      })
+    ),
+
+  undo: () =>
+    set((state) => {
+      if (state.past.length === 0) return state;
+      const previous = state.past[state.past.length - 1];
+      const current = extractSnapshot(state);
+      const nextPast = state.past.slice(0, -1);
+      return {
+        ...cloneSnapshot(previous),
+        elements: flattenElements(previous.pages),
+        past: nextPast,
+        future: [current, ...state.future].slice(0, MAX_HISTORY_STEPS),
+        isDirty: true,
+      };
+    }),
+
+  redo: () =>
+    set((state) => {
+      if (state.future.length === 0) return state;
+      const [nextSnapshot, ...restFuture] = state.future;
+      const current = extractSnapshot(state);
+      return {
+        ...cloneSnapshot(nextSnapshot),
+        elements: flattenElements(nextSnapshot.pages),
+        past: pushHistory(state.past, current),
+        future: restFuture,
+        isDirty: true,
+      };
+    }),
+
+  canUndo: () => get().past.length > 0,
+  canRedo: () => get().future.length > 0,
+
+  saveDraftToStorage: () => {
+    const state = get();
+    const savedAt = new Date().toISOString();
+    const ok = writeDraftToStorage(extractSnapshot(state), savedAt);
+    if (ok) {
+      set({ isDirty: false, lastSavedAt: savedAt });
+    }
+    return ok;
+  },
+
+  hydrateDraftFromStorage: (requestedTemplateId) => {
+    const persisted = readDraftFromStorage();
+    if (persisted) {
+      let restored = persisted.snapshot;
+      if (isValidTemplateId(requestedTemplateId) && requestedTemplateId !== restored.templateId) {
+        restored = applyTemplateStyling(restored, requestedTemplateId);
+      }
+      set({
+        ...restored,
+        elements: flattenElements(restored.pages),
+        isDirty: false,
+        lastSavedAt: persisted.savedAt,
+        past: [],
+        future: [],
+      });
+      return true;
+    }
+
+    const templateId: TemplateId = isValidTemplateId(requestedTemplateId)
+      ? requestedTemplateId
+      : 'birthday';
+    const fresh = createInitialSnapshot(templateId);
+    set({
+      ...fresh,
+      elements: flattenElements(fresh.pages),
+      isDirty: false,
+      lastSavedAt: null,
+      past: [],
+      future: [],
+    });
+    return false;
+  },
+}));
