@@ -71,7 +71,8 @@ function readPendingIntent(): PendingAuthIntent | null {
     if (
       (parsed.action === 'cloud-save' || parsed.action === 'publish') &&
       typeof parsed.returnTo === 'string' &&
-      parsed.returnTo.startsWith('/')
+      parsed.returnTo.startsWith('/') &&
+      !parsed.returnTo.startsWith('//')
     ) {
       return { action: parsed.action, returnTo: parsed.returnTo };
     }

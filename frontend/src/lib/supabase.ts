@@ -36,5 +36,23 @@ export const supabase: SupabaseClient | null = isSupabaseAuthConfigured
   : null;
 
 export function getApiBaseUrl(): string {
-  return import.meta.env.VITE_API_BASE_URL?.trim() || 'http://localhost:3000/api';
+  const configured = import.meta.env.VITE_API_BASE_URL?.trim();
+  if (configured) {
+    const cleaned = configured.replace(/\/+$/, '');
+    try {
+      const parsed = new URL(cleaned);
+      if (parsed.pathname === '/' || parsed.pathname === '') {
+        return `${parsed.origin}/api`;
+      }
+    } catch {
+      // Allow relative API base paths such as /api
+    }
+    return cleaned;
+  }
+
+  if (import.meta.env.PROD && import.meta.env.MODE !== 'test') {
+    throw new Error('VITE_API_BASE_URL is not configured for production.');
+  }
+
+  return 'http://localhost:5001/api';
 }

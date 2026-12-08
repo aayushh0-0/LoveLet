@@ -1,5 +1,5 @@
 import cors from 'cors';
-import express, { type Express } from 'express';
+import express, { type Express, type Request, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import { getEnv, type AppEnv } from './config/env.js';
@@ -13,6 +13,25 @@ export interface CreateAppOptions {
   env?: AppEnv;
   apiDeps?: ApiRouterDeps;
   extraRoutes?: (app: Express) => void;
+  rateLimitMax?: {
+    api?: number;
+    publicLetters?: number;
+  };
+}
+
+function sendRateLimitResponse(req: Request, res: Response) {
+  const retryAfter = res.getHeader('Retry-After');
+  if (!retryAfter) {
+    res.setHeader('Retry-After', '60');
+  }
+  res.status(429).json({
+    success: false,
+    error: {
+      code: 'RATE_LIMIT_EXCEEDED',
+      message: 'Too many requests, please try again shortly.',
+    },
+    ...(req.requestId ? { requestId: req.requestId } : {}),
+  });
 }
 
 export function createApp(options: CreateAppOptions = {}): Express {
@@ -29,6 +48,11 @@ export function createApp(options: CreateAppOptions = {}): Express {
     })
   );
 
+  const allowedOrigins = new Set<string>([
+    env.FRONTEND_URL,
+    ...(env.CORS_ALLOWED_ORIGINS ?? []),
+  ]);
+
   app.use(
     cors({
       origin: (origin, callback) => {
@@ -36,7 +60,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
           callback(null, true);
           return;
         }
-        if (env.FRONTEND_URL === origin) {
+        if (allowedOrigins.has(origin)) {
           callback(null, true);
           return;
         }
@@ -45,6 +69,20 @@ export function createApp(options: CreateAppOptions = {}): Express {
       credentials: true,
       methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
+      exposedHeaders: ['Retry-After', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset'],
+    })
+  );
+
+  // Dedicated limiter for unauthenticated recipient viewing so editor autosaves
+  // and recipient link opens do not starve one another.
+  app.use(
+    '/api/public/letters',
+    rateLimit({
+      windowMs: 15 * 60 * 1000,
+      max: options.rateLimitMax?.publicLetters ?? (env.NODE_ENV === 'test' ? 1000 : 180),
+      standardHeaders: true,
+      legacyHeaders: true,
+      handler: sendRateLimitResponse,
     })
   );
 
@@ -52,16 +90,11 @@ export function createApp(options: CreateAppOptions = {}): Express {
     '/api',
     rateLimit({
       windowMs: 15 * 60 * 1000,
-      max: env.NODE_ENV === 'test' ? 1000 : 120,
+      max: options.rateLimitMax?.api ?? (env.NODE_ENV === 'test' ? 1000 : 300),
       standardHeaders: true,
-      legacyHeaders: false,
-      message: {
-        success: false,
-        error: {
-          code: 'RATE_LIMIT_EXCEEDED',
-          message: 'Too many requests, please try again shortly.',
-        },
-      },
+      legacyHeaders: true,
+      skip: (req) => req.path.startsWith('/public/letters') || req.path === '/health',
+      handler: sendRateLimitResponse,
     })
   );
 

@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -9,19 +10,25 @@ import HomePage from '../pages/Home';
 import LoginPage from '../pages/Login';
 import { useAuthStore } from '../stores/auth';
 import { useEditorStore } from '../stores/editor';
+import { useUIStore } from '../stores/ui';
 
 function renderWithLayout(initialEntry = '/gallery') {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   return render(
-    <MemoryRouter initialEntries={[initialEntry]}>
-      <Routes>
-        <Route path="/" element={<Layout />}>
-          <Route index element={<HomePage />} />
-          <Route path="gallery" element={<GalleryPage />} />
-          <Route path="create" element={<CreatePage />} />
-          <Route path="login" element={<LoginPage />} />
-        </Route>
-      </Routes>
-    </MemoryRouter>
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <Routes>
+          <Route path="/" element={<Layout />}>
+            <Route index element={<HomePage />} />
+            <Route path="gallery" element={<GalleryPage />} />
+            <Route path="create" element={<CreatePage />} />
+            <Route path="login" element={<LoginPage />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 }
 
@@ -187,5 +194,39 @@ describe('Navbar & Template Gallery Integration', () => {
     const browseBtn = screen.getByRole('button', { name: /Browse Templates/i });
     fireEvent.click(browseBtn);
     expect(screen.getByRole('heading', { name: 'Template Gallery' })).toBeInTheDocument();
+  });
+
+  it('supports interactive Homepage wax seal and respects reduced-motion across Home and Gallery', () => {
+    const { rerender } = renderWithLayout('/');
+
+    const heroSeal = screen.getByRole('button', {
+      name: /Aesthetic Letters burgundy wax seal emblem/i,
+    });
+    expect(heroSeal).toHaveClass('wax-seal-idle');
+    fireEvent.click(heroSeal);
+    expect(heroSeal).toBeInTheDocument();
+
+    useUIStore.getState().setReducedMotion(true);
+    try {
+      rerender(
+        <MemoryRouter initialEntries={['/']}>
+          <Routes>
+            <Route path="/" element={<Layout />}>
+              <Route index element={<HomePage />} />
+              <Route path="gallery" element={<GalleryPage />} />
+              <Route path="create" element={<CreatePage />} />
+              <Route path="login" element={<LoginPage />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      );
+
+      expect(
+        screen.getByRole('button', { name: /Aesthetic Letters burgundy wax seal emblem/i })
+      ).not.toHaveClass('wax-seal-idle');
+      expect(screen.getByRole('button', { name: /Browse Templates/i })).toBeEnabled();
+    } finally {
+      useUIStore.getState().setReducedMotion(false);
+    }
   });
 });

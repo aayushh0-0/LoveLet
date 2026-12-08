@@ -2,7 +2,13 @@ import * as React from 'react';
 import { useReducedMotion, useViewport } from '../hooks/useMedia';
 
 type ParticleType = 'maple' | 'blossom';
-type VisualVariant = 'maple' | 'petal' | 'blossom' | 'wildflower' | 'botanicalPetal';
+type VisualVariant =
+  | 'maple'
+  | 'petal'
+  | 'blossom'
+  | 'wildflower'
+  | 'botanicalPetal'
+  | 'goldSparkle';
 type Depth = 'background' | 'middle' | 'foreground';
 
 interface FallingParticlesProps {
@@ -15,6 +21,8 @@ interface FallingParticlesProps {
   density?: number;
   /** Animation speed multiplier. 1 = normal speed, higher = faster. Defaults to 1. */
   animationSpeed?: number;
+  /** Whether to weave occasional tiny antique-gold sparkles into the falling drift. */
+  includeSparkles?: boolean;
 }
 
 interface Particle {
@@ -56,6 +64,7 @@ const BLOSSOM_PETAL_COLORS = [
 
 const WILDFLOWER_COLORS = ['#FFFDF8', '#FFE8EE', '#FFF5E8'] as const;
 const BOTANICAL_PETAL_COLORS = ['#8DA074', '#A7B88E', '#C9A86A'] as const;
+const GOLD_SPARKLE_COLORS = ['#E8C476', '#F5DC9F', '#D4AF6A'] as const;
 
 const DEPTH_CONFIG: Record<
   Depth,
@@ -79,6 +88,7 @@ const SIZE_BY_DEPTH_VARIANT: Record<Depth, Record<VisualVariant, [number, number
     blossom: [14, 20],
     wildflower: [13, 18],
     botanicalPetal: [10, 14],
+    goldSparkle: [7, 10],
   },
   middle: {
     maple: [22, 32],
@@ -86,6 +96,7 @@ const SIZE_BY_DEPTH_VARIANT: Record<Depth, Record<VisualVariant, [number, number
     blossom: [18, 25],
     wildflower: [16, 22],
     botanicalPetal: [12, 17],
+    goldSparkle: [9, 13],
   },
   foreground: {
     maple: [30, 44],
@@ -93,6 +104,7 @@ const SIZE_BY_DEPTH_VARIANT: Record<Depth, Record<VisualVariant, [number, number
     blossom: [22, 30],
     wildflower: [20, 27],
     botanicalPetal: [14, 20],
+    goldSparkle: [11, 15],
   },
 };
 
@@ -178,6 +190,15 @@ const BOTANICAL_PETAL_SVG = (
   </svg>
 );
 
+const GOLD_SPARKLE_SVG = (
+  <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path
+      fill="currentColor"
+      d="M10 1.5 L11.7 7.6 L18 10 L11.7 12.4 L10 18.5 L8.3 12.4 L2 10 L8.3 7.6 Z"
+    />
+  </svg>
+);
+
 function renderParticleSvg(variant: VisualVariant) {
   switch (variant) {
     case 'maple':
@@ -190,6 +211,8 @@ function renderParticleSvg(variant: VisualVariant) {
       return WILDFLOWER_SVG;
     case 'botanicalPetal':
       return BOTANICAL_PETAL_SVG;
+    case 'goldSparkle':
+      return GOLD_SPARKLE_SVG;
   }
 }
 
@@ -251,7 +274,8 @@ const buildParticles = (
   types: ParticleType[],
   leavesCount: number,
   blossomsCount: number,
-  speedMult: number
+  speedMult: number,
+  sparklesCount: number
 ): Particle[] => {
   const particles: Particle[] = [];
   let id = 0;
@@ -293,11 +317,26 @@ const buildParticles = (
     }
   }
 
+  for (let s = 0; s < sparklesCount; s += 1) {
+    particles.push(
+      createParticle((id += 1), 'goldSparkle', pick(GOLD_SPARKLE_COLORS), height, speedMult * 0.9, {
+        depth: pick(['background', 'middle']),
+      })
+    );
+  }
+
   return particles;
 };
 
 const FallingParticles = React.memo<FallingParticlesProps>(
-  ({ className, particleTypes, particleCount, density = 1, animationSpeed = 1 }) => {
+  ({
+    className,
+    particleTypes,
+    particleCount,
+    density = 1,
+    animationSpeed = 1,
+    includeSparkles = false,
+  }) => {
     const prefersReducedMotion = useReducedMotion();
     const { width, height } = useViewport();
 
@@ -312,19 +351,38 @@ const FallingParticles = React.memo<FallingParticlesProps>(
       }
       const types = (typesKey ? typesKey.split(',') : DEFAULT_PARTICLE_TYPES) as ParticleType[];
       const isCompactViewport = width < 640;
-      const viewportFactor = isCompactViewport ? 0.72 : 1;
+      const viewportFactor = isCompactViewport ? 0.45 : 1;
 
       const leavesCount = Math.min(
         30,
-        explicitLeaves ?? Math.max(4, Math.round(randInt(16, 22) * density * viewportFactor))
+        explicitLeaves ?? Math.max(3, Math.round(randInt(16, 22) * density * viewportFactor))
       );
       const blossomsCount = Math.min(
         42,
-        explicitBlossoms ?? Math.max(6, Math.round(randInt(26, 34) * density * viewportFactor))
+        explicitBlossoms ?? Math.max(4, Math.round(randInt(26, 34) * density * viewportFactor))
       );
+      const sparklesCount = includeSparkles
+        ? Math.max(4, Math.round(10 * density * viewportFactor))
+        : 0;
 
-      return buildParticles(height, types, leavesCount, blossomsCount, animationSpeed);
-    }, [width, height, typesKey, explicitLeaves, explicitBlossoms, density, animationSpeed]);
+      return buildParticles(
+        height,
+        types,
+        leavesCount,
+        blossomsCount,
+        animationSpeed,
+        sparklesCount
+      );
+    }, [
+      width,
+      height,
+      typesKey,
+      explicitLeaves,
+      explicitBlossoms,
+      density,
+      animationSpeed,
+      includeSparkles,
+    ]);
 
     if (prefersReducedMotion || !width || !height) {
       return null;
@@ -347,7 +405,7 @@ const FallingParticles = React.memo<FallingParticlesProps>(
                 height: `${p.size}px`,
                 color: p.color,
                 opacity: p.opacity,
-                filter: p.blur > 0 ? `blur(${p.blur}px)` : undefined,
+                filter: width >= 640 && p.blur > 0 ? `blur(${p.blur}px)` : undefined,
                 animationName: p.animName,
                 animationDuration: `${p.duration.toFixed(2)}s`,
                 animationDelay: `${p.negativeDelay.toFixed(2)}s`,

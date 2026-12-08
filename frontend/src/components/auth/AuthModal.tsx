@@ -28,7 +28,7 @@ const AuthModal: React.FC = () => {
     <AnimatePresence>
       {isAuthModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-al-forest-deep/40 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-al-forest-deep/40 backdrop-blur-sm overflow-y-auto overflow-x-hidden"
           role="dialog"
           aria-modal="true"
           aria-labelledby="auth-modal-title"
@@ -38,7 +38,7 @@ const AuthModal: React.FC = () => {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.2 }}
-            className="w-full max-w-md"
+            className="w-full max-w-md my-auto"
           >
             <Card variant="paper" padding="lg" className="relative space-y-5 text-center">
               <button

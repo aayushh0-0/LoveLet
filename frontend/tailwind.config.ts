@@ -66,6 +66,7 @@ const config: Config = {
         'serif-body': ['"EB Garamond"', 'Georgia', 'serif'],
         'serif-editorial': ['"Playfair Display"', 'Georgia', 'serif'],
         'editor-serif': ['"Cormorant Garamond"', 'Georgia', 'serif'],
+        lora: ['"Lora"', '"EB Garamond"', 'Georgia', 'serif'],
       },
       fontSize: {
         'display-lg': ['42px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '500' }],

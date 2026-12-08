@@ -35,6 +35,21 @@ const EnvSchema = z
       .refine(isHttpOrigin, 'FRONTEND_URL must be an HTTP(S) origin without a path')
       .default('http://localhost:5173')
       .transform((value) => new URL(value).origin),
+    CORS_ALLOWED_ORIGINS: z
+      .string()
+      .optional()
+      .transform((raw) => {
+        if (!raw || !raw.trim()) return [] as string[];
+        return raw
+          .split(',')
+          .map((item) => item.trim())
+          .filter(Boolean);
+      })
+      .refine(
+        (origins) => origins.every(isHttpOrigin),
+        'CORS_ALLOWED_ORIGINS must contain valid HTTP(S) origins without paths'
+      )
+      .transform((origins) => Array.from(new Set(origins.map((origin) => new URL(origin).origin)))),
     LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
     SUPABASE_URL: z
       .string()

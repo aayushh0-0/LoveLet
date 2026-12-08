@@ -3,6 +3,20 @@ import { getEnv } from './config/env.js';
 import { logger } from './utils/logger.js';
 
 const env = getEnv();
+if (env.NODE_ENV === 'production') {
+  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY || !env.SUPABASE_SECRET_KEY) {
+    logger.warn('production_supabase_config_incomplete', {
+      hasUrl: Boolean(env.SUPABASE_URL),
+      hasPublishableKey: Boolean(env.SUPABASE_PUBLISHABLE_KEY),
+      hasSecretKey: Boolean(env.SUPABASE_SECRET_KEY),
+    });
+  }
+  if (env.FRONTEND_URL.startsWith('http://localhost')) {
+    logger.warn('production_frontend_url_is_localhost', {
+      frontendUrl: env.FRONTEND_URL,
+    });
+  }
+}
 const app = createApp({ env });
 
 const server = app.listen(env.PORT, () => {

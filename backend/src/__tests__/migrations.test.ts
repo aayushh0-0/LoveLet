@@ -101,4 +101,22 @@ describe('Supabase Migrations & Security Policy Verification', () => {
     expect(seedSql).not.toContain("'friendship'");
     expect(seedSql).not.toContain("'seasonal'");
   });
+
+  it('grants minimum required privileges to authenticated & service_role while blocking anon on public_links and letters', () => {
+    const privilegesSql = readSql('migrations/0005_publish_share_table_privileges.sql');
+
+    expect(privilegesSql).toContain('REVOKE ALL ON TABLE');
+    expect(privilegesSql).toContain('FROM PUBLIC, anon;');
+    expect(privilegesSql).toContain(
+      'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.public_links TO authenticated;'
+    );
+    expect(privilegesSql).toContain('GRANT SELECT ON TABLE public.public_links TO service_role;');
+    expect(privilegesSql).toContain('GRANT SELECT ON TABLE public.letters TO service_role;');
+    expect(privilegesSql).not.toMatch(
+      /GRANT\s+[^;]*\bON\s+TABLE\s+public\.public_links\b[^;]*\bTO\s+[^;]*\banon\b/i
+    );
+    expect(privilegesSql).not.toMatch(
+      /GRANT\s+(INSERT|UPDATE|DELETE|ALL)[^;]*ON\s+TABLE\s+public\.public_links[^;]*TO\s+service_role/i
+    );
+  });
 });

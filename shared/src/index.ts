@@ -157,3 +157,102 @@ export interface HealthStatus {
 export interface AuthMeResponse {
   user: UserProfile;
 }
+
+export interface LetterContentPayload {
+  closingSignature: string;
+  pages: LetterPage[];
+  activePageId?: string;
+  selectedElementId?: string | null;
+}
+
+export interface CloudLetterSummary {
+  id: string;
+  ownerId: string;
+  title: string;
+  recipientName: string;
+  templateType: TemplateId;
+  status: LetterStatus;
+  version: number;
+  lastAutoSavedAt: string | null;
+  publishedAt?: string | null;
+  shareToken?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CloudLetter extends CloudLetterSummary {
+  templateId: TemplateId | null;
+  isPublic: boolean;
+  envelopeConfig: EnvelopeConfig;
+  environmentalEffect: EnvironmentalEffect;
+  musicUrl: string | null;
+  content: LetterContentPayload;
+  publishedAt: string | null;
+  shareToken?: string | null;
+}
+
+export interface PublicLetterView {
+  title: string;
+  recipientName: string;
+  templateType: TemplateId;
+  envelopeConfig: EnvelopeConfig;
+  environmentalEffect: EnvironmentalEffect;
+  musicUrl: string | null;
+  closingSignature: string;
+  pages: LetterPage[];
+  publishedAt: string;
+}
+
+export interface PublishLetterInput {
+  regenerateToken?: boolean;
+}
+
+export interface PublishLetterResponse {
+  letter: CloudLetter;
+  shareToken: string;
+}
+
+export interface UnpublishLetterResponse {
+  letter: CloudLetter;
+  revokedLinksCount: number;
+}
+
+export interface PublicLetterResponse {
+  letter: PublicLetterView;
+}
+
+export interface CreateLetterInput {
+  title?: string;
+  recipientName?: string;
+  templateType?: TemplateId;
+  envelopeConfig?: EnvelopeConfig;
+  environmentalEffect?: EnvironmentalEffect;
+  musicUrl?: string | null;
+  content?: Partial<LetterContentPayload>;
+  isAutoSave?: boolean;
+}
+
+export interface UpdateLetterInput {
+  title?: string;
+  recipientName?: string;
+  templateType?: TemplateId;
+  envelopeConfig?: EnvelopeConfig;
+  environmentalEffect?: EnvironmentalEffect;
+  musicUrl?: string | null;
+  content?: Partial<LetterContentPayload>;
+  expectedVersion?: number;
+  expectedUpdatedAt?: string;
+  isAutoSave?: boolean;
+}
+
+export interface LettersListResponse {
+  letters: CloudLetterSummary[];
+}
+
+export interface LetterResponse {
+  letter: CloudLetter;
+}
+
+export interface DeleteLetterResponse {
+  deletedId: string;
+}

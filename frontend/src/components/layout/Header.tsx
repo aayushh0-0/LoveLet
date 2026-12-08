@@ -52,7 +52,7 @@ const Header = React.memo(() => {
     <header className="relative z-30 w-full px-3 sm:px-6 pt-3 pb-2.5 bg-transparent">
       <nav
         aria-label="Aesthetic Letters primary navigation"
-        className="navbar-parchment relative mx-auto w-full max-w-[1440px] rounded-[20px] border-[1.5px] border-[#C9A86A] px-4 sm:px-6 py-2.5 sm:py-3 overflow-visible"
+        className="navbar-parchment relative mx-auto w-full max-w-[1440px] rounded-[20px] border-[1.5px] border-[#C9A86A] px-3 sm:px-5 lg:px-6 py-2.5 sm:py-3 overflow-visible"
       >
         {/* Fine Antique-Gold Inner Double Border */}
         <div
@@ -236,11 +236,11 @@ const Header = React.memo(() => {
               </div>
             </div>
 
-            <div className="hidden sm:block h-8 w-px bg-[#C9A86A]/50" aria-hidden="true" />
+            <div className="hidden sm:block md:hidden lg:block h-8 w-px bg-[#C9A86A]/50" aria-hidden="true" />
 
             <div className="flex flex-col">
               <div className="flex items-center gap-1.5">
-                <span className="font-script text-[22px] sm:text-[25px] lg:text-[27px] leading-none font-bold text-[#3C3325] tracking-tight transition-colors group-hover:text-[#76242B]">
+                <span className="font-script text-[20px] sm:text-[24px] lg:text-[27px] leading-none font-bold text-[#3C3325] tracking-tight transition-colors group-hover:text-[#76242B]">
                   Aesthetic Letters
                 </span>
                 <svg
@@ -252,7 +252,7 @@ const Header = React.memo(() => {
                   <path d="M8 0L9.8 6.2L16 8L9.8 9.8L8 16L6.2 9.8L0 8L6.2 6.2L8 0Z" />
                 </svg>
               </div>
-              <span className="hidden sm:block font-headline text-[11px] lg:text-[12px] text-[#3C3325]/80 tracking-wide mt-0.5">
+              <span className="hidden sm:block md:hidden lg:block font-headline text-[11px] lg:text-[12px] text-[#3C3325]/80 tracking-wide mt-0.5">
                 Heirloom Digital Stationery Studio
               </span>
             </div>
@@ -270,10 +270,10 @@ const Header = React.memo(() => {
                   <Link
                     to={to}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 lg:px-4 py-1.5 font-headline text-[15px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#76242B]/45 ${
+                    className={`relative inline-flex items-center gap-1.5 rounded-full px-2.5 lg:px-4 py-1.5 font-headline text-[14px] lg:text-[15px] font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#76242B]/45 ${
                       isActive
                         ? 'bg-[#76242B] border border-[#5E1920] text-[#FFF4E2] shadow-sm hover:bg-[#8B2528]'
-                        : 'border border-transparent text-[#3C3325]/90 hover:bg-[#EFE0C2]/75 hover:text-[#76242B]'
+                        : 'border border-transparent text-[#3C3325]/90 hover:bg-[#EFE0C2]/75 hover:text-[#76242B] after:content-[""] after:absolute after:left-3.5 after:right-3.5 after:bottom-1 after:h-[1px] after:bg-[#C9A86A] after:scale-x-0 hover:after:scale-x-100 after:origin-center after:transition-transform after:duration-200'
                     }`}
                   >
                     <Icon
@@ -303,7 +303,7 @@ const Header = React.memo(() => {
                 <button
                   type="button"
                   onClick={() => void signOut()}
-                  className="btn-save-parchment inline-flex items-center gap-1.5 rounded-full border border-[#C9A86A] px-3.5 py-1.5 font-headline text-[14px] lg:text-[15px] font-medium text-[#3C3325] transition-colors hover:bg-[#F5E9D5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#76242B]/45"
+                  className="btn-save-parchment inline-flex items-center gap-1.5 rounded-full border border-[#C9A86A] px-3 lg:px-3.5 py-1.5 font-headline text-[14px] lg:text-[15px] font-medium text-[#3C3325] transition-colors hover:bg-[#F5E9D5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#76242B]/45"
                 >
                   <LogOut className="h-3.5 w-3.5 text-[#76242B]" strokeWidth={1.85} aria-hidden="true" />
                   <span>Sign Out</span>
@@ -313,7 +313,7 @@ const Header = React.memo(() => {
               <Link
                 to="/login"
                 aria-current={isRouteActive('/login') ? 'page' : undefined}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 font-headline text-[15px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#76242B]/45 ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 lg:px-4 py-1.5 font-headline text-[14px] lg:text-[15px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#76242B]/45 ${
                   isRouteActive('/login')
                     ? 'bg-[#76242B] border-[#5E1920] text-[#FFF4E2] shadow-sm'
                     : 'btn-save-parchment border-[#C9A86A] text-[#3C3325] hover:bg-[#F5E9D5]'
@@ -357,7 +357,7 @@ const Header = React.memo(() => {
               animate={{ opacity: 1, y: 0 }}
               exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
               transition={{ duration: prefersReducedMotion ? 0.01 : 0.18 }}
-              className="md:hidden absolute left-0 right-0 top-full mt-2.5 z-40 rounded-[18px] border-[1.5px] border-[#C9A86A] navbar-parchment p-3 shadow-xl"
+              className="md:hidden absolute left-0 right-0 top-full mt-2.5 z-40 max-h-[calc(100vh-5.5rem)] overflow-y-auto rounded-[18px] border-[1.5px] border-[#C9A86A] navbar-parchment p-3 shadow-xl"
             >
               <div
                 className="pointer-events-none absolute inset-[4px] rounded-[14px] border border-[#C9A86A]/40"

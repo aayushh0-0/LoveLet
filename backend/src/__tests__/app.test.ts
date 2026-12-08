@@ -179,16 +179,29 @@ describe('Backend API Foundation & Middleware', () => {
     expect(res.body.error.code).toBe('CORS_FORBIDDEN');
   });
 
-  it('allows the configured frontend origin', async () => {
+  it('allows the configured frontend origin and CORS_ALLOWED_ORIGINS entries', async () => {
     const app = createApp({
-      env: parseEnv({ NODE_ENV: 'test', FRONTEND_URL: 'https://letters.example' }),
+      env: parseEnv({
+        NODE_ENV: 'test',
+        FRONTEND_URL: 'https://letters.example',
+        CORS_ALLOWED_ORIGINS: 'https://www.letters.example, https://preview.letters.pages.dev/',
+      }),
     });
-    const res = await request(app)
+    const resPrimary = await request(app)
       .get('/api/health')
       .set('Origin', 'https://letters.example');
 
-    expect(res.status).toBe(200);
-    expect(res.headers['access-control-allow-origin']).toBe('https://letters.example');
+    expect(resPrimary.status).toBe(200);
+    expect(resPrimary.headers['access-control-allow-origin']).toBe('https://letters.example');
+
+    const resExtra = await request(app)
+      .get('/api/health')
+      .set('Origin', 'https://preview.letters.pages.dev');
+
+    expect(resExtra.status).toBe(200);
+    expect(resExtra.headers['access-control-allow-origin']).toBe(
+      'https://preview.letters.pages.dev'
+    );
   });
 });
 

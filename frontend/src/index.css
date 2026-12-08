@@ -296,6 +296,279 @@
     animation-timing-function: linear;
     animation-iteration-count: infinite;
   }
+
+  /* Stitch Vintage Envelope Sign-In utilities */
+  .vintage-signin-desk {
+    background-color: #F5E9D5;
+    background-image:
+      radial-gradient(ellipse at 50% 25%, rgba(255, 250, 236, 0.85) 0%, rgba(245, 233, 213, 0.72) 55%, rgba(232, 209, 174, 0.9) 100%);
+  }
+
+  .btn-google-forest {
+    position: relative;
+    overflow: hidden;
+    background-color: #2D5A27;
+    border: 1.5px solid #C9A86A;
+    color: #FFF6D0;
+    box-shadow: 0 4px 12px rgba(45, 90, 39, 0.28), inset 0 1px 0 rgba(255, 246, 208, 0.2);
+    transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1), background-color 170ms ease, box-shadow 170ms ease;
+  }
+
+  .btn-google-forest::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 20%,
+      rgba(255, 246, 208, 0.22) 48%,
+      rgba(201, 168, 106, 0.28) 52%,
+      transparent 80%
+    );
+    transform: translateX(-125%);
+    transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+
+  .btn-google-forest:hover:not(:disabled)::after,
+  .btn-google-forest:focus-visible:not(:disabled)::after {
+    transform: translateX(125%);
+  }
+
+  .btn-google-forest:hover:not(:disabled) {
+    background-color: #23471E;
+    box-shadow: 0 8px 20px rgba(45, 90, 39, 0.36), 0 0 0 2px rgba(201, 168, 106, 0.45);
+    transform: translateY(-1.5px);
+  }
+
+  .btn-google-forest:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+    box-shadow: 0 2px 6px rgba(45, 90, 39, 0.25);
+  }
+
+  .burgundy-envelope-shell {
+    filter: drop-shadow(0 24px 42px rgba(34, 8, 12, 0.42)) drop-shadow(0 6px 14px rgba(34, 8, 12, 0.26));
+  }
+
+  .wax-seal-feather-shadow {
+    box-shadow:
+      0 10px 22px rgba(28, 6, 9, 0.54),
+      0 3px 6px rgba(28, 6, 9, 0.34),
+      inset 0 2px 4px rgba(255, 220, 190, 0.26),
+      inset 0 -4px 8px rgba(38, 6, 10, 0.5);
+  }
+
+  .wax-seal-idle {
+    animation: sealBreathe 4.6s ease-in-out infinite;
+  }
+
+  .wax-seal-shimmer-sweep {
+    background: linear-gradient(
+      115deg,
+      transparent 28%,
+      rgba(255, 240, 196, 0.38) 50%,
+      transparent 72%
+    );
+    animation: sealShimmerSweep 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .wax-seal-ripple {
+    animation: sealRipple 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .seal-mote-twinkle {
+    animation: sealMoteTwinkle var(--mote-dur, 4.2s) ease-in-out var(--mote-delay, 0s) infinite;
+  }
+
+  .signin-petal-drift {
+    will-change: transform, opacity;
+    animation: signInPetalDrift var(--petal-dur, 16s) linear var(--petal-delay, 0s) infinite;
+  }
+
+  .vintage-underline-link {
+    position: relative;
+    text-decoration: none;
+  }
+
+  .vintage-underline-link::after {
+    content: '';
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    bottom: 1px;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(118, 36, 43, 0.45), rgba(201, 168, 106, 0.9), rgba(118, 36, 43, 0.45));
+    transform: scaleX(0.65);
+    transform-origin: center;
+    opacity: 0.65;
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease;
+  }
+
+  .vintage-underline-link:hover::after,
+  .vintage-underline-link:focus-visible::after {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+
+  /* Gallery & Homepage Shared Vintage Animations */
+  .shimmer-sweep-overlay {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .shimmer-sweep-overlay::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      115deg,
+      transparent 22%,
+      rgba(255, 246, 208, 0.34) 48%,
+      rgba(201, 168, 106, 0.28) 52%,
+      transparent 78%
+    );
+    transform: translateX(-130%);
+    transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+
+  .group:hover .shimmer-sweep-overlay::after,
+  .group:focus-visible .shimmer-sweep-overlay::after,
+  .shimmer-sweep-overlay:hover::after,
+  .shimmer-sweep-overlay:focus-visible::after {
+    transform: translateX(130%);
+  }
+
+  .card-border-shimmer::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      120deg,
+      transparent 28%,
+      rgba(255, 246, 208, 0.24) 48%,
+      rgba(217, 173, 92, 0.34) 52%,
+      transparent 72%
+    );
+    transform: translateX(-135%);
+    transition: transform 780ms cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .group:hover .card-border-shimmer::before,
+  .group:focus-visible .card-border-shimmer::before {
+    transform: translateX(135%);
+  }
+
+  .heart-float-slow {
+    animation: heartFloatSlow 5.2s ease-in-out infinite;
+  }
+
+  .botanical-branch-sway {
+    transform-origin: top left;
+    animation: botanicalBranchSway 7.5s ease-in-out infinite;
+  }
+
+  .maple-leaf-sway {
+    transform-origin: top right;
+    animation: mapleLeafSway 6.4s ease-in-out infinite;
+  }
+
+  .stamp-float-idle {
+    animation: stampFloatIdle 6.2s ease-in-out infinite;
+  }
+
+  .hero-cta-float {
+    animation: heroCtaFloat 5.4s ease-in-out infinite;
+  }
+
+  /* My Letters stationery archive sheet & interactive envelopes */
+  .collection-sheet {
+    background-color: #FFF6D0;
+    background-image: radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.55) 0%, transparent 45%),
+      radial-gradient(circle at 82% 88%, rgba(217, 198, 165, 0.25) 0%, transparent 50%);
+    box-shadow: 0 24px 60px rgba(60, 51, 37, 0.22), 0 0 0 1px rgba(201, 168, 106, 0.45);
+  }
+
+  .btn-forest-primary {
+    background: linear-gradient(180deg, #32642B 0%, #2D5A27 100%);
+    color: #FFF6D0;
+    box-shadow: 0 4px 12px rgba(45, 90, 39, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, background 0.22s ease;
+  }
+
+  .btn-forest-primary:hover {
+    background: linear-gradient(180deg, #397031 0%, #264E21 100%);
+    box-shadow: 0 8px 20px rgba(45, 90, 39, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    transform: translateY(-1px);
+  }
+
+  .btn-forest-primary:active {
+    transform: translateY(0);
+  }
+
+  .envelope-card {
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .envelope-card:hover {
+    transform: translateY(-4px);
+  }
+
+  .envelope-stage {
+    filter: drop-shadow(0 8px 16px rgba(60, 51, 37, 0.14));
+    transition: filter 0.32s ease;
+  }
+
+  .envelope-card:hover .envelope-stage {
+    filter: drop-shadow(0 14px 24px rgba(60, 51, 37, 0.22));
+  }
+
+  .letter-peek {
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .envelope-card:hover .letter-peek {
+    transform: translateY(-10px);
+  }
+
+  .wax-seal-badge {
+    overflow: hidden;
+    box-shadow: 0 4px 10px rgba(34, 8, 12, 0.42), inset 0 1px 2px rgba(255, 235, 200, 0.35), inset 0 -2px 4px rgba(0, 0, 0, 0.34);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+  }
+
+  .envelope-card:hover .wax-seal-badge {
+    transform: scale(1.07);
+    box-shadow: 0 6px 15px rgba(118, 36, 43, 0.44), 0 0 12px rgba(201, 168, 106, 0.42), inset 0 1px 2px rgba(255, 235, 200, 0.48);
+  }
+
+  .wax-seal-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: -20%;
+    background: linear-gradient(115deg, transparent 35%, rgba(255, 240, 195, 0.34) 50%, transparent 65%);
+    transform: translateX(-110%);
+    transition: transform 0.65s ease;
+    pointer-events: none;
+  }
+
+  .envelope-card:hover .wax-seal-shimmer::after {
+    transform: translateX(110%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn-forest-primary,
+    .envelope-card,
+    .envelope-stage,
+    .letter-peek,
+    .wax-seal-badge,
+    .wax-seal-shimmer::after {
+      transition: none !important;
+      transform: none !important;
+    }
+  }
 }
 
 @keyframes cancelSweep {
@@ -377,5 +650,118 @@
   }
   100% {
     transform: translateY(100vh) rotate(360deg);
+  }
+}
+
+@keyframes sealBreathe {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.024);
+  }
+}
+
+@keyframes sealShimmerSweep {
+  0% {
+    transform: translateX(-120%) rotate(12deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(130%) rotate(12deg);
+    opacity: 0;
+  }
+}
+
+@keyframes sealRipple {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.72;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes sealMoteTwinkle {
+  0%, 100% {
+    opacity: 0.18;
+    transform: translate3d(0, 0, 0) scale(0.8);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translate3d(var(--mote-dx, 3px), var(--mote-dy, -4px), 0) scale(1.18);
+  }
+}
+
+@keyframes signInPetalDrift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -40px, 0) rotate(var(--petal-r0, 0deg));
+  }
+  10% {
+    opacity: var(--petal-opacity, 0.72);
+  }
+  35% {
+    transform: translate3d(var(--petal-x1, 24px), 32vh, 0) rotate(calc(var(--petal-r0, 0deg) + 110deg));
+  }
+  70% {
+    transform: translate3d(var(--petal-x2, -20px), 70vh, 0) rotate(calc(var(--petal-r0, 0deg) + 235deg));
+  }
+  90% {
+    opacity: var(--petal-opacity, 0.72);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--petal-x3, 18px), 108vh, 0) rotate(var(--petal-r1, 340deg));
+  }
+}
+
+@keyframes heartFloatSlow {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-3px) scale(1.03);
+  }
+}
+
+@keyframes botanicalBranchSway {
+  0%, 100% {
+    transform: rotate(0deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(1.35deg) translate3d(3px, 2px, 0);
+  }
+}
+
+@keyframes mapleLeafSway {
+  0%, 100% {
+    transform: rotate(0deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(-1.6deg) translate3d(-3px, 2px, 0);
+  }
+}
+
+@keyframes stampFloatIdle {
+  0%, 100% {
+    transform: translateY(0) rotate(8deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(6.5deg);
+  }
+}
+
+@keyframes heroCtaFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
   }
 }

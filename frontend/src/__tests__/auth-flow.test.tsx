@@ -1,7 +1,9 @@
 import '@testing-library/jest-dom/vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { lettersApi } from '../lib/api';
 import AuthModal from '../components/auth/AuthModal';
 import ProtectedRoute from '../components/auth/ProtectedRoute';
 import CreatePage from '../pages/Create';
@@ -9,6 +11,14 @@ import DashboardPage from '../pages/Dashboard';
 import LoginPage from '../pages/Login';
 import { useAuthStore } from '../stores/auth';
 import { EDITOR_DRAFT_STORAGE_KEY, useEditorStore } from '../stores/editor';
+import { useUIStore } from '../stores/ui';
+
+function renderWithQuery(ui: React.ReactElement) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+}
 
 describe('Phase 2 Frontend Auth & Guest Editing Flows', () => {
   beforeEach(() => {
@@ -28,11 +38,12 @@ describe('Phase 2 Frontend Auth & Guest Editing Flows', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     cleanup();
   });
 
   it('allows an unauthenticated guest to open /create and edit locally', () => {
-    render(
+    renderWithQuery(
       <MemoryRouter initialEntries={['/create']}>
         <Routes>
           <Route path="/create" element={<CreatePage />} />
@@ -56,7 +67,7 @@ describe('Phase 2 Frontend Auth & Guest Editing Flows', () => {
   });
 
   it('blocks unauthenticated guests from /dashboard and redirects to /login', () => {
-    render(
+    renderWithQuery(
       <MemoryRouter initialEntries={['/dashboard']}>
         <Routes>
           <Route
@@ -77,7 +88,7 @@ describe('Phase 2 Frontend Auth & Guest Editing Flows', () => {
   });
 
   it('preserves local draft and opens Google Sign-In prompt when guest clicks Save to Cloud', () => {
-    render(
+    renderWithQuery(
       <MemoryRouter initialEntries={['/create']}>
         <Routes>
           <Route
@@ -116,6 +127,7 @@ describe('Phase 2 Frontend Auth & Guest Editing Flows', () => {
   });
 
   it('renders protected /dashboard when user session is authenticated and supports signOut', async () => {
+    vi.spyOn(lettersApi, 'list').mockResolvedValue([]);
     useAuthStore.setState({
       user: {
         id: 'user-1',
@@ -128,7 +140,7 @@ describe('Phase 2 Frontend Auth & Guest Editing Flows', () => {
       isConfigured: true,
     });
 
-    render(
+    renderWithQuery(
       <MemoryRouter initialEntries={['/dashboard']}>
         <Routes>
           <Route
@@ -153,7 +165,7 @@ describe('Phase 2 Frontend Auth & Guest Editing Flows', () => {
   });
 
   it('triggers Publish Letter auth gate for guests without losing local draft', () => {
-    render(
+    renderWithQuery(
       <MemoryRouter initialEntries={['/create']}>
         <Routes>
           <Route
@@ -183,5 +195,75 @@ describe('Phase 2 Frontend Auth & Guest Editing Flows', () => {
     expect(window.localStorage.getItem(EDITOR_DRAFT_STORAGE_KEY)).toContain(
       'Ready to publish later.'
     );
+  });
+
+  it('renders vintage envelope Sign In page with navbar, letter copy, Google CTA, local draft link, loading and error states', () => {
+    useAuthStore.setState({
+      isConfigured: true,
+      status: 'loading',
+      error: 'OAuth sign-in failed. Please try again.',
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.getByRole('navigation', { name: /Aesthetic Letters primary navigation/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /Sign In to Your Keepsake Box/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Use Google Sign-In to save drafts to the cloud, open your letter dashboard, and publish shareable letters\./i
+      )
+    ).toBeInTheDocument();
+
+    const googleButton = screen.getByRole('button', { name: /Connecting to Google\.\.\./i });
+    expect(googleButton).toBeDisabled();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'OAuth sign-in failed. Please try again.'
+    );
+    expect(
+      screen.getByRole('link', {
+        name: /Continue drafting locally on \/create without signing in/i,
+      })
+    ).toHaveAttribute('href', '/create');
+
+    const sealBtn = screen.getByRole('button', {
+      name: /Burgundy wax seal with gold feather emblem/i,
+    });
+    expect(sealBtn).toHaveClass('wax-seal-idle');
+    fireEvent.click(sealBtn);
+    expect(sealBtn).toBeInTheDocument();
+  });
+
+  it('respects reduced-motion preference on the Sign In page without breaking controls', () => {
+    useUIStore.getState().setReducedMotion(true);
+    useAuthStore.setState({ isConfigured: true, status: 'unauthenticated', error: null });
+
+    try {
+      const { container } = render(
+        <MemoryRouter initialEntries={['/login']}>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+          </Routes>
+        </MemoryRouter>
+      );
+
+      expect(container.querySelector('.signin-petal-drift')).not.toBeInTheDocument();
+      const sealBtn = screen.getByRole('button', {
+        name: /Burgundy wax seal with gold feather emblem/i,
+      });
+      expect(sealBtn).not.toHaveClass('wax-seal-idle');
+      expect(screen.getByRole('button', { name: /Continue with Google/i })).toBeEnabled();
+    } finally {
+      useUIStore.getState().setReducedMotion(false);
+    }
   });
 });

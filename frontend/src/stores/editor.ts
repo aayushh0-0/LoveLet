@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import type {
+  CloudLetter,
+  CreateLetterInput,
   EnvelopeConfig,
   EnvironmentalEffect,
   LetterElement,
@@ -75,10 +77,20 @@ export interface EditorSnapshot {
   selectedElementId: string | null;
 }
 
+export type CloudSaveStatus = 'idle' | 'unsaved' | 'saving' | 'saved' | 'error' | 'conflict';
+
 export interface EditorState extends EditorSnapshot {
   elements: LetterElement[];
   isDirty: boolean;
+  cloudDirty: boolean;
+  editSeq: number;
   lastSavedAt: string | null;
+  cloudLetterId: string | null;
+  cloudVersion: number | null;
+  cloudUpdatedAt: string | null;
+  cloudSaveStatus: CloudSaveStatus;
+  cloudSaveError: string | null;
+  conflictLetter: CloudLetter | null;
   past: EditorSnapshot[];
   future: EditorSnapshot[];
 
@@ -110,9 +122,27 @@ export interface EditorState extends EditorSnapshot {
   canUndo: () => boolean;
   canRedo: () => boolean;
 
-  // Local draft persistence
+  // Local & Cloud persistence
   saveDraftToStorage: () => boolean;
   hydrateDraftFromStorage: (requestedTemplateId?: string | null) => boolean;
+  hydrateFromCloudLetter: (letter: CloudLetter) => void;
+  setCloudSyncMeta: (
+    patch: Partial<
+      Pick<
+        EditorState,
+        | 'cloudLetterId'
+        | 'cloudVersion'
+        | 'cloudUpdatedAt'
+        | 'cloudSaveStatus'
+        | 'cloudSaveError'
+        | 'conflictLetter'
+        | 'cloudDirty'
+        | 'lastSavedAt'
+        | 'isDirty'
+      >
+    >
+  ) => void;
+  clearCloudBinding: () => void;
 }
 
 function createId(prefix: string): string {
@@ -420,27 +450,70 @@ function parsePersistedSnapshot(raw: unknown): EditorSnapshot | null {
   };
 }
 
-function readDraftFromStorage(): { snapshot: EditorSnapshot; savedAt: string | null } | null {
+export interface PersistedDraftRecord {
+  snapshot: EditorSnapshot;
+  savedAt: string | null;
+  cloudLetterId: string | null;
+  cloudVersion: number | null;
+  cloudUpdatedAt: string | null;
+}
+
+export function hasMeaningfulDraftContent(snapshot: Pick<EditorSnapshot, 'title' | 'recipientName' | 'pages'>): boolean {
+  if (snapshot.title.trim().length > 0 || snapshot.recipientName.trim().length > 0) {
+    return true;
+  }
+  if (snapshot.pages.length > 1) {
+    return true;
+  }
+  return snapshot.pages.some((page) =>
+    page.elements.some(
+      (el) =>
+        (el.type === 'text' && Boolean(el.content.text?.trim())) ||
+        (el.type !== 'text' && Boolean(el.content.url || el.content.stickerId))
+    )
+  );
+}
+
+export function buildCloudLetterInput(
+  snapshot: EditorSnapshot,
+  isAutoSave: boolean
+): CreateLetterInput {
+  const cleaned = sanitizeSnapshotForStorage(snapshot);
+  return {
+    title: cleaned.title,
+    recipientName: cleaned.recipientName,
+    templateType: cleaned.templateId,
+    envelopeConfig: cleaned.envelopeConfig,
+    environmentalEffect: cleaned.environmentalEffect,
+    musicUrl: cleaned.musicUrl,
+    isAutoSave,
+    content: {
+      closingSignature: cleaned.closingSignature,
+      pages: cleaned.pages,
+      activePageId: cleaned.activePageId,
+      selectedElementId: cleaned.selectedElementId,
+    },
+  };
+}
+
+export function readStoredDraftMeta(): PersistedDraftRecord | null {
   if (typeof window === 'undefined' || !window.localStorage) return null;
 
   try {
     const rawCurrent = window.localStorage.getItem(EDITOR_DRAFT_STORAGE_KEY);
     if (rawCurrent) {
-      const parsed = JSON.parse(rawCurrent) as { snapshot?: unknown; savedAt?: unknown } | unknown;
+      const parsed = JSON.parse(rawCurrent) as Record<string, unknown>;
       const candidate =
-        parsed && typeof parsed === 'object' && 'snapshot' in parsed
-          ? (parsed as { snapshot: unknown }).snapshot
-          : parsed;
+        parsed && typeof parsed === 'object' && 'snapshot' in parsed ? parsed.snapshot : parsed;
       const snapshot = parsePersistedSnapshot(candidate);
       if (snapshot) {
-        const savedAt =
-          parsed &&
-          typeof parsed === 'object' &&
-          'savedAt' in parsed &&
-          typeof (parsed as { savedAt: unknown }).savedAt === 'string'
-            ? (parsed as { savedAt: string }).savedAt
-            : null;
-        return { snapshot, savedAt };
+        return {
+          snapshot,
+          savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : null,
+          cloudLetterId: typeof parsed.cloudLetterId === 'string' ? parsed.cloudLetterId : null,
+          cloudVersion: typeof parsed.cloudVersion === 'number' ? parsed.cloudVersion : null,
+          cloudUpdatedAt: typeof parsed.cloudUpdatedAt === 'string' ? parsed.cloudUpdatedAt : null,
+        };
       }
     }
   } catch {
@@ -453,7 +526,13 @@ function readDraftFromStorage(): { snapshot: EditorSnapshot; savedAt: string | n
       const parsedLegacy = JSON.parse(rawLegacy);
       const snapshot = parsePersistedSnapshot(parsedLegacy);
       if (snapshot) {
-        return { snapshot, savedAt: null };
+        return {
+          snapshot,
+          savedAt: null,
+          cloudLetterId: null,
+          cloudVersion: null,
+          cloudUpdatedAt: null,
+        };
       }
     }
   } catch {
@@ -463,12 +542,33 @@ function readDraftFromStorage(): { snapshot: EditorSnapshot; savedAt: string | n
   return null;
 }
 
-function writeDraftToStorage(snapshot: EditorSnapshot, savedAt: string): boolean {
+export function clearDraftFromStorage(): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.removeItem(EDITOR_DRAFT_STORAGE_KEY);
+    window.localStorage.removeItem(LEGACY_DRAFT_STORAGE_KEY);
+  } catch {
+    // Ignore storage removal errors
+  }
+}
+
+function writeDraftToStorage(
+  snapshot: EditorSnapshot,
+  savedAt: string,
+  cloudMeta?: {
+    cloudLetterId: string | null;
+    cloudVersion: number | null;
+    cloudUpdatedAt: string | null;
+  }
+): boolean {
   if (typeof window === 'undefined' || !window.localStorage) return false;
   try {
     const payload = {
       version: 1,
       savedAt,
+      cloudLetterId: cloudMeta?.cloudLetterId ?? null,
+      cloudVersion: cloudMeta?.cloudVersion ?? null,
+      cloudUpdatedAt: cloudMeta?.cloudUpdatedAt ?? null,
       snapshot: sanitizeSnapshotForStorage(snapshot),
     };
     window.localStorage.setItem(EDITOR_DRAFT_STORAGE_KEY, JSON.stringify(payload));
@@ -493,6 +593,10 @@ function applyMutation(
     past: pushHistory(state.past, current),
     future: [],
     isDirty: true,
+    cloudDirty: true,
+    editSeq: state.editSeq + 1,
+    cloudSaveStatus: state.cloudSaveStatus === 'conflict' ? 'conflict' : 'unsaved',
+    cloudSaveError: null,
   };
 }
 
@@ -540,7 +644,15 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   ...initialSnapshot,
   elements: flattenElements(initialSnapshot.pages),
   isDirty: false,
+  cloudDirty: false,
+  editSeq: 0,
   lastSavedAt: null,
+  cloudLetterId: null,
+  cloudVersion: null,
+  cloudUpdatedAt: null,
+  cloudSaveStatus: 'idle',
+  cloudSaveError: null,
+  conflictLetter: null,
   past: [],
   future: [],
 
@@ -603,7 +715,15 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       ...fresh,
       elements: flattenElements(fresh.pages),
       isDirty: false,
+      cloudDirty: false,
+      editSeq: get().editSeq + 1,
       lastSavedAt: null,
+      cloudLetterId: null,
+      cloudVersion: null,
+      cloudUpdatedAt: null,
+      cloudSaveStatus: 'idle',
+      cloudSaveError: null,
+      conflictLetter: null,
       past: [],
       future: [],
     });
@@ -784,6 +904,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         past: nextPast,
         future: [current, ...state.future].slice(0, MAX_HISTORY_STEPS),
         isDirty: true,
+        cloudDirty: true,
+        editSeq: state.editSeq + 1,
+        cloudSaveStatus: state.cloudSaveStatus === 'conflict' ? 'conflict' : 'unsaved',
       };
     }),
 
@@ -798,6 +921,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         past: pushHistory(state.past, current),
         future: restFuture,
         isDirty: true,
+        cloudDirty: true,
+        editSeq: state.editSeq + 1,
+        cloudSaveStatus: state.cloudSaveStatus === 'conflict' ? 'conflict' : 'unsaved',
       };
     }),
 
@@ -807,7 +933,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   saveDraftToStorage: () => {
     const state = get();
     const savedAt = new Date().toISOString();
-    const ok = writeDraftToStorage(extractSnapshot(state), savedAt);
+    const ok = writeDraftToStorage(extractSnapshot(state), savedAt, {
+      cloudLetterId: state.cloudLetterId,
+      cloudVersion: state.cloudVersion,
+      cloudUpdatedAt: state.cloudUpdatedAt,
+    });
     if (ok) {
       set({ isDirty: false, lastSavedAt: savedAt });
     }
@@ -815,7 +945,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   hydrateDraftFromStorage: (requestedTemplateId) => {
-    const persisted = readDraftFromStorage();
+    const persisted = readStoredDraftMeta();
     if (persisted) {
       let restored = persisted.snapshot;
       if (isValidTemplateId(requestedTemplateId) && requestedTemplateId !== restored.templateId) {
@@ -825,7 +955,14 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         ...restored,
         elements: flattenElements(restored.pages),
         isDirty: false,
+        cloudDirty: false,
         lastSavedAt: persisted.savedAt,
+        cloudLetterId: persisted.cloudLetterId,
+        cloudVersion: persisted.cloudVersion,
+        cloudUpdatedAt: persisted.cloudUpdatedAt,
+        cloudSaveStatus: persisted.cloudLetterId ? 'saved' : 'idle',
+        cloudSaveError: null,
+        conflictLetter: null,
         past: [],
         future: [],
       });
@@ -840,10 +977,75 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       ...fresh,
       elements: flattenElements(fresh.pages),
       isDirty: false,
+      cloudDirty: false,
       lastSavedAt: null,
+      cloudLetterId: null,
+      cloudVersion: null,
+      cloudUpdatedAt: null,
+      cloudSaveStatus: 'idle',
+      cloudSaveError: null,
+      conflictLetter: null,
       past: [],
       future: [],
     });
     return false;
   },
+
+  hydrateFromCloudLetter: (letter) => {
+    const templateId: TemplateId = isValidTemplateId(letter.templateType)
+      ? letter.templateType
+      : 'birthday';
+    const parsedSnapshot =
+      parsePersistedSnapshot({
+        title: letter.title,
+        templateId,
+        recipientName: letter.recipientName,
+        closingSignature: letter.content?.closingSignature,
+        envelopeConfig: letter.envelopeConfig,
+        environmentalEffect: letter.environmentalEffect,
+        musicUrl: letter.musicUrl,
+        pages: letter.content?.pages?.length
+          ? letter.content.pages
+          : createInitialSnapshot(templateId).pages,
+        activePageId: letter.content?.activePageId,
+        selectedElementId: letter.content?.selectedElementId,
+      }) ?? createInitialSnapshot(templateId);
+
+    const savedAt = letter.lastAutoSavedAt ?? letter.updatedAt;
+    writeDraftToStorage(parsedSnapshot, savedAt, {
+      cloudLetterId: letter.id,
+      cloudVersion: letter.version,
+      cloudUpdatedAt: letter.updatedAt,
+    });
+
+    set({
+      ...parsedSnapshot,
+      elements: flattenElements(parsedSnapshot.pages),
+      isDirty: false,
+      cloudDirty: false,
+      editSeq: get().editSeq + 1,
+      lastSavedAt: savedAt,
+      cloudLetterId: letter.id,
+      cloudVersion: letter.version,
+      cloudUpdatedAt: letter.updatedAt,
+      cloudSaveStatus: 'saved',
+      cloudSaveError: null,
+      conflictLetter: null,
+      past: [],
+      future: [],
+    });
+  },
+
+  setCloudSyncMeta: (patch) => set(patch),
+
+  clearCloudBinding: () =>
+    set({
+      cloudLetterId: null,
+      cloudVersion: null,
+      cloudUpdatedAt: null,
+      cloudSaveStatus: 'idle',
+      cloudSaveError: null,
+      conflictLetter: null,
+      cloudDirty: false,
+    }),
 }));

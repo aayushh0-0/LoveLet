@@ -156,7 +156,7 @@ const ComposePanel: React.FC<ComposePanelProps> = ({
       <div
         role="tablist"
         aria-label="Editor sections"
-        className="grid grid-cols-3 gap-1 rounded-full bg-[#EFE0C2] p-1 border border-[#C5A16A]/45"
+        className="grid grid-cols-3 gap-0.5 sm:gap-1 rounded-full bg-[#EFE0C2] p-1 border border-[#C5A16A]/45"
       >
         {TABS.map(({ id, label, Icon }, idx) => {
           const isSelected = activeTab === id;
@@ -171,7 +171,7 @@ const ComposePanel: React.FC<ComposePanelProps> = ({
               tabIndex={isSelected ? 0 : -1}
               onClick={() => setActiveTab(id)}
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-full min-h-[36px] px-2.5 py-1.5 font-label text-[12px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#741B20]/45 ${
+              className={`inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full min-h-[36px] px-1.5 sm:px-2.5 py-1.5 font-label text-[11px] sm:text-[12px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#741B20]/45 ${
                 isSelected
                   ? 'bg-[#741B20] text-[#FFF4E2] shadow-sm'
                   : 'text-[#493126]/80 hover:text-[#493126] hover:bg-[#FFFDF8]/45'
@@ -461,7 +461,7 @@ const ComposePanel: React.FC<ComposePanelProps> = ({
 
         <div>
           <p className="font-label text-[12px] font-semibold text-[#493126] mb-2">Ink shade</p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {STITCH_INK_OPTIONS.map((ink) => {
               const isSelected = activeInkColor.toLowerCase() === ink.hex.toLowerCase();
               return (
@@ -635,7 +635,7 @@ const ComposePanel: React.FC<ComposePanelProps> = ({
           <p className="font-label text-[12px] font-semibold text-[#493126] mb-2">
             Wax seal color
           </p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {STITCH_WAX_SEAL_OPTIONS.map((seal) => {
               const isSelected = waxSealColor.toLowerCase() === seal.color.toLowerCase();
               return (

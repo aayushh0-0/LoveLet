@@ -1,14 +1,19 @@
+import { motion, useMotionValue, useSpring } from 'framer-motion';
 import * as React from 'react';
 import { Link } from 'react-router-dom';
 import type { TemplateDefinition, TemplateId } from '@letters/shared';
+import { useReducedMotion } from '../../hooks/useMedia';
 
 interface TemplateGalleryCardProps {
   template: TemplateDefinition;
+  entranceDelay?: number;
 }
 
 interface CardVisualConfig {
   airmailClass: string;
   focusRingClass: string;
+  hoverGlowClass: string;
+  rippleBorderClass: string;
   backgroundImageUrl: string;
   backgroundPosition: string;
   stampRotationClass: string;
@@ -23,6 +28,9 @@ const CARD_VISUALS: Record<TemplateId, CardVisualConfig> = {
   birthday: {
     airmailClass: 'airmail-burgundy',
     focusRingClass: 'focus-visible:ring-[#741B20]',
+    hoverGlowClass:
+      'hover:shadow-[0_22px_46px_rgba(116,27,32,0.28),0_0_24px_rgba(201,168,106,0.26)]',
+    rippleBorderClass: 'border-[#FFF4E2]/80',
     backgroundImageUrl: '/assets/backgrounds/birthday-parchment-background.png',
     backgroundPosition: '18% center',
     stampRotationClass: 'rotate-2',
@@ -31,11 +39,14 @@ const CARD_VISUALS: Record<TemplateId, CardVisualConfig> = {
     stickerSrc: '/assets/templates/birthday-tulips-sticker.png',
     stickerAlt: 'Watercolor pink tulip bouquet tied with twine',
     stickerPositionClass:
-      'right-2 sm:right-4 bottom-2 sm:bottom-3 rotate-[6deg] group-hover:rotate-[3deg]',
+      'right-2 sm:right-4 bottom-2 sm:bottom-3 rotate-[6deg] group-hover:rotate-[2.5deg] group-hover:-translate-y-0.5',
   },
   apology: {
     airmailClass: 'airmail-sage',
     focusRingClass: 'focus-visible:ring-[#657451]',
+    hoverGlowClass:
+      'hover:shadow-[0_22px_46px_rgba(73,86,57,0.26),0_0_24px_rgba(167,184,142,0.3)]',
+    rippleBorderClass: 'border-[#D8E3D1]/85',
     backgroundImageUrl: '/assets/backgrounds/sage-botanical-background.png',
     backgroundPosition: '24% center',
     stampRotationClass: '-rotate-2',
@@ -44,7 +55,7 @@ const CARD_VISUALS: Record<TemplateId, CardVisualConfig> = {
     stickerSrc: '/assets/templates/apology-hamster-sticker.png',
     stickerAlt: "Watercolor hamster holding paws with I'm sorry message",
     stickerPositionClass:
-      'left-2 sm:left-4 bottom-2 sm:bottom-3 -rotate-[6deg] group-hover:-rotate-[3deg]',
+      'left-2 sm:left-4 bottom-2 sm:bottom-3 -rotate-[6deg] group-hover:-rotate-[2.5deg] group-hover:-translate-y-0.5',
   },
 };
 
@@ -131,10 +142,8 @@ const SkyBotanicalStampIllustration: React.FC = () => (
     >
       POSTAGE
     </text>
-    {/* Soft clouds & distant horizon */}
     <path d="M10 31C13 27 18 27 21 29C24 26 30 27 32 31H10Z" fill="#FFF8EC" fillOpacity="0.85" />
     <path d="M36 25C39 22 44 22 47 24C50 22 54 23 56 26H36Z" fill="#FFF8EC" fillOpacity="0.75" />
-    {/* Pressed olive & lavender sprig */}
     <path d="M22 48C27 39 34 31 44 22" stroke="#495639" strokeWidth="1.4" strokeLinecap="round" />
     <ellipse cx="29" cy="36" rx="4.2" ry="2" transform="rotate(-40 29 36)" fill="#657451" />
     <ellipse cx="35" cy="34" rx="4" ry="1.9" transform="rotate(20 35 34)" fill="#7A8A65" />
@@ -157,7 +166,7 @@ const SkyBotanicalStampIllustration: React.FC = () => (
 const BabysBreathSprig: React.FC = () => (
   <svg
     viewBox="0 0 80 180"
-    className="pointer-events-none absolute left-2 sm:left-3 bottom-12 z-20 w-14 sm:w-16 h-36 sm:h-44 text-[#493126]/70 transition-transform duration-500 group-hover:rotate-1 motion-reduce:transition-none motion-reduce:group-hover:rotate-0"
+    className="pointer-events-none absolute left-2 sm:left-3 bottom-12 z-20 w-14 sm:w-16 h-36 sm:h-44 text-[#493126]/70 transition-transform duration-500 group-hover:rotate-2 group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:rotate-0 motion-reduce:group-hover:translate-y-0"
     fill="none"
     aria-hidden="true"
   >
@@ -177,7 +186,7 @@ const BabysBreathSprig: React.FC = () => (
 const LavenderSprig: React.FC = () => (
   <svg
     viewBox="0 0 80 170"
-    className="pointer-events-none absolute right-2 sm:right-3 bottom-12 z-20 w-14 sm:w-16 h-36 sm:h-40 transition-transform duration-500 group-hover:-rotate-1 motion-reduce:transition-none motion-reduce:group-hover:rotate-0"
+    className="pointer-events-none absolute right-2 sm:right-3 bottom-12 z-20 w-14 sm:w-16 h-36 sm:h-40 transition-transform duration-500 group-hover:-rotate-2 group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:rotate-0 motion-reduce:group-hover:translate-y-0"
     fill="none"
     aria-hidden="true"
   >
@@ -192,131 +201,220 @@ const LavenderSprig: React.FC = () => (
   </svg>
 );
 
-const TemplateGalleryCard: React.FC<TemplateGalleryCardProps> = ({ template }) => {
+const TemplateGalleryCard: React.FC<TemplateGalleryCardProps> = ({
+  template,
+  entranceDelay = 0.46,
+}) => {
+  const prefersReducedMotion = useReducedMotion();
   const visuals = CARD_VISUALS[template.id];
   const isBirthday = template.id === 'birthday';
+  const [rippleKey, setRippleKey] = React.useState(0);
+  const [isSelecting, setIsSelecting] = React.useState(false);
+  const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const rawRotateX = useMotionValue(0);
+  const rawRotateY = useMotionValue(0);
+  const rotateX = useSpring(rawRotateX, { stiffness: 220, damping: 24 });
+  const rotateY = useSpring(rawRotateY, { stiffness: 220, damping: 24 });
+
+  React.useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const canTilt =
+    !prefersReducedMotion &&
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: fine)').matches;
+
+  const handlePointerMove = React.useCallback(
+    (e: React.PointerEvent<HTMLAnchorElement>) => {
+      if (!canTilt) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const px = (e.clientX - rect.left) / rect.width - 0.5;
+      const py = (e.clientY - rect.top) / rect.height - 0.5;
+      rawRotateY.set(Math.max(-4, Math.min(4, px * 7.5)));
+      rawRotateX.set(Math.max(-4, Math.min(4, -py * 7.5)));
+    },
+    [canTilt, rawRotateX, rawRotateY]
+  );
+
+  const handlePointerLeave = React.useCallback(() => {
+    rawRotateX.set(0);
+    rawRotateY.set(0);
+  }, [rawRotateX, rawRotateY]);
+
+  const handleCardSelect = React.useCallback(() => {
+    if (prefersReducedMotion) return;
+    setRippleKey((k) => k + 1);
+    setIsSelecting(true);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      setIsSelecting(false);
+    }, 320);
+  }, [prefersReducedMotion]);
 
   return (
-    <Link
-      to={`/create?template=${template.id}`}
-      id={`template-${template.id}`}
-      data-template-id={template.id}
-      aria-label={`Choose the ${template.name} template`}
-      className={`group block relative rounded-sm transition-transform duration-300 ease-out hover:-translate-y-1.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 ${visuals.focusRingClass} focus-visible:ring-offset-4 focus-visible:ring-offset-[#F8E8D0]`}
+    <motion.div
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        duration: prefersReducedMotion ? 0.01 : 0.56,
+        delay: prefersReducedMotion ? 0 : entranceDelay,
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      style={{ perspective: 1000 }}
+      className="h-full"
     >
-      {/* Outer Diagonal Airmail Frame */}
-      <div className={`${visuals.airmailClass} p-[9px] sm:p-[11px] rounded-sm h-full`}>
-        {/* Warm Parchment Envelope Interior */}
-        <div className="relative bg-[#F8E8D0] min-h-[340px] sm:min-h-[360px] h-full rounded-sm overflow-hidden border border-[#C5A16A]/50 flex flex-col justify-between">
-          {/* Layer 2: Vintage Stationery Paper Background */}
+      <motion.div
+        style={prefersReducedMotion ? undefined : { rotateX, rotateY, transformStyle: 'preserve-3d' }}
+        className="h-full"
+      >
+        <Link
+          to={`/create?template=${template.id}`}
+          id={`template-${template.id}`}
+          data-template-id={template.id}
+          aria-label={`Choose the ${template.name} template`}
+          onPointerMove={handlePointerMove}
+          onPointerLeave={handlePointerLeave}
+          onClick={handleCardSelect}
+          className={`group block relative h-full rounded-sm transition-all duration-300 ease-out hover:-translate-y-1.5 active:scale-[0.985] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 ${visuals.focusRingClass} focus-visible:ring-offset-4 focus-visible:ring-offset-[#F8E8D0] ${visuals.hoverGlowClass} ${
+            isSelecting ? 'ring-2 ring-[#C9A86A] ring-offset-2 ring-offset-[#F8E8D0]' : ''
+          }`.trim()}
+        >
+          {/* Outer Diagonal Airmail Frame with Subtle Border Shimmer */}
           <div
-            data-testid={`card-background-${template.id}`}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-0"
-            style={{
-              backgroundImage: `url("${visuals.backgroundImageUrl}")`,
-              backgroundSize: 'cover',
-              backgroundPosition: visuals.backgroundPosition,
-              backgroundRepeat: 'no-repeat',
-            }}
-          />
-
-          {/* Layer 3 & 4: Torn-Paper Inner Letter Layer + Card Title & Subtitle */}
-          <div className="torn-flap relative z-10 bg-[#FFF4E2]/70 px-6 sm:px-8 pt-10 pb-20 shadow-sm border-b border-[#C5A16A]/30">
-            {/* Upper-Right Vintage Postage Stamp + Wavy Cancellation */}
-            <div className="absolute top-4 right-4 sm:top-5 sm:right-6 flex items-start gap-1">
-              <svg
-                viewBox="0 0 60 28"
-                className="w-10 sm:w-14 h-6 sm:h-7 text-[#493126]/50 mt-2"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1"
-                aria-hidden="true"
-              >
-                <path d="M2 6C10 2 18 10 26 6C34 2 42 10 50 6C54 4 56 5 58 6" />
-                <path d="M2 13C10 9 18 17 26 13C34 9 42 17 50 13C54 11 56 12 58 13" />
-                <path d="M2 20C10 16 18 24 26 20C34 16 42 24 50 20C54 18 56 19 58 20" />
-              </svg>
+            className={`${visuals.airmailClass} card-border-shimmer relative overflow-hidden p-[9px] sm:p-[11px] rounded-sm h-full`}
+          >
+            {/* Warm Parchment Envelope Interior */}
+            <div className="relative z-10 bg-[#F8E8D0] min-h-[340px] sm:min-h-[360px] h-full rounded-sm overflow-hidden border border-[#C5A16A]/50 flex flex-col justify-between">
+              {/* Layer 2: Vintage Stationery Paper Background */}
               <div
-                className={`gallery-postage-stamp w-14 h-14 sm:w-16 sm:h-16 shrink-0 ${visuals.stampRotationClass}`}
-              >
-                {isBirthday ? <BirthdayStampIllustration /> : <SkyBotanicalStampIllustration />}
+                data-testid={`card-background-${template.id}`}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-0"
+                style={{
+                  backgroundImage: `url("${visuals.backgroundImageUrl}")`,
+                  backgroundSize: 'cover',
+                  backgroundPosition: visuals.backgroundPosition,
+                  backgroundRepeat: 'no-repeat',
+                }}
+              />
+
+              {/* Layer 3 & 4: Torn-Paper Inner Letter Layer + Card Title & Subtitle */}
+              <div className="torn-flap relative z-10 bg-[#FFF4E2]/70 px-6 sm:px-8 pt-10 pb-20 shadow-sm border-b border-[#C5A16A]/30">
+                {/* Upper-Right Vintage Postage Stamp + Wavy Cancellation */}
+                <div className="absolute top-4 right-4 sm:top-5 sm:right-6 flex items-start gap-1">
+                  <svg
+                    viewBox="0 0 60 28"
+                    className="w-10 sm:w-14 h-6 sm:h-7 text-[#493126]/50 mt-2 transition-transform duration-300 group-hover:-translate-x-0.5 motion-reduce:transition-none"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1"
+                    aria-hidden="true"
+                  >
+                    <path d="M2 6C10 2 18 10 26 6C34 2 42 10 50 6C54 4 56 5 58 6" />
+                    <path d="M2 13C10 9 18 17 26 13C34 9 42 17 50 13C54 11 56 12 58 13" />
+                    <path d="M2 20C10 16 18 24 26 20C34 16 42 24 50 20C54 18 56 19 58 20" />
+                  </svg>
+                  <div
+                    className={`gallery-postage-stamp shimmer-sweep-overlay w-14 h-14 sm:w-16 sm:h-16 shrink-0 transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-[1.05] group-hover:rotate-0 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 motion-reduce:group-hover:scale-100 ${visuals.stampRotationClass}`}
+                  >
+                    {isBirthday ? <BirthdayStampIllustration /> : <SkyBotanicalStampIllustration />}
+                  </div>
+                </div>
+
+                {/* Centered Letter Title & Subtitle */}
+                <div className="relative z-10 text-center max-w-[220px] sm:max-w-xs mx-auto pt-6 sm:pt-4">
+                  <h2 className="font-serif-editorial text-[24px] sm:text-[28px] font-semibold text-[#741B20] leading-snug">
+                    {template.name}
+                  </h2>
+                  <div className="h-px w-28 sm:w-36 bg-[#C5A16A]/70 mx-auto my-3 transition-all duration-300 group-hover:w-36 sm:group-hover:w-44 motion-reduce:transition-none" />
+                  <p className="font-headline italic text-[17px] sm:text-[19px] text-[#493126]">
+                    A little note, just for you
+                  </p>
+                  <div
+                    className="flex items-center justify-center gap-2 mt-3 text-[#741B20]/75"
+                    aria-hidden="true"
+                  >
+                    <span className="h-px w-6 bg-[#C5A16A]" />
+                    <span className="text-sm transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none">
+                      ♡
+                    </span>
+                    <span className="h-px w-6 bg-[#C5A16A]" />
+                  </div>
+                </div>
               </div>
-            </div>
 
-            {/* Centered Letter Title & Subtitle */}
-            <div className="relative z-10 text-center max-w-[220px] sm:max-w-xs mx-auto pt-6 sm:pt-4">
-              <h2 className="font-serif-editorial text-[24px] sm:text-[28px] font-semibold text-[#741B20] leading-snug">
-                {template.name}
-              </h2>
-              <div className="h-px w-28 sm:w-36 bg-[#C5A16A]/70 mx-auto my-3" />
-              <p className="font-headline italic text-[17px] sm:text-[19px] text-[#493126]">
-                A little note, just for you
-              </p>
-              <div
-                className="flex items-center justify-center gap-2 mt-3 text-[#741B20]/75"
-                aria-hidden="true"
-              >
-                <span className="h-px w-6 bg-[#C5A16A]" />
-                <span className="text-sm">♡</span>
-                <span className="h-px w-6 bg-[#C5A16A]" />
+              {/* Pressed Botanical Sprig Draping Over Envelope Fold */}
+              {isBirthday ? <BabysBreathSprig /> : <LavenderSprig />}
+
+              {/* Supplied Die-Cut Stationery Sticker Accent */}
+              <img
+                src={visuals.stickerSrc}
+                alt={visuals.stickerAlt}
+                loading="lazy"
+                className={`pointer-events-none absolute z-20 w-[72px] sm:w-[90px] h-auto select-none drop-shadow-[0_4px_8px_rgba(73,49,38,0.22)] transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${visuals.stickerPositionClass}`}
+              />
+
+              {/* Layer 6 & 7: Bottom Natural Twine & Living Wax Seal */}
+              <div className="relative z-20 h-20 flex items-center justify-center">
+                <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[2px] bg-[#B49164] shadow-sm" />
+                <svg viewBox="0 0 120 30" className="w-28 h-8 relative z-10" fill="none" aria-hidden="true">
+                  <path d="M40 14L12 24" stroke="#B49164" strokeWidth="1.5" strokeLinecap="round" />
+                  <path d="M80 14L108 24" stroke="#B49164" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+
+                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 h-14 w-14 flex items-center justify-center">
+                  {!prefersReducedMotion && rippleKey > 0 && (
+                    <span
+                      key={`seal-ripple-${rippleKey}`}
+                      aria-hidden="true"
+                      className={`wax-seal-ripple pointer-events-none absolute inset-0 rounded-full border-2 ${visuals.rippleBorderClass}`}
+                    />
+                  )}
+                  <div
+                    className={`${visuals.waxClass} shimmer-sweep-overlay relative flex h-14 w-14 items-center justify-center rounded-full border ${visuals.waxBorderClass} transition-transform duration-300 group-hover:scale-110 group-hover:-translate-y-0.5 group-active:scale-95 motion-reduce:transition-none motion-reduce:group-hover:scale-100 motion-reduce:group-hover:translate-y-0 ${
+                      prefersReducedMotion ? '' : 'wax-seal-idle'
+                    }`.trim()}
+                  >
+                    <div className="absolute inset-[5px] rounded-full border border-[#FFF4E2]/25" />
+                    {isBirthday ? (
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="w-6 h-6 text-[#FFF4E2]/55"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 20.5l-1.3-1.2C5.8 14.9 3 12.3 3 9c0-2.6 2-4.5 4.5-4.5 1.5 0 3 .7 3.8 1.9h1.4c.8-1.2 2.3-1.9 3.8-1.9 2.5 0 4.5 1.9 4.5 4.5 0 3.3-2.8 5.9-7.7 10.3L12 20.5z" />
+                      </svg>
+                    ) : (
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="w-6 h-6 text-[#FFF4E2]/60"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 19V5" strokeLinecap="round" />
+                        <path d="M12 14C9.5 13.5 8 11.8 8 10C9.8 10 11.4 11.5 12 14Z" />
+                        <path d="M12 11.5C14.5 11 16 9.3 16 7.5C14.2 7.5 12.6 9 12 11.5Z" />
+                      </svg>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-
-          {/* Pressed Botanical Sprig Draping Over Envelope Fold */}
-          {isBirthday ? <BabysBreathSprig /> : <LavenderSprig />}
-
-          {/* Supplied Die-Cut Stationery Sticker Accent */}
-          <img
-            src={visuals.stickerSrc}
-            alt={visuals.stickerAlt}
-            loading="lazy"
-            className={`pointer-events-none absolute z-20 w-[72px] sm:w-[90px] h-auto select-none drop-shadow-[0_4px_8px_rgba(73,49,38,0.22)] transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${visuals.stickerPositionClass}`}
-          />
-
-          {/* Layer 6 & 7: Bottom Natural Twine & Wax Seal */}
-          <div className="relative z-20 h-20 flex items-center justify-center">
-            <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[2px] bg-[#B49164] shadow-sm" />
-            <svg viewBox="0 0 120 30" className="w-28 h-8 relative z-10" fill="none" aria-hidden="true">
-              <path d="M40 14L12 24" stroke="#B49164" strokeWidth="1.5" strokeLinecap="round" />
-              <path d="M80 14L108 24" stroke="#B49164" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-
-            <div
-              className={`${visuals.waxClass} absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex h-14 w-14 items-center justify-center rounded-full border ${visuals.waxBorderClass} transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100`}
-            >
-              <div className="absolute inset-[5px] rounded-full border border-[#FFF4E2]/25" />
-              {isBirthday ? (
-                <svg
-                  viewBox="0 0 24 24"
-                  className="w-6 h-6 text-[#FFF4E2]/55"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  aria-hidden="true"
-                >
-                  <path d="M12 20.5l-1.3-1.2C5.8 14.9 3 12.3 3 9c0-2.6 2-4.5 4.5-4.5 1.5 0 3 .7 3.8 1.9h1.4c.8-1.2 2.3-1.9 3.8-1.9 2.5 0 4.5 1.9 4.5 4.5 0 3.3-2.8 5.9-7.7 10.3L12 20.5z" />
-                </svg>
-              ) : (
-                <svg
-                  viewBox="0 0 24 24"
-                  className="w-6 h-6 text-[#FFF4E2]/60"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.4"
-                  aria-hidden="true"
-                >
-                  <path d="M12 19V5" strokeLinecap="round" />
-                  <path d="M12 14C9.5 13.5 8 11.8 8 10C9.8 10 11.4 11.5 12 14Z" />
-                  <path d="M12 11.5C14.5 11 16 9.3 16 7.5C14.2 7.5 12.6 9 12 11.5Z" />
-                </svg>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    </Link>
+        </Link>
+      </motion.div>
+    </motion.div>
   );
 };
 

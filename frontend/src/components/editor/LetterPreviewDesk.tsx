@@ -185,14 +185,14 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = ({
       <article
         id="letter-sheet"
         data-template-theme={templateId}
-        className={`letter-sheet-paper relative rounded-sm border border-[#C5A16A]/70 p-6 sm:p-10 md:p-14 min-h-[580px] sm:min-h-[680px] lg:min-h-[740px] flex flex-col justify-between transition-colors duration-page-turn ease-page-turn overflow-hidden ${
+        className={`letter-sheet-paper relative rounded-sm border border-[#C5A16A]/70 p-5 sm:p-10 md:p-14 min-h-[440px] sm:min-h-[640px] lg:min-h-[740px] flex flex-col justify-between transition-colors duration-page-turn ease-page-turn overflow-hidden ${
           activePage.backgroundConfig.texture === 'paper-dots' ? 'paper-texture' : ''
         }`}
         style={{ backgroundColor: sheetColor }}
       >
         {/* Inner Heirloom Gold Hairline Frame */}
         <div
-          className="pointer-events-none absolute inset-3 sm:inset-3.5 border border-[#C5A16A]/40"
+          className="pointer-events-none absolute inset-2.5 sm:inset-3.5 border border-[#C5A16A]/40"
           aria-hidden="true"
         />
 
@@ -212,17 +212,19 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = ({
           <div id="botanical-corner" className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
             {/* 1 & 2. Upper-Right Vintage Garden Postage Stamp + Burgundy Branch / Postal Cancellation */}
             {showStamp && (
-              <div className="absolute top-5 right-5 sm:top-7 sm:right-8 flex items-start">
+              <div className="absolute top-4 right-4 sm:top-7 sm:right-8 flex items-start">
                 {/* Burgundy watercolor botanical garland + wavy postal cancellation overlapping stamp edge */}
-                <div className="relative -mr-5 sm:-mr-6 mt-2 sm:mt-3 flex flex-col items-end">
+                <div className="relative -mr-4 sm:-mr-6 mt-1.5 sm:mt-3 flex flex-col items-end">
                   <img
                     src="/assets/editor/editor-burgundy-sprig.png"
                     alt="Burgundy botanical postal decoration"
-                    className="w-24 sm:w-36 h-auto opacity-85 -rotate-6 select-none"
+                    loading="lazy"
+                    decoding="async"
+                    className="w-16 sm:w-36 h-auto opacity-75 sm:opacity-85 -rotate-6 select-none"
                   />
                   <svg
                     viewBox="0 0 64 28"
-                    className="w-12 sm:w-16 h-6 sm:h-7 text-[#741B20]/45 -mt-4 mr-1"
+                    className="w-10 sm:w-16 h-5 sm:h-7 text-[#741B20]/45 -mt-3 sm:-mt-4 mr-1"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="1.1"
@@ -235,10 +237,12 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = ({
                 </div>
 
                 {/* Vintage Postage Stamp */}
-                <div className="editor-postage-stamp relative w-16 h-16 sm:w-20 sm:h-20 shrink-0 rotate-2">
+                <div className="editor-postage-stamp relative w-12 h-12 sm:w-20 sm:h-20 shrink-0 rotate-2">
                   <img
                     src="/assets/editor/editor-stamp.png"
                     alt="Vintage garden postage stamp"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-contain select-none"
                   />
                 </div>
@@ -250,7 +254,9 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = ({
               <img
                 src="/assets/editor/editor-lavender-bouquet.png"
                 alt="Lavender and baby's breath bouquet illustration"
-                className="absolute bottom-14 sm:bottom-16 right-3 sm:right-6 w-20 sm:w-28 md:w-32 h-auto opacity-90 select-none drop-shadow-[0_3px_8px_rgba(73,49,38,0.12)]"
+                loading="lazy"
+                decoding="async"
+                className="absolute bottom-10 sm:bottom-16 right-2 sm:right-6 w-16 sm:w-28 md:w-32 h-auto opacity-65 sm:opacity-90 select-none drop-shadow-[0_3px_8px_rgba(73,49,38,0.12)]"
               />
             )}
 
@@ -260,7 +266,9 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = ({
                 src="/assets/editor/editor-torn-parchment.png"
                 alt=""
                 aria-hidden="true"
-                className="absolute bottom-0 left-0 w-44 sm:w-64 md:w-72 h-auto opacity-55 select-none"
+                loading="lazy"
+                decoding="async"
+                className="absolute bottom-0 left-0 w-32 sm:w-64 md:w-72 h-auto opacity-40 sm:opacity-55 select-none"
               />
             )}
           </div>
@@ -274,7 +282,7 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = ({
           transition={{ duration: prefersReducedMotion ? 0.01 : 0.2 }}
           className="relative z-20 max-w-prose"
         >
-          <div className="flex items-center gap-2 mb-5 sm:mb-6">
+          <div className="flex flex-wrap items-center gap-2 mb-4 sm:mb-6 pr-16 sm:pr-32">
             <span className="font-label text-[11px] sm:text-[12px] font-semibold tracking-widest text-[#493126]/70 uppercase">
               {todayLabel}
             </span>
@@ -291,8 +299,8 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = ({
             <>
               <h2
                 id="preview-title"
-                className={`font-editor-serif text-[30px] sm:text-[40px] font-bold text-[#741B20] leading-tight text-balance mb-5 sm:mb-6 ${
-                  showStamp ? 'pr-28 sm:pr-44' : ''
+                className={`font-editor-serif text-[26px] sm:text-[40px] font-bold text-[#741B20] leading-tight text-balance mb-4 sm:mb-6 break-words ${
+                  showStamp ? 'pr-16 sm:pr-44' : ''
                 }`}
               >
                 {title.trim() || 'Untitled Letter'}
@@ -300,7 +308,7 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = ({
 
               <p
                 id="preview-salutation"
-                className="font-script text-[26px] sm:text-[34px] text-[#2D5A27] mb-5"
+                className="font-script text-[24px] sm:text-[34px] text-[#2D5A27] mb-4 sm:mb-5 break-words"
               >
                 Dearest {recipientName.trim() || 'Friend'},{' '}
                 <span className="text-[#741B20] text-[20px] sm:text-[24px]" aria-hidden="true">
@@ -312,9 +320,9 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = ({
 
           <div
             id="preview-body"
-            className={`${fontOption.sheetTextClass} ${FONT_SIZE_CLASSES[activeFontSize]} ${TEXT_ALIGN_CLASSES[activeTextAlign]} text-pretty whitespace-pre-line leading-relaxed ${
+            className={`${fontOption.sheetTextClass} ${FONT_SIZE_CLASSES[activeFontSize]} ${TEXT_ALIGN_CLASSES[activeTextAlign]} text-pretty whitespace-pre-line break-words [overflow-wrap:anywhere] leading-relaxed ${
               activeItalic ? 'italic' : ''
-            } ${showFloral ? 'pr-16 sm:pr-32' : ''}`}
+            } ${showFloral ? 'pr-0 sm:pr-28 pb-8 sm:pb-4' : ''}`}
             style={{ color: activeInkColor }}
           >
             {activeMessage || 'Your heartfelt message will appear here as you write...'}
