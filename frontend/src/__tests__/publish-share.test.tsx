@@ -11,6 +11,7 @@ import QrCodeCard from '../components/share/QrCodeCard';
 import ShareLetterPanel from '../components/share/ShareLetterPanel';
 import {
   buildPublicLetterUrl,
+  DEVELOPMENT_PUBLIC_APP_ORIGIN,
   PRODUCTION_PUBLIC_APP_ORIGIN,
   resolvePublicShareOrigin,
 } from '../lib/shareLinks';
@@ -719,22 +720,29 @@ describe('Publish, Share, QR Code & Public Recipient Experience (/v/:token)', ()
     expect(prodUrl).toBe(`https://aesthetic-letters.pages.dev/v/${token}`);
     expect(prodUrl).not.toContain('localhost');
 
-    // Non-localhost HTTPS configured origin works in production when explicitly set
+    // Production ALWAYS enforces https://aesthetic-letters.pages.dev even if a preview URL or env var is passed
     expect(
       buildPublicLetterUrl(token, {
         isProduction: true,
-        configuredOrigin: 'https://aesthetic-letters.pages.dev/',
+        configuredOrigin: 'https://preview-branch.aesthetic-letters.pages.dev/',
+        origin: 'https://custom-other.example',
+        windowOrigin: 'http://localhost:5173',
       })
     ).toBe(`https://aesthetic-letters.pages.dev/v/${token}`);
 
-    // Development preserves localhost origin for local testing when no override is set
+    // Development preserves localhost origin (and falls back cleanly to http://localhost:5173)
     expect(
       buildPublicLetterUrl(token, {
         isProduction: false,
-        configuredOrigin: '',
         windowOrigin: 'http://localhost:5173',
       })
     ).toBe(`http://localhost:5173/v/${token}`);
+    expect(
+      resolvePublicShareOrigin({
+        isProduction: false,
+        windowOrigin: 'invalid-origin',
+      })
+    ).toBe(DEVELOPMENT_PUBLIC_APP_ORIGIN);
 
     // Copy Link, QR SVG download, WhatsApp Share, Native Share & Open Keepsake all share the same URL
     const writeTextMock = vi.fn().mockResolvedValue(undefined);

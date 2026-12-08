@@ -15,6 +15,7 @@ export function resolveLetterDisplayStatus(
 }
 
 export const PRODUCTION_PUBLIC_APP_ORIGIN = 'https://aesthetic-letters.pages.dev';
+export const DEVELOPMENT_PUBLIC_APP_ORIGIN = 'http://localhost:5173';
 
 export interface ResolvePublicOriginOptions {
   origin?: string;
@@ -23,31 +24,13 @@ export interface ResolvePublicOriginOptions {
   windowOrigin?: string;
 }
 
-function isLoopbackHostname(hostname: string): boolean {
-  const lower = hostname.toLowerCase();
-  return (
-    lower === 'localhost' ||
-    lower === '127.0.0.1' ||
-    lower === '::1' ||
-    lower === '[::1]' ||
-    lower === '0.0.0.0' ||
-    lower.endsWith('.localhost')
-  );
-}
-
-function normalizeValidHttpOrigin(
-  raw: string | undefined,
-  allowLocalhost: boolean
-): string | null {
+function normalizeValidHttpOrigin(raw: string | undefined): string | null {
   const trimmed = raw?.trim();
   if (!trimmed) return null;
 
   try {
     const parsed = new URL(trimmed);
     if (!['http:', 'https:'].includes(parsed.protocol)) {
-      return null;
-    }
-    if (!allowLocalhost && (isLoopbackHostname(parsed.hostname) || parsed.protocol !== 'https:')) {
       return null;
     }
     return parsed.origin.replace(/\/+$/, '');
@@ -61,32 +44,25 @@ export function resolvePublicShareOrigin(options: ResolvePublicOriginOptions = {
     options.isProduction ??
     (import.meta.env.PROD && import.meta.env.MODE !== 'test');
 
-  if (options.origin) {
-    const explicit = normalizeValidHttpOrigin(options.origin, !isProd);
-    if (explicit) return explicit;
-  }
-
-  const configured = normalizeValidHttpOrigin(
-    options.configuredOrigin ?? import.meta.env.VITE_PUBLIC_APP_URL,
-    !isProd
-  );
-  if (configured) {
-    return configured;
-  }
-
+  // Production builds MUST always use the deployed Cloudflare Pages domain,
+  // regardless of current browser URL, preview host, or localhost env vars.
   if (isProd) {
     return PRODUCTION_PUBLIC_APP_ORIGIN;
   }
 
+  if (options.origin) {
+    const explicit = normalizeValidHttpOrigin(options.origin);
+    if (explicit) return explicit;
+  }
+
   const browserOrigin = normalizeValidHttpOrigin(
-    options.windowOrigin ?? (typeof window !== 'undefined' ? window.location.origin : undefined),
-    true
+    options.windowOrigin ?? (typeof window !== 'undefined' ? window.location.origin : undefined)
   );
   if (browserOrigin) {
     return browserOrigin;
   }
 
-  return PRODUCTION_PUBLIC_APP_ORIGIN;
+  return DEVELOPMENT_PUBLIC_APP_ORIGIN;
 }
 
 export function buildPublicLetterUrl(
