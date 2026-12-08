@@ -24,17 +24,14 @@ The platform follows a modern full-stack architecture with a clear separation be
 ## Database
 - **Provider:** Supabase (PostgreSQL).
 - **Structure:** Normalized relational schema (see `DATABASE_SCHEMA.md`).
-- **Access:** Direct Supabase Client access is restricted to **Authentication and Storage uploads**. All card/page/element business logic flows through the Express API to ensure unified Zod validation and ownership checks.
+- **Access:** Phase 1 uses the Supabase client for Auth token verification and RLS-scoped profile lookup. Letter CRUD and upload APIs are not implemented.
 
 ## Storage
 - **Provider:** Supabase Storage.
-- **Usage:** Photos, audio recordings, and custom assets.
-- **Security:** Two-tier bucket strategy. **Draft/private media** (unpublished cards) is stored in a private bucket accessed via signed URLs. **Published media** (cards marked `is_public`) is stored in a public bucket with unguessable tokenized paths. Signed URLs are used for temporary private upload access.
+- **Usage:** Uploads are deferred. The prepared public bucket is private and has no anonymous read policy.
 
 ## Sharing Mechanism
-- **Tokens:** Each published card is assigned a high-entropy, unguessable UUID/Token.
-- **Links:** `https://letters.app/view/{sharing_token}`.
-- **Access Control:** Cards are marked as `published` and `is_public` to be viewable without authentication.
+- **Status:** Recipient routes and link generation are deferred. The schema stores only SHA-256 token hashes in owner-scoped rows; no public lookup is available.
 
 ## Deployment Architecture
 - **Frontend:** Vercel (Edge-ready, automatic CI/CD).

@@ -3,46 +3,120 @@ import { z } from 'zod';
 
 dotenv.config({ quiet: true } as dotenv.DotenvConfigOptions);
 
+const optionalKey = z
+  .string()
+  .trim()
+  .min(1)
+  .optional()
+  .or(z.literal('').transform(() => undefined));
+
+function isHttpOrigin(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (
+      ['http:', 'https:'].includes(url.protocol) &&
+      url.pathname === '/' &&
+      !url.search &&
+      !url.hash
+    );
+  } catch {
+    return false;
+  }
+}
+
 const EnvSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
-    CORS_ORIGIN: z.string().trim().min(1).default('http://localhost:5173'),
+    FRONTEND_URL: z
+      .string()
+      .trim()
+      .url('FRONTEND_URL must be a valid URL')
+      .refine(isHttpOrigin, 'FRONTEND_URL must be an HTTP(S) origin without a path')
+      .default('http://localhost:5173')
+      .transform((value) => new URL(value).origin),
     LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
     SUPABASE_URL: z
       .string()
       .trim()
       .url('SUPABASE_URL must be a valid URL')
+      .refine(
+        isHttpOrigin,
+        'SUPABASE_URL must be an HTTP(S) Supabase project API origin without a path'
+      )
       .optional()
       .or(z.literal('').transform(() => undefined)),
-    SUPABASE_ANON_KEY: z
-      .string()
-      .trim()
-      .min(1)
-      .optional()
-      .or(z.literal('').transform(() => undefined)),
-    SUPABASE_SERVICE_ROLE_KEY: z
-      .string()
-      .trim()
-      .min(1)
-      .optional()
-      .or(z.literal('').transform(() => undefined)),
+    SUPABASE_PUBLISHABLE_KEY: optionalKey.refine(
+      (value) => value === undefined || value.startsWith('sb_publishable_'),
+      'SUPABASE_PUBLISHABLE_KEY must use the sb_publishable_ format'
+    ),
+    SUPABASE_ANON_KEY: optionalKey,
+    SUPABASE_SECRET_KEY: optionalKey.refine(
+      (value) => value === undefined || value.startsWith('sb_secret_'),
+      'SUPABASE_SECRET_KEY must use the sb_secret_ format'
+    ),
+    SUPABASE_SERVICE_ROLE_KEY: optionalKey,
   })
   .superRefine((data, ctx) => {
     const hasUrl = Boolean(data.SUPABASE_URL);
-    const hasAnon = Boolean(data.SUPABASE_ANON_KEY);
-    if (hasUrl !== hasAnon) {
+    const hasPublishableKey = Boolean(
+      data.SUPABASE_PUBLISHABLE_KEY ?? data.SUPABASE_ANON_KEY
+    );
+    if (hasUrl !== hasPublishableKey) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        path: [hasUrl ? 'SUPABASE_ANON_KEY' : 'SUPABASE_URL'],
-        message: 'SUPABASE_URL and SUPABASE_ANON_KEY must be provided together',
+        path: [hasUrl ? 'SUPABASE_PUBLISHABLE_KEY' : 'SUPABASE_URL'],
+        message: 'SUPABASE_URL and a publishable key must be provided together',
       });
     }
+
+    if (
+      Boolean(data.SUPABASE_SECRET_KEY ?? data.SUPABASE_SERVICE_ROLE_KEY) &&
+      !hasUrl
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['SUPABASE_URL'],
+        message: 'SUPABASE_URL is required when a server secret key is configured',
+      });
+    }
+
+    if (
+      data.SUPABASE_PUBLISHABLE_KEY &&
+      data.SUPABASE_ANON_KEY &&
+      data.SUPABASE_PUBLISHABLE_KEY !== data.SUPABASE_ANON_KEY
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['SUPABASE_ANON_KEY'],
+        message: 'Do not configure different publishable and legacy anon keys',
+      });
+    }
+
+    if (
+      data.SUPABASE_SECRET_KEY &&
+      data.SUPABASE_SERVICE_ROLE_KEY &&
+      data.SUPABASE_SECRET_KEY !== data.SUPABASE_SERVICE_ROLE_KEY
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['SUPABASE_SERVICE_ROLE_KEY'],
+        message: 'Do not configure different secret and legacy service-role keys',
+      });
+    }
+  })
+  .transform((data) => {
+    const { SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, ...canonical } = data;
+    return {
+      ...canonical,
+      SUPABASE_PUBLISHABLE_KEY:
+        data.SUPABASE_PUBLISHABLE_KEY ?? SUPABASE_ANON_KEY,
+      SUPABASE_SECRET_KEY:
+        data.SUPABASE_SECRET_KEY ?? SUPABASE_SERVICE_ROLE_KEY,
+    };
   });
 
-export type AppEnv = Omit<z.infer<typeof EnvSchema>, 'CORS_ORIGIN'> & {
-  CORS_ORIGINS: string[];
-};
+export type AppEnv = z.infer<typeof EnvSchema>;
 
 export function parseEnv(rawEnv: Record<string, string | undefined> = process.env): AppEnv {
   const parsed = EnvSchema.safeParse(rawEnv);
@@ -53,23 +127,7 @@ export function parseEnv(rawEnv: Record<string, string | undefined> = process.en
     throw new Error(`Invalid environment configuration: ${formatted}`);
   }
 
-  const corsOrigins = parsed.data.CORS_ORIGIN.split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-
-  if (corsOrigins.length === 0) {
-    throw new Error('Invalid environment configuration: CORS_ORIGIN must contain at least one origin');
-  }
-
-  return {
-    NODE_ENV: parsed.data.NODE_ENV,
-    PORT: parsed.data.PORT,
-    LOG_LEVEL: parsed.data.LOG_LEVEL,
-    SUPABASE_URL: parsed.data.SUPABASE_URL,
-    SUPABASE_ANON_KEY: parsed.data.SUPABASE_ANON_KEY,
-    SUPABASE_SERVICE_ROLE_KEY: parsed.data.SUPABASE_SERVICE_ROLE_KEY,
-    CORS_ORIGINS: corsOrigins,
-  };
+  return parsed.data;
 }
 
 let cachedEnv: AppEnv | null = null;

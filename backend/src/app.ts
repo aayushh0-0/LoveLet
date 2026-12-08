@@ -36,7 +36,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
           callback(null, true);
           return;
         }
-        if (env.CORS_ORIGINS.includes(origin)) {
+        if (env.FRONTEND_URL === origin) {
           callback(null, true);
           return;
         }
@@ -69,7 +69,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
   app.use(requestLoggerMiddleware);
 
-  app.use('/api', createApiRouter(options.apiDeps));
+  app.use('/api', createApiRouter({ ...options.apiDeps, env }));
 
   if (options.extraRoutes) {
     options.extraRoutes(app);

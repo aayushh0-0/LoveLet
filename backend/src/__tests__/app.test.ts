@@ -15,35 +15,68 @@ describe('Backend Environment Configuration', () => {
     const env = parseEnv({});
     expect(env.NODE_ENV).toBe('development');
     expect(env.PORT).toBe(3000);
-    expect(env.CORS_ORIGINS).toEqual(['http://localhost:5173']);
+    expect(env.FRONTEND_URL).toBe('http://localhost:5173');
     expect(env.SUPABASE_URL).toBeUndefined();
   });
 
-  it('parses comma-separated CORS origins and valid Supabase config', () => {
+  it('parses the configured frontend origin and valid Supabase config', () => {
     const env = parseEnv({
       NODE_ENV: 'production',
       PORT: '8080',
-      CORS_ORIGIN: 'https://letters.example, https://preview.letters.example',
+      FRONTEND_URL: 'https://letters.example/',
       SUPABASE_URL: 'https://example.supabase.co',
       SUPABASE_ANON_KEY: 'anon-key-placeholder',
     });
 
     expect(env.PORT).toBe(8080);
-    expect(env.CORS_ORIGINS).toEqual([
-      'https://letters.example',
-      'https://preview.letters.example',
-    ]);
+    expect(env.FRONTEND_URL).toBe('https://letters.example');
     expect(env.SUPABASE_URL).toBe('https://example.supabase.co');
+    expect(env.SUPABASE_PUBLISHABLE_KEY).toBe('anon-key-placeholder');
+    expect(env.SUPABASE_ANON_KEY).toBeUndefined();
+  });
+
+  it('accepts current publishable and server secret key formats', () => {
+    const env = parseEnv({
+      SUPABASE_URL: 'https://example.supabase.co',
+      SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_example',
+      SUPABASE_SECRET_KEY: 'sb_secret_example',
+    });
+
+    expect(env.SUPABASE_PUBLISHABLE_KEY).toBe('sb_publishable_example');
+    expect(env.SUPABASE_SECRET_KEY).toBe('sb_secret_example');
+    expect(env.SUPABASE_SERVICE_ROLE_KEY).toBeUndefined();
   });
 
   it('rejects invalid URL, invalid PORT, and partial Supabase configuration', () => {
     expect(() => parseEnv({ PORT: '99999' })).toThrow(/Invalid environment configuration/);
+    expect(() => parseEnv({ FRONTEND_URL: 'not-a-url' })).toThrow(/FRONTEND_URL/);
+    expect(() => parseEnv({ FRONTEND_URL: 'https://letters.example/path' })).toThrow(
+      /HTTP\(S\) origin/
+    );
     expect(() => parseEnv({ SUPABASE_URL: 'not-a-url', SUPABASE_ANON_KEY: 'abc' })).toThrow(
       /SUPABASE_URL/
     );
     expect(() => parseEnv({ SUPABASE_URL: 'https://example.supabase.co' })).toThrow(
-      /SUPABASE_ANON_KEY/
+      /SUPABASE_PUBLISHABLE_KEY/
     );
+    expect(() =>
+      parseEnv({
+        SUPABASE_URL: 'https://example.supabase.co',
+        SUPABASE_PUBLISHABLE_KEY: 'not-a-publishable-key',
+      })
+    ).toThrow(/sb_publishable_/);
+    expect(() =>
+      parseEnv({
+        SUPABASE_URL: 'https://example.supabase.co',
+        SUPABASE_SECRET_KEY: 'not-a-secret-key',
+      })
+    ).toThrow(/sb_secret_/);
+    expect(() =>
+      parseEnv({
+        SUPABASE_URL: 'https://supabase.com/dashboard/project/example',
+        SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_example',
+      })
+    ).toThrow(/project API origin/);
   });
 });
 
@@ -51,7 +84,7 @@ describe('Backend API Foundation & Middleware', () => {
   const testEnv = parseEnv({
     NODE_ENV: 'test',
     PORT: '3000',
-    CORS_ORIGIN: 'http://localhost:5173',
+    FRONTEND_URL: 'http://localhost:5173',
   });
 
   it('GET /api/health returns 200 with service status and no secrets', async () => {
@@ -118,7 +151,7 @@ describe('Backend API Foundation & Middleware', () => {
   it('handles unexpected internal errors safely without leaking internals in production', async () => {
     const prodEnv = parseEnv({
       NODE_ENV: 'production',
-      CORS_ORIGIN: 'http://localhost:5173',
+      FRONTEND_URL: 'http://localhost:5173',
     });
     const app = createApp({
       env: prodEnv,
@@ -144,6 +177,18 @@ describe('Backend API Foundation & Middleware', () => {
 
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe('CORS_FORBIDDEN');
+  });
+
+  it('allows the configured frontend origin', async () => {
+    const app = createApp({
+      env: parseEnv({ NODE_ENV: 'test', FRONTEND_URL: 'https://letters.example' }),
+    });
+    const res = await request(app)
+      .get('/api/health')
+      .set('Origin', 'https://letters.example');
+
+    expect(res.status).toBe(200);
+    expect(res.headers['access-control-allow-origin']).toBe('https://letters.example');
   });
 });
 
@@ -201,6 +246,25 @@ describe('Authentication Middleware (/api/auth/me)', () => {
       .set('Authorization', 'Bearer expired-token');
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe('UNAUTHORIZED');
+  });
+
+  it('returns 503 instead of misclassifying Supabase verification outages as invalid tokens', async () => {
+    const app = createApp({
+      env: testEnv,
+      apiDeps: {
+        auth: {
+          verifyToken: async () => {
+            throw new ServiceUnavailableError('Unable to verify authentication token');
+          },
+        },
+      },
+    });
+
+    const res = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', 'Bearer token-during-outage');
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe('SERVICE_UNAVAILABLE');
   });
 
   it('returns authenticated user profile from verified JWT and ignores spoofed headers', async () => {

@@ -180,7 +180,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (!supabase) {
       set({
         error:
-          'Google Sign-In is not configured yet. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to enable cloud sign-in.',
+          'Google Sign-In is not configured yet. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to enable cloud sign-in.',
       });
       return;
     }

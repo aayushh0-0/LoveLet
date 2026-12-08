@@ -14,6 +14,7 @@ describe('Supabase Migrations & Security Policy Verification', () => {
   const schemaSql = readSql('migrations/0001_initial_schema.sql');
   const rlsSql = readSql('migrations/0002_rls_policies.sql');
   const storageSql = readSql('migrations/0003_storage_buckets.sql');
+  const foundationSql = readSql('migrations/0004_phase1_backend_foundation.sql');
   const seedSql = readSql('seed.sql');
 
   it('defines letters as the central entity with required tables and foreign keys', () => {
@@ -35,9 +36,8 @@ describe('Supabase Migrations & Security Policy Verification', () => {
     expect(schemaSql).toContain('trg_letters_updated_at');
   });
 
-  it('creates indexes for owner queries, sharing token lookup, and page/element ordering', () => {
+  it('creates indexes for owner queries and page/element ordering', () => {
     expect(schemaSql).toContain('idx_letters_owner_id');
-    expect(schemaSql).toContain('idx_letters_sharing_token');
     expect(schemaSql).toContain('idx_letter_pages_letter_order');
     expect(schemaSql).toContain('idx_letter_elements_page_order');
   });
@@ -68,6 +68,28 @@ describe('Supabase Migrations & Security Policy Verification', () => {
     expect(storageSql).toContain("'letter-media-private'");
     expect(storageSql).toContain("'letter-media-public'");
     expect(storageSql).toContain('(storage.foldername(name))[1] = auth.uid()::text');
+  });
+
+  it('adds Phase 1 fields and keeps public-link bearer tokens hashed and private', () => {
+    const publicLinkPolicies = foundationSql
+      .split('CREATE POLICY')
+      .slice(1)
+      .map((policy) => policy.split(';', 1)[0])
+      .filter((policy) => policy.includes('ON public.public_links'))
+      .join('\n');
+
+    expect(foundationSql).toContain('ADD COLUMN content jsonb');
+    expect(foundationSql).toContain('ADD COLUMN template_type text');
+    expect(foundationSql).toContain('ADD COLUMN display_name text');
+    expect(foundationSql).toContain('CREATE TABLE public.public_links');
+    expect(foundationSql).toContain("encode(extensions.digest(sharing_token, 'sha256'), 'hex')");
+    expect(foundationSql).toContain('DROP COLUMN sharing_token');
+    expect(foundationSql).toContain('token_hash text NOT NULL UNIQUE');
+    expect(foundationSql).toContain('ALTER TABLE public.public_links ENABLE ROW LEVEL SECURITY');
+    expect(foundationSql).toContain('ON public.public_links');
+    expect(publicLinkPolicies).not.toMatch(/\bTO\s+anon\b/i);
+    expect(foundationSql).toContain('SET public = false');
+    expect(foundationSql).toContain('DROP POLICY IF EXISTS public_media_read');
   });
 
   it('seeds exactly the two approved initial templates (birthday and apology)', () => {

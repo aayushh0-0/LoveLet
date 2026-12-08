@@ -15,6 +15,9 @@ export async function verifySupabaseAccessToken(accessToken: string): Promise<Au
 
   const { data, error } = await client.auth.getUser(accessToken);
   if (error || !data.user) {
+    if (error && ![400, 401, 403].includes(error.status ?? 0)) {
+      throw new ServiceUnavailableError('Unable to verify authentication token');
+    }
     throw new UnauthorizedError('Invalid or expired authentication token');
   }
 
@@ -42,34 +45,28 @@ export async function verifySupabaseAccessToken(accessToken: string): Promise<Au
 }
 
 export async function getAuthenticatedProfile(authUser: AuthenticatedUser): Promise<UserProfile> {
-  const nowIso = new Date().toISOString();
   const client = createSupabaseAnonClient(authUser.accessToken);
 
-  if (client) {
-    const { data, error } = await client
-      .from('profiles')
-      .select('id, email, full_name, avatar_url, created_at, updated_at')
-      .eq('id', authUser.id)
-      .maybeSingle();
+  if (!client) {
+    throw new ServiceUnavailableError('Authentication service is not configured yet');
+  }
 
-    if (!error && data) {
-      return {
-        id: data.id as string,
-        email: data.email as string,
-        fullName: (data.full_name as string | null) ?? authUser.fullName,
-        avatarUrl: (data.avatar_url as string | null) ?? authUser.avatarUrl,
-        createdAt: data.created_at as string,
-        updatedAt: data.updated_at as string,
-      };
-    }
+  const { data, error } = await client
+    .from('profiles')
+    .select('id, email, full_name, avatar_url, created_at, updated_at')
+    .eq('id', authUser.id)
+    .maybeSingle();
+
+  if (error || !data) {
+    throw new ServiceUnavailableError('Unable to load authenticated user profile');
   }
 
   return {
-    id: authUser.id,
-    email: authUser.email,
-    fullName: authUser.fullName,
-    avatarUrl: authUser.avatarUrl,
-    createdAt: nowIso,
-    updatedAt: nowIso,
+    id: data.id,
+    email: data.email,
+    fullName: data.full_name ?? authUser.fullName,
+    avatarUrl: data.avatar_url ?? authUser.avatarUrl,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
   };
 }

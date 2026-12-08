@@ -1,6 +1,6 @@
 # Development Roadmap
 
-## Phase 0: Foundation (Current)
+## Phase 0: Foundation
 - [x] Workspace inspection.
 - [x] Architecture and Design documentation.
 - [x] Documentation consistency audit (complete).
@@ -21,16 +21,13 @@
 ## Phase 2: Backend and Authentication
 - **Goal:** Build the Express API layer, Supabase integration, and Google OAuth authentication.
 - **Tasks:**
-    - Initialize Express.js server with Zod validation middleware.
-    - Implement Supabase Auth + Google OAuth integration.
-    - Implement JWT verification middleware for protected routes.
-    - Create database migrations: profiles, cards, pages, elements, templates.
-    - **Implement `version` field and `last_auto_saved_at` in `cards` table for optimistic concurrency.**
-    - Implement Row Level Security (RLS) policies.
-    - Implement protected API endpoints: cards (CRUD), pages (CRUD), elements (CRUD).
-    - Implement public endpoint: `GET /public/view/:sharing_token` (no auth required).
-    - Implement media upload endpoint with file-type/size validation and signed URL flow.
-    - Configure Render deployment pipeline.
+    - [x] Initialize Express.js server with Zod validation middleware, Helmet, and configured CORS.
+    - [x] Prepare Supabase Auth + Google OAuth integration and document external setup.
+    - [x] Implement Supabase access-token verification middleware for protected routes.
+    - [x] Create versioned migrations for profiles, letters, media metadata, and hashed public-link metadata.
+    - [x] Implement owner-scoped Row Level Security (RLS) policies.
+    - [ ] Implement protected letter endpoints (CRUD/autosave), public recipient viewing, and media uploads in their later feature phases.
+    - [ ] Configure Render deployment pipeline.
 
 ## Phase 3: Template Gallery and Card Editor
 - **Goal:** Enable card creation from templates and a fully customizable editor.

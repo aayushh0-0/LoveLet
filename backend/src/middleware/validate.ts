@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import type { ZodSchema } from 'zod';
+import { ZodError, type ZodSchema } from 'zod';
 import { BadRequestError } from '../utils/errors.js';
 
 interface ValidationSchemas {
@@ -22,8 +22,8 @@ export function validateRequest(schemas: ValidationSchemas) {
       }
       next();
     } catch (err) {
-      if (err && typeof err === 'object' && 'issues' in err) {
-        next(new BadRequestError('Validation failed', (err as { issues: unknown }).issues));
+      if (err instanceof ZodError) {
+        next(new BadRequestError('Validation failed', err.issues));
         return;
       }
       next(err);

@@ -1,12 +1,31 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim() || '';
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() || '';
+const supabasePublishableKey =
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+  import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() ||
+  '';
 
-export const isSupabaseAuthConfigured = Boolean(supabaseUrl && supabaseAnonKey);
+function isSupabaseApiOrigin(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (
+      ['http:', 'https:'].includes(url.protocol) &&
+      url.pathname === '/' &&
+      !url.search &&
+      !url.hash
+    );
+  } catch {
+    return false;
+  }
+}
+
+export const isSupabaseAuthConfigured = Boolean(
+  supabasePublishableKey && isSupabaseApiOrigin(supabaseUrl)
+);
 
 export const supabase: SupabaseClient | null = isSupabaseAuthConfigured
-  ? createClient(supabaseUrl, supabaseAnonKey, {
+  ? createClient(supabaseUrl, supabasePublishableKey, {
       auth: {
         flowType: 'pkce',
         autoRefreshToken: true,

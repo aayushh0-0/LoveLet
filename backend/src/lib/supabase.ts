@@ -1,18 +1,17 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { getEnv } from '../config/env.js';
+import { getEnv, type AppEnv } from '../config/env.js';
 
-export function isSupabaseConfigured(): boolean {
-  const env = getEnv();
-  return Boolean(env.SUPABASE_URL && env.SUPABASE_ANON_KEY);
+export function isSupabaseConfigured(env: AppEnv = getEnv()): boolean {
+  return Boolean(env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY);
 }
 
 export function createSupabaseAnonClient(accessToken?: string): SupabaseClient | null {
   const env = getEnv();
-  if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
     return null;
   }
 
-  return createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, {
+  return createClient(env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
@@ -32,11 +31,11 @@ export function createSupabaseAnonClient(accessToken?: string): SupabaseClient |
 
 export function createSupabaseAdminClient(): SupabaseClient | null {
   const env = getEnv();
-  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) {
     return null;
   }
 
-  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
+  return createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
