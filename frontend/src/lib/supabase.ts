@@ -35,24 +35,60 @@ export const supabase: SupabaseClient | null = isSupabaseAuthConfigured
     })
   : null;
 
-export function getApiBaseUrl(): string {
-  const configured = import.meta.env.VITE_API_BASE_URL?.trim();
+export const PRODUCTION_API_BASE_URL = 'https://aesthetic-letters-api.onrender.com/api';
+
+function isLoopbackHost(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  return (
+    lower === 'localhost' ||
+    lower === '127.0.0.1' ||
+    lower === '::1' ||
+    lower === '[::1]' ||
+    lower === '0.0.0.0' ||
+    lower.endsWith('.localhost')
+  );
+}
+
+export interface ResolveApiBaseUrlOptions {
+  configured?: string;
+  isProduction?: boolean;
+}
+
+export function resolveApiBaseUrl(options: ResolveApiBaseUrlOptions = {}): string {
+  const isProd =
+    options.isProduction ??
+    (import.meta.env.PROD && import.meta.env.MODE !== 'test');
+
+  const configured = (options.configured ?? import.meta.env.VITE_API_BASE_URL)?.trim();
   if (configured) {
     const cleaned = configured.replace(/\/+$/, '');
     try {
       const parsed = new URL(cleaned);
+      if (isProd && (isLoopbackHost(parsed.hostname) || parsed.protocol !== 'https:')) {
+        return PRODUCTION_API_BASE_URL;
+      }
       if (parsed.pathname === '/' || parsed.pathname === '') {
         return `${parsed.origin}/api`;
       }
+      return cleaned;
     } catch {
-      // Allow relative API base paths such as /api
+      if (!isProd && cleaned.startsWith('/') && !cleaned.startsWith('//')) {
+        return cleaned;
+      }
+      if (isProd) {
+        return PRODUCTION_API_BASE_URL;
+      }
     }
     return cleaned;
   }
 
-  if (import.meta.env.PROD && import.meta.env.MODE !== 'test') {
-    throw new Error('VITE_API_BASE_URL is not configured for production.');
+  if (isProd) {
+    return PRODUCTION_API_BASE_URL;
   }
 
   return 'http://localhost:5001/api';
+}
+
+export function getApiBaseUrl(): string {
+  return resolveApiBaseUrl();
 }

@@ -203,6 +203,84 @@ describe('Backend API Foundation & Middleware', () => {
       'https://preview.letters.pages.dev'
     );
   });
+
+  it('defaults FRONTEND_URL to the deployed Cloudflare Pages origin in production and allows CORS for public endpoints', async () => {
+    const prodEnvDefault = parseEnv({ NODE_ENV: 'production' });
+    expect(prodEnvDefault.FRONTEND_URL).toBe('https://aesthetic-letters.pages.dev');
+
+    // Even if FRONTEND_URL was still set to localhost in Render env, production permits https://aesthetic-letters.pages.dev
+    // while continuing to reject unknown origins.
+    const app = createApp({
+      env: parseEnv({
+        NODE_ENV: 'production',
+        FRONTEND_URL: 'http://localhost:5173',
+      }),
+      apiDeps: {
+        letters: {
+          letterService: {
+            listLetters: async () => [],
+            getLetter: async () => {
+              throw new Error('Not used');
+            },
+            createLetter: async () => {
+              throw new Error('Not used');
+            },
+            updateLetter: async () => {
+              throw new Error('Not used');
+            },
+            deleteLetter: async () => {
+              throw new Error('Not used');
+            },
+            publishLetter: async () => {
+              throw new Error('Not used');
+            },
+            unpublishLetter: async () => {
+              throw new Error('Not used');
+            },
+            getPublicLetterByToken: async () => ({
+              title: 'Production CORS Keepsake',
+              recipientName: 'Elena',
+              templateType: 'birthday',
+              envelopeConfig: {
+                envelopeColor: '#76242B',
+                waxSealColor: '#76242B',
+                waxSealType: 'flower',
+              },
+              environmentalEffect: 'both',
+              musicUrl: null,
+              closingSignature: 'With love',
+              pages: [],
+              publishedAt: '2026-12-08T12:00:00.000Z',
+            }),
+          },
+        },
+      },
+    });
+
+    const pagesRes = await request(app)
+      .get('/api/health')
+      .set('Origin', 'https://aesthetic-letters.pages.dev');
+    expect(pagesRes.status).toBe(200);
+    expect(pagesRes.headers['access-control-allow-origin']).toBe(
+      'https://aesthetic-letters.pages.dev'
+    );
+
+    const publicToken = 'PublicCorsTestToken_1234567890_abcdefghijklm';
+    const publicRes = await request(app)
+      .get(`/api/public/letters/${publicToken}`)
+      .set('Origin', 'https://aesthetic-letters.pages.dev');
+    expect(publicRes.status).toBe(200);
+    expect(publicRes.body.data.letter.title).toBe('Production CORS Keepsake');
+    expect(publicRes.headers['access-control-allow-origin']).toBe(
+      'https://aesthetic-letters.pages.dev'
+    );
+
+    const evilRes = await request(app)
+      .get('/api/health')
+      .set('Origin', 'https://evil.example.com');
+    expect(evilRes.status).toBe(403);
+    expect(evilRes.body.error.code).toBe('CORS_FORBIDDEN');
+  });
 });
 
 describe('Authentication Middleware (/api/auth/me)', () => {

@@ -8,6 +8,12 @@ import type { CloudLetter, CloudLetterSummary, PublicLetterView } from '@letters
 import FallingParticles from '../components/FallingParticles';
 import EnvelopeModal from '../components/editor/EnvelopeModal';
 import QrCodeCard from '../components/share/QrCodeCard';
+import ShareLetterPanel from '../components/share/ShareLetterPanel';
+import {
+  buildPublicLetterUrl,
+  PRODUCTION_PUBLIC_APP_ORIGIN,
+  resolvePublicShareOrigin,
+} from '../lib/shareLinks';
 import { useUIStore } from '../stores/ui';
 import {
   ApiRequestError,
@@ -17,6 +23,7 @@ import {
 } from '../lib/api';
 import { generateQrMatrix } from '../lib/qrCode';
 import { createAppQueryClient, shouldRetryAppQuery } from '../lib/queryClient';
+import { PRODUCTION_API_BASE_URL, resolveApiBaseUrl } from '../lib/supabase';
 import CreatePage from '../pages/Create';
 import DashboardPage from '../pages/Dashboard';
 import RecipientLetterPage from '../pages/RecipientLetter';
@@ -676,6 +683,189 @@ describe('Publish, Share, QR Code & Public Recipient Experience (/v/:token)', ()
       useUIStore.getState().setReducedMotion(false);
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: origInnerWidth });
       Object.defineProperty(window, 'innerHeight', { configurable: true, value: origInnerHeight });
+    }
+  });
+
+  it('uses https://aesthetic-letters.pages.dev in production (never localhost) and keeps localhost available in development', async () => {
+    const token = 'ProdShareToken_1234567890_abcdefghijklmnopqr';
+
+    // Production falls back to deployed Cloudflare Pages domain even if localhost is present
+    expect(
+      resolvePublicShareOrigin({
+        isProduction: true,
+        windowOrigin: 'http://localhost:5173',
+        configuredOrigin: '',
+      })
+    ).toBe(PRODUCTION_PUBLIC_APP_ORIGIN);
+    expect(
+      resolvePublicShareOrigin({
+        isProduction: true,
+        configuredOrigin: 'http://127.0.0.1:4173',
+        windowOrigin: 'http://localhost:4173',
+      })
+    ).toBe(PRODUCTION_PUBLIC_APP_ORIGIN);
+    expect(
+      resolvePublicShareOrigin({
+        isProduction: true,
+        origin: 'http://localhost:5173',
+        windowOrigin: 'http://localhost:5173',
+      })
+    ).toBe(PRODUCTION_PUBLIC_APP_ORIGIN);
+
+    const prodUrl = buildPublicLetterUrl(token, {
+      isProduction: true,
+      windowOrigin: 'http://localhost:5173',
+    });
+    expect(prodUrl).toBe(`https://aesthetic-letters.pages.dev/v/${token}`);
+    expect(prodUrl).not.toContain('localhost');
+
+    // Non-localhost HTTPS configured origin works in production when explicitly set
+    expect(
+      buildPublicLetterUrl(token, {
+        isProduction: true,
+        configuredOrigin: 'https://aesthetic-letters.pages.dev/',
+      })
+    ).toBe(`https://aesthetic-letters.pages.dev/v/${token}`);
+
+    // Development preserves localhost origin for local testing when no override is set
+    expect(
+      buildPublicLetterUrl(token, {
+        isProduction: false,
+        configuredOrigin: '',
+        windowOrigin: 'http://localhost:5173',
+      })
+    ).toBe(`http://localhost:5173/v/${token}`);
+
+    // Copy Link, QR SVG download, WhatsApp Share, Native Share & Open Keepsake all share the same URL
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    const shareMock = vi.fn().mockResolvedValue(undefined);
+    const origClipboard = navigator.clipboard;
+    const origShare = navigator.share;
+
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: writeTextMock },
+    });
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: shareMock,
+    });
+
+    try {
+      const expectedShareUrl = buildPublicLetterUrl(token);
+      render(
+        <ShareLetterPanel
+          letterTitle="Moonlight Wishes"
+          recipientName="Elena"
+          isPublished
+          shareToken={token}
+          publishedAt="2026-12-08T12:00:00.000Z"
+          onConfirmPublish={() => undefined}
+        />
+      );
+
+      const urlInput = screen.getByLabelText(/Private Recipient Link/i) as HTMLInputElement;
+      expect(urlInput.value).toBe(expectedShareUrl);
+
+      // Copy Link copies exact shareUrl
+      fireEvent.click(screen.getByRole('button', { name: /Copy Link/i }));
+      await waitFor(() => {
+        expect(writeTextMock).toHaveBeenCalledWith(expectedShareUrl);
+      });
+
+      // Native Share sends exact shareUrl
+      fireEvent.click(screen.getByRole('button', { name: /Device Share/i }));
+      await waitFor(() => {
+        expect(shareMock).toHaveBeenCalledWith(
+          expect.objectContaining({ url: expectedShareUrl })
+        );
+      });
+
+      // WhatsApp & Open Keepsake links use exact shareUrl
+      expect(screen.getByRole('link', { name: /WhatsApp/i })).toHaveAttribute(
+        'href',
+        expect.stringContaining(encodeURIComponent(expectedShareUrl))
+      );
+      expect(screen.getByRole('link', { name: /Open Keepsake/i })).toHaveAttribute(
+        'href',
+        expectedShareUrl
+      );
+
+      // QR Code SVG matches matrix generated directly for exact shareUrl & triggers SVG download cleanly
+      const qrSvg = screen.getByRole('img', { name: /QR code for Scan to open/i });
+      const expectedMatrix = generateQrMatrix(expectedShareUrl);
+      expect(qrSvg).toHaveAttribute(
+        'viewBox',
+        `0 0 ${expectedMatrix.size + 8} ${expectedMatrix.size + 8}`
+      );
+    } finally {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: origClipboard });
+      Object.defineProperty(navigator, 'share', { configurable: true, value: origShare });
+    }
+  });
+
+  it('resolves production API base URL to https://aesthetic-letters-api.onrender.com/api (never localhost) and fetches public letters without auth', async () => {
+    expect(resolveApiBaseUrl({ isProduction: true, configured: '' })).toBe(
+      PRODUCTION_API_BASE_URL
+    );
+    expect(
+      resolveApiBaseUrl({
+        isProduction: true,
+        configured: 'http://localhost:5001/api',
+      })
+    ).toBe(PRODUCTION_API_BASE_URL);
+    expect(
+      resolveApiBaseUrl({
+        isProduction: true,
+        configured: 'https://aesthetic-letters-api.onrender.com',
+      })
+    ).toBe(PRODUCTION_API_BASE_URL);
+    expect(
+      resolveApiBaseUrl({
+        isProduction: false,
+        configured: '',
+      })
+    ).toBe('http://localhost:5001/api');
+
+    // Verify publicLettersApi.getByToken calls fetch with /public/letters/:token and NO Authorization header
+    const token = 'LiveBackendLookupToken_1234567890_abcdefghij';
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: true,
+          data: {
+            letter: {
+              title: 'Across Oceans',
+              recipientName: 'Julian',
+              templateType: 'birthday',
+              envelopeConfig: {
+                envelopeColor: '#76242B',
+                waxSealColor: '#76242B',
+                waxSealType: 'flower',
+              },
+              environmentalEffect: 'both',
+              musicUrl: null,
+              closingSignature: 'Forever, Maya',
+              publishedAt: '2026-12-08T12:00:00.000Z',
+              pages: [],
+            },
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      const view = await publicLettersApi.getByToken(token);
+      expect(view.title).toBe('Across Oceans');
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [calledUrl, calledInit] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(calledUrl).toMatch(new RegExp(`/api/public/letters/${token}$`));
+      expect(calledUrl).not.toContain('localhost:3000');
+      expect(calledInit).toEqual({ method: 'GET' });
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 });

@@ -289,7 +289,7 @@ const ShareLetterPanel: React.FC<ShareLetterPanelProps> = ({
                   </button>
 
                   <a
-                    href={`/v/${encodeURIComponent(shareToken!)}`}
+                    href={shareUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-full border border-[#76242B]/30 bg-[#FDF1F2] px-3.5 py-1.5 font-label text-xs font-bold text-[#76242B] hover:bg-[#FBE2E5] transition-colors"

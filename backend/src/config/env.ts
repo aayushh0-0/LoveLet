@@ -24,6 +24,8 @@ function isHttpOrigin(value: string): boolean {
   }
 }
 
+export const PRODUCTION_FRONTEND_ORIGIN = 'https://aesthetic-letters.pages.dev';
+
 const EnvSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -33,8 +35,8 @@ const EnvSchema = z
       .trim()
       .url('FRONTEND_URL must be a valid URL')
       .refine(isHttpOrigin, 'FRONTEND_URL must be an HTTP(S) origin without a path')
-      .default('http://localhost:5173')
-      .transform((value) => new URL(value).origin),
+      .transform((value) => new URL(value).origin)
+      .optional(),
     CORS_ALLOWED_ORIGINS: z
       .string()
       .optional()
@@ -121,9 +123,13 @@ const EnvSchema = z
     }
   })
   .transform((data) => {
-    const { SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, ...canonical } = data;
+    const { SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, FRONTEND_URL, ...canonical } = data;
+    const resolvedFrontendUrl =
+      FRONTEND_URL ??
+      (data.NODE_ENV === 'production' ? PRODUCTION_FRONTEND_ORIGIN : 'http://localhost:5173');
     return {
       ...canonical,
+      FRONTEND_URL: resolvedFrontendUrl,
       SUPABASE_PUBLISHABLE_KEY:
         data.SUPABASE_PUBLISHABLE_KEY ?? SUPABASE_ANON_KEY,
       SUPABASE_SECRET_KEY:

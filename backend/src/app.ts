@@ -2,7 +2,7 @@ import cors from 'cors';
 import express, { type Express, type Request, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
-import { getEnv, type AppEnv } from './config/env.js';
+import { getEnv, PRODUCTION_FRONTEND_ORIGIN, type AppEnv } from './config/env.js';
 import { createErrorHandler } from './middleware/errorHandler.js';
 import { notFoundMiddleware } from './middleware/notFound.js';
 import { requestIdMiddleware } from './middleware/requestId.js';
@@ -51,6 +51,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   const allowedOrigins = new Set<string>([
     env.FRONTEND_URL,
     ...(env.CORS_ALLOWED_ORIGINS ?? []),
+    ...(env.NODE_ENV === 'production' ? [PRODUCTION_FRONTEND_ORIGIN] : []),
   ]);
 
   app.use(

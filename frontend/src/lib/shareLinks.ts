@@ -14,11 +14,91 @@ export function resolveLetterDisplayStatus(
   return 'draft';
 }
 
-export function buildPublicLetterUrl(shareToken: string, origin?: string): string {
-  const resolvedOrigin =
-    origin ?? (typeof window !== 'undefined' ? window.location.origin : 'https://aestheticletters.app');
-  const cleanOrigin = resolvedOrigin.replace(/\/+$/, '');
-  return `${cleanOrigin}/v/${encodeURIComponent(shareToken)}`;
+export const PRODUCTION_PUBLIC_APP_ORIGIN = 'https://aesthetic-letters.pages.dev';
+
+export interface ResolvePublicOriginOptions {
+  origin?: string;
+  isProduction?: boolean;
+  configuredOrigin?: string;
+  windowOrigin?: string;
+}
+
+function isLoopbackHostname(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  return (
+    lower === 'localhost' ||
+    lower === '127.0.0.1' ||
+    lower === '::1' ||
+    lower === '[::1]' ||
+    lower === '0.0.0.0' ||
+    lower.endsWith('.localhost')
+  );
+}
+
+function normalizeValidHttpOrigin(
+  raw: string | undefined,
+  allowLocalhost: boolean
+): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+
+  try {
+    const parsed = new URL(trimmed);
+    if (!['http:', 'https:'].includes(parsed.protocol)) {
+      return null;
+    }
+    if (!allowLocalhost && (isLoopbackHostname(parsed.hostname) || parsed.protocol !== 'https:')) {
+      return null;
+    }
+    return parsed.origin.replace(/\/+$/, '');
+  } catch {
+    return null;
+  }
+}
+
+export function resolvePublicShareOrigin(options: ResolvePublicOriginOptions = {}): string {
+  const isProd =
+    options.isProduction ??
+    (import.meta.env.PROD && import.meta.env.MODE !== 'test');
+
+  if (options.origin) {
+    const explicit = normalizeValidHttpOrigin(options.origin, !isProd);
+    if (explicit) return explicit;
+  }
+
+  const configured = normalizeValidHttpOrigin(
+    options.configuredOrigin ?? import.meta.env.VITE_PUBLIC_APP_URL,
+    !isProd
+  );
+  if (configured) {
+    return configured;
+  }
+
+  if (isProd) {
+    return PRODUCTION_PUBLIC_APP_ORIGIN;
+  }
+
+  const browserOrigin = normalizeValidHttpOrigin(
+    options.windowOrigin ?? (typeof window !== 'undefined' ? window.location.origin : undefined),
+    true
+  );
+  if (browserOrigin) {
+    return browserOrigin;
+  }
+
+  return PRODUCTION_PUBLIC_APP_ORIGIN;
+}
+
+export function buildPublicLetterUrl(
+  shareToken: string,
+  originOrOptions?: string | ResolvePublicOriginOptions
+): string {
+  const options =
+    typeof originOrOptions === 'string'
+      ? { origin: originOrOptions }
+      : originOrOptions;
+  const resolvedOrigin = resolvePublicShareOrigin(options).replace(/\/+$/, '');
+  return `${resolvedOrigin}/v/${encodeURIComponent(shareToken)}`;
 }
 
 export function buildWhatsAppShareUrl(
