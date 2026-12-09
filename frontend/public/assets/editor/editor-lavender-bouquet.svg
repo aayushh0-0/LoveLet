@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 360" fill="none">
+  <!-- Stems -->
+  <path d="M112 344C110 278 100 202 82 110" stroke="#5E7049" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M114 344C118 266 130 188 148 94" stroke="#6B7E54" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M113 344C112 248 112 152 112 48" stroke="#556640" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M108 264C86 236 62 214 42 192" stroke="#6C7F56" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M120 248C144 220 166 196 184 170" stroke="#6C7F56" stroke-width="1.7" stroke-linecap="round"/>
+  <!-- Lavender florets (Center spike) -->
+  <g fill="#8B6FA8" fill-opacity="0.88" stroke="#5D4478" stroke-width="0.7">
+    <ellipse cx="112" cy="34" rx="7" ry="11"/>
+    <ellipse cx="101" cy="54" rx="7" ry="10" transform="rotate(-18 101 54)"/>
+    <ellipse cx="123" cy="56" rx="7" ry="10" transform="rotate(18 123 56)"/>
+    <ellipse cx="100" cy="80" rx="7.5" ry="10.5" transform="rotate(-14 100 80)"/>
+    <ellipse cx="124" cy="82" rx="7.5" ry="10.5" transform="rotate(14 124 82)"/>
+    <ellipse cx="112" cy="102" rx="7.5" ry="11"/>
+    <ellipse cx="102" cy="124" rx="7" ry="10" transform="rotate(-10 102 124)"/>
+    <ellipse cx="122" cy="126" rx="7" ry="10" transform="rotate(10 122 126)"/>
+  </g>
+  <!-- Left & Right lavender spikes -->
+  <g fill="#9C82BA" fill-opacity="0.85" stroke="#62497C" stroke-width="0.7">
+    <ellipse cx="78" cy="96" rx="6" ry="9" transform="rotate(-18 78 96)"/>
+    <ellipse cx="72" cy="120" rx="6.5" ry="9.5" transform="rotate(-15 72 120)"/>
+    <ellipse cx="90" cy="124" rx="6" ry="9" transform="rotate(8 90 124)"/>
+    <ellipse cx="82" cy="148" rx="6.5" ry="9.5" transform="rotate(-12 82 148)"/>
+    <ellipse cx="150" cy="82" rx="6" ry="9" transform="rotate(16 150 82)"/>
+    <ellipse cx="140" cy="106" rx="6" ry="9" transform="rotate(-8 140 106)"/>
+    <ellipse cx="156" cy="112" rx="6.5" ry="9.5" transform="rotate(16 156 112)"/>
+    <ellipse cx="144" cy="138" rx="6.5" ry="9.5" transform="rotate(10 144 138)"/>
+  </g>
+  <!-- Delicate cream baby's-breath blossoms -->
+  <g fill="#FFFDF6" stroke="#C9A86A" stroke-width="0.9">
+    <circle cx="42" cy="192" r="6.5"/><circle cx="56" cy="176" r="5.5"/><circle cx="36" cy="168" r="5"/>
+    <circle cx="64" cy="204" r="5.5"/><circle cx="184" cy="170" r="6.5"/><circle cx="170" cy="154" r="5.5"/>
+    <circle cx="190" cy="146" r="5"/><circle cx="164" cy="186" r="5.5"/>
+  </g>
+  <g fill="#E5C281">
+    <circle cx="42" cy="192" r="2"/><circle cx="56" cy="176" r="1.8"/><circle cx="184" cy="170" r="2"/>
+    <circle cx="170" cy="154" r="1.8"/>
+  </g>
+  <!-- Twine bow around stems -->
+  <path d="M94 274C106 280 122 280 132 272" stroke="#9B7748" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M112 277C100 290 90 302 86 314M114 277C126 290 134 304 138 316" stroke="#9B7748" stroke-width="2" stroke-linecap="round"/>
+</svg>

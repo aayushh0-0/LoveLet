@@ -357,6 +357,7 @@ const TemplateGalleryCard: React.FC<TemplateGalleryCardProps> = ({
                 src={visuals.stickerSrc}
                 alt={visuals.stickerAlt}
                 loading="lazy"
+                decoding="async"
                 className={`pointer-events-none absolute z-20 w-[72px] sm:w-[90px] h-auto select-none drop-shadow-[0_4px_8px_rgba(73,49,38,0.22)] transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${visuals.stickerPositionClass}`}
               />
 

@@ -1,11 +1,13 @@
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lettersApi } from '../lib/api';
 import AuthModal from '../components/auth/AuthModal';
 import ProtectedRoute from '../components/auth/ProtectedRoute';
+import Header from '../components/layout/Header';
+import GalleryPage from '../pages/Gallery';
 import CreatePage from '../pages/Create';
 import DashboardPage from '../pages/Dashboard';
 import LoginPage from '../pages/Login';
@@ -181,10 +183,11 @@ describe('Phase 2 Frontend Auth & Guest Editing Flows', () => {
       </MemoryRouter>
     );
 
-    fireEvent.change(screen.getByLabelText(/Message on current page/i), {
+    fireEvent.change(screen.getByLabelText(/Your Message/i), {
       target: { value: 'Ready to publish later.' },
     });
 
+    fireEvent.click(screen.getByRole('tab', { name: /Seal & Send/i }));
     fireEvent.click(screen.getByRole('button', { name: /Publish Letter/i }));
 
     expect(useAuthStore.getState().isAuthModalOpen).toBe(true);
@@ -265,5 +268,190 @@ describe('Phase 2 Frontend Auth & Guest Editing Flows', () => {
     } finally {
       useUIStore.getState().setReducedMotion(false);
     }
+  });
+
+  it('opens the guest warning on EVERY unauthenticated Create navigation click until signed in', async () => {
+    renderWithQuery(
+      <MemoryRouter initialEntries={['/gallery']}>
+        <Header />
+        <Routes>
+          <Route path="/gallery" element={<GalleryPage />} />
+          <Route
+            path="/create"
+            element={
+              <>
+                <CreatePage />
+                <AuthModal />
+              </>
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    // 1. Navigate from Gallery -> Create via header Create link
+    const desktopCreateLink = screen.getAllByRole('link', { name: /^Create$/i })[0];
+    fireEvent.click(desktopCreateLink);
+
+    expect(
+      screen.getByRole('heading', { name: /A Little Note Before You Begin/i })
+    ).toBeInTheDocument();
+
+    // 2. Continue Without Signing In closes warning without persisting suppression, and active drafting works
+    fireEvent.click(screen.getByRole('button', { name: /^Continue Without Signing In$/i }));
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('heading', { name: /A Little Note Before You Begin/i })
+      ).not.toBeInTheDocument();
+    });
+
+    // Normal editor rerenders must NOT interrupt the guest session
+    fireEvent.change(screen.getByLabelText(/Your Message/i), {
+      target: { value: 'Typing smoothly without interruptions.' },
+    });
+    expect(
+      screen.queryByRole('heading', { name: /A Little Note Before You Begin/i })
+    ).not.toBeInTheDocument();
+
+    // 3. Clicking active Create nav item again while already on /create shows warning again
+    fireEvent.click(screen.getAllByRole('link', { name: /^Create$/i })[0]);
+    expect(
+      screen.getByRole('heading', { name: /A Little Note Before You Begin/i })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Continue Without Signing In$/i }));
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('heading', { name: /A Little Note Before You Begin/i })
+      ).not.toBeInTheDocument();
+    });
+
+    // 4. Leave /create to Gallery and return via Create -> warning appears again
+    fireEvent.click(screen.getAllByRole('link', { name: /^Gallery$/i })[0]);
+    expect(
+      screen.queryByRole('heading', { name: /A Little Note Before You Begin/i })
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole('link', { name: /^Create$/i })[0]);
+    expect(
+      screen.getByRole('heading', { name: /A Little Note Before You Begin/i })
+    ).toBeInTheDocument();
+
+    // 5. Authenticate -> warning disappears and subsequent Create clicks open directly
+    vi.spyOn(lettersApi, 'list').mockResolvedValue([]);
+    useAuthStore.setState({
+      user: {
+        id: 'user-1',
+        email: 'elena@example.com',
+        fullName: 'Elena Vance',
+        avatarUrl: null,
+      },
+      session: { access_token: 'mock-token' } as never,
+      status: 'authenticated',
+      isConfigured: true,
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('heading', { name: /A Little Note Before You Begin/i })
+      ).not.toBeInTheDocument();
+    });
+    fireEvent.click(screen.getAllByRole('link', { name: /^Create$/i })[0]);
+    expect(
+      screen.queryByRole('heading', { name: /A Little Note Before You Begin/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it('opens the compact Vintage Envelope Sign-In modal from guest warning, preserves draft, and closes on Escape', async () => {
+    const signInSpy = vi.fn().mockResolvedValue(undefined);
+    useAuthStore.setState({
+      isConfigured: true,
+      status: 'unauthenticated',
+      signInWithGoogle: signInSpy,
+    });
+    useEditorStore.getState().updatePrimaryMessage('My cherished note');
+    useEditorStore.getState().saveDraftToStorage();
+
+    renderWithQuery(
+      <MemoryRouter initialEntries={['/create']}>
+        <Routes>
+          <Route
+            path="/create"
+            element={
+              <>
+                <CreatePage />
+                <AuthModal />
+              </>
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Sign In & Keep My Letters Safe/i }));
+
+    expect(useAuthStore.getState().isAuthModalOpen).toBe(true);
+    expect(useAuthStore.getState().pendingIntent).toEqual({
+      action: 'cloud-save',
+      returnTo: '/create',
+    });
+    expect(document.getElementById('compact-signin-modal')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /Sign In to Your Keepsake Box/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', {
+        name: /Continue drafting locally on \/create without signing in/i,
+      })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Continue with Google/i }));
+    expect(signInSpy).toHaveBeenCalledWith({
+      action: 'cloud-save',
+      returnTo: '/create',
+    });
+
+    // Escape closes the modal while preserving the guest draft
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => {
+      expect(useAuthStore.getState().isAuthModalOpen).toBe(false);
+    });
+    expect(useEditorStore.getState().pages[0].elements[0].content.text).toBe('My cherished note');
+  });
+
+  it('never displays the guest warning modal to authenticated users on /create', () => {
+    vi.spyOn(lettersApi, 'list').mockResolvedValue([]);
+    useAuthStore.setState({
+      user: {
+        id: 'user-1',
+        email: 'elena@example.com',
+        fullName: 'Elena Vance',
+        avatarUrl: null,
+      },
+      session: { access_token: 'mock-token' } as never,
+      status: 'authenticated',
+      isConfigured: true,
+    });
+
+    renderWithQuery(
+      <MemoryRouter initialEntries={['/create']}>
+        <Routes>
+          <Route
+            path="/create"
+            element={
+              <>
+                <CreatePage />
+                <AuthModal />
+              </>
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.queryByRole('heading', { name: /A Little Note Before You Begin/i })
+    ).not.toBeInTheDocument();
+    expect(document.getElementById('compact-signin-modal')).not.toBeInTheDocument();
   });
 });

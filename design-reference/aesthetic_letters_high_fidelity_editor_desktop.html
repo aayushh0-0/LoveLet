@@ -1,0 +1,1346 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aesthetic Letters — High-Fidelity Editor (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'butter-cream': '#FFF6D0',
+        'parchment': '#F5E9D5',
+        'forest-green': '#2D5A27',
+        'hot-pink': '#FF3EA5',
+        'antique-gold': '#C9A86A',
+        'sage': '#D8E3D1',
+        'primary': '#2D5A27',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D8E3D1',
+        'on-primary-container': '#0A3909',
+        'secondary': '#C9A86A',
+        'on-secondary': '#261900',
+        'secondary-container': '#FFEFD6',
+        'on-secondary-container': '#412D00',
+        'tertiary': '#FF3EA5',
+        'on-tertiary': '#3D0022',
+        'tertiary-container': '#FFD9E5',
+        'on-tertiary-container': '#3D0022',
+        'surface': '#FFF6D0',
+        'surface-parchment': '#F5E9D5',
+        'surface-container-low': '#FBEFDB',
+        'surface-container': '#EDE1CD',
+        'surface-container-highest': '#FFFBFF',
+        'on-surface': '#201B0F',
+        'on-surface-variant': '#4D4637',
+        'outline': '#7F7666',
+        'outline-variant': '#D0C5B2',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"EB Garamond"', 'sans-serif'],
+        'script': ['"Dancing Script"', 'sans-serif'],
+        'headline': ['"EB Garamond"', 'sans-serif'],
+        'title': ['"Quicksand"', 'sans-serif'],
+        'body': ['"EB Garamond"', 'sans-serif'],
+        'label': ['"Quicksand"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['42px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '500' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'script-lg': ['36px', { lineHeight: '44px', letterSpacing: '0px', fontWeight: '600' }],
+        'script-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '600' }],
+        'script-md': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'page-turn': '300ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'page-turn': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'page-turn': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,500;1,600;1,700&amp;family=Dancing+Script:wght@500..700&amp;family=EB+Garamond:ital,wght@0,400..700;1,400..700&amp;family=Quicksand:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .font-serif-editorial { font-family: "Cormorant Garamond", Georgia, serif; }
+    .font-garamond { font-family: "EB Garamond", Georgia, serif; }
+    .font-script-hand { font-family: "Dancing Script", cursive; }
+    .font-ui { font-family: "Quicksand", sans-serif; }
+
+    .desk-backdrop {
+      background-color: #F7ECDA;
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(255, 250, 240, 0.85) 0%, transparent 45%),
+        radial-gradient(circle at 82% 85%, rgba(235, 214, 184, 0.55) 0%, transparent 50%),
+        repeating-linear-gradient(0deg, rgba(73, 49, 38, 0.012) 0px, rgba(73, 49, 38, 0.012) 1px, transparent 1px, transparent 4px);
+    }
+
+    .studio-panel {
+      background-color: #FBF4E7;
+      box-shadow: 0 12px 32px rgba(73, 49, 38, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .parchment-letter-sheet {
+      background-color: #F8ECD6;
+      background-image:
+        radial-gradient(ellipse at 25% 22%, rgba(255, 251, 242, 0.72) 0%, transparent 58%),
+        radial-gradient(ellipse at 85% 88%, rgba(217, 185, 140, 0.35) 0%, transparent 52%),
+        repeating-linear-gradient(0deg, rgba(73, 49, 38, 0.015) 0px, rgba(73, 49, 38, 0.015) 1px, transparent 1px, transparent 3px);
+      box-shadow:
+        0 20px 48px rgba(64, 40, 24, 0.16),
+        0 4px 12px rgba(64, 40, 24, 0.08),
+        inset 0 0 42px rgba(176, 136, 84, 0.18);
+    }
+
+    .postage-stamp-frame {
+      background-color: #FFFDF8;
+      padding: 5px;
+      border: 2px dotted rgba(180, 140, 88, 0.9);
+      box-shadow: 0 4px 12px rgba(73, 49, 38, 0.18);
+    }
+
+    .keepsake-note-card {
+      background-color: #F4E6CE;
+      background-image: linear-gradient(135deg, rgba(255, 252, 246, 0.65) 0%, rgba(232, 210, 176, 0.55) 100%);
+      box-shadow: 0 6px 16px rgba(64, 40, 24, 0.14);
+      clip-path: polygon(0% 4%, 14% 0%, 38% 3%, 64% 1%, 88% 4%, 100% 0%, 98% 42%, 100% 78%, 97% 100%, 66% 97%, 32% 100%, 3% 96%, 0% 62%);
+    }
+
+    .wax-seal-shadow {
+      box-shadow: 0 6px 14px rgba(58, 18, 22, 0.36), inset 0 1px 2px rgba(255, 232, 198, 0.45);
+    }
+
+    /* Vintage Tactile Button System */
+    .btn-vintage-primary,
+    .btn-vintage-primary-green,
+    .btn-vintage-secondary,
+    .btn-vintage-tertiary,
+    .btn-vintage-chip,
+    .btn-vintage-icon,
+    .rail-btn {
+      transition: transform 190ms cubic-bezier(0.2, 0, 0, 1), box-shadow 190ms ease, background 190ms ease, border-color 190ms ease, color 190ms ease;
+    }
+
+    .btn-vintage-primary {
+      background: linear-gradient(180deg, #87212A 0%, #6E161E 100%);
+      border: 1px solid #C9A86A;
+      border-radius: 8px;
+      color: #FFF8EE;
+      font-family: 'Cormorant Garamond', 'EB Garamond', Georgia, serif;
+      font-weight: 700;
+      letter-spacing: 0.015em;
+      box-shadow: inset 0 1px 0 rgba(255, 244, 226, 0.34), 0 3px 8px rgba(58, 18, 22, 0.26), 0 1px 2px rgba(58, 18, 22, 0.16);
+    }
+    .btn-vintage-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      background: linear-gradient(180deg, #942630 0%, #761922 100%);
+      border-color: #D7B87D;
+      box-shadow: inset 0 1px 0 rgba(255, 246, 232, 0.42), 0 5px 12px rgba(58, 18, 22, 0.32), 0 0 0 1px rgba(201, 168, 106, 0.35);
+    }
+    .btn-vintage-primary:active:not(:disabled) {
+      transform: translateY(1.5px);
+      background: linear-gradient(180deg, #68141B 0%, #7A1C24 100%);
+      box-shadow: inset 0 2px 4px rgba(34, 8, 10, 0.48), 0 1px 2px rgba(58, 18, 22, 0.18);
+    }
+
+    .btn-vintage-primary-green {
+      background: linear-gradient(180deg, #34682D 0%, #244B1F 100%);
+      border: 1px solid #C9A86A;
+      border-radius: 8px;
+      color: #FFFDF8;
+      font-family: 'Cormorant Garamond', 'EB Garamond', Georgia, serif;
+      font-weight: 700;
+      letter-spacing: 0.015em;
+      box-shadow: inset 0 1px 0 rgba(255, 248, 232, 0.32), 0 3px 8px rgba(28, 56, 24, 0.25), 0 1px 2px rgba(28, 56, 24, 0.15);
+    }
+    .btn-vintage-primary-green:hover:not(:disabled) {
+      transform: translateY(-1px);
+      background: linear-gradient(180deg, #3B7533 0%, #295423 100%);
+      border-color: #D7B87D;
+      box-shadow: inset 0 1px 0 rgba(255, 250, 238, 0.4), 0 5px 12px rgba(28, 56, 24, 0.3), 0 0 0 1px rgba(201, 168, 106, 0.35);
+    }
+    .btn-vintage-primary-green:active:not(:disabled) {
+      transform: translateY(1.5px);
+      background: linear-gradient(180deg, #20421B 0%, #2D5A27 100%);
+      box-shadow: inset 0 2px 4px rgba(14, 30, 12, 0.45), 0 1px 2px rgba(28, 56, 24, 0.16);
+    }
+
+    .btn-vintage-secondary {
+      background: linear-gradient(180deg, #FFFDF8 0%, #F4E7D2 100%);
+      border: 1px solid rgba(176, 138, 90, 0.78);
+      border-radius: 8px;
+      color: #3E2A20;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 2px 5px rgba(73, 49, 38, 0.12), 0 1px 1px rgba(73, 49, 38, 0.08);
+    }
+    .btn-vintage-secondary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      background: linear-gradient(180deg, #FFFDF9 0%, #EFE0C5 100%);
+      border-color: #B08A5A;
+      color: #7A1C24;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 4px 9px rgba(73, 49, 38, 0.16);
+    }
+    .btn-vintage-secondary:active:not(:disabled) {
+      transform: translateY(1.5px);
+      background: linear-gradient(180deg, #EBDCBF 0%, #F7ECDA 100%);
+      box-shadow: inset 0 2px 4px rgba(73, 49, 38, 0.18), 0 1px 1px rgba(73, 49, 38, 0.08);
+    }
+
+    .btn-vintage-tertiary {
+      border: 1px solid transparent;
+      border-radius: 8px;
+      color: #493126;
+    }
+    .btn-vintage-tertiary:hover:not(:disabled) {
+      background: rgba(239, 224, 197, 0.72);
+      border-color: rgba(201, 168, 106, 0.55);
+      color: #7A1C24;
+      box-shadow: inset 0 1px 0 rgba(255, 253, 248, 0.65), 0 1px 3px rgba(73, 49, 38, 0.08);
+    }
+    .btn-vintage-tertiary:active:not(:disabled) {
+      transform: translateY(1px);
+      background: rgba(230, 211, 179, 0.8);
+      box-shadow: inset 0 1px 3px rgba(73, 49, 38, 0.15);
+    }
+
+    .btn-vintage-chip {
+      background: linear-gradient(180deg, #FFFDF8 0%, #F6EBDA 100%);
+      border: 1px solid rgba(201, 168, 106, 0.75);
+      border-radius: 7px;
+      color: #493126;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 1px 3px rgba(73, 49, 38, 0.09);
+    }
+    .btn-vintage-chip:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: #7A1C24;
+      background: linear-gradient(180deg, #FFFDF9 0%, #F2E3CA 100%);
+      color: #7A1C24;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 3px 6px rgba(73, 49, 38, 0.13);
+    }
+    .btn-vintage-chip:active:not(:disabled) {
+      transform: translateY(1px);
+      box-shadow: inset 0 1px 3px rgba(73, 49, 38, 0.2);
+    }
+
+    .btn-vintage-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, #FFFDF8 0%, #F5E9D5 100%);
+      border: 1px solid rgba(197, 161, 106, 0.68);
+      color: #493126;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 1px 3px rgba(73, 49, 38, 0.1);
+    }
+    .btn-vintage-icon:hover:not(:disabled) {
+      transform: translateY(-1px);
+      background: linear-gradient(180deg, #FFFDF9 0%, #EFE0C5 100%);
+      border-color: #B08A5A;
+      color: #7A1C24;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 3px 6px rgba(73, 49, 38, 0.14);
+    }
+    .btn-vintage-icon:active:not(:disabled) {
+      transform: translateY(1px);
+      box-shadow: inset 0 2px 3px rgba(73, 49, 38, 0.2);
+    }
+
+    .rail-btn[aria-selected="true"] {
+      background: linear-gradient(180deg, #87212A 0%, #6E161E 100%) !important;
+      border: 1px solid #C9A86A;
+      color: #FFF8EE !important;
+      box-shadow: inset 0 1px 0 rgba(255, 244, 226, 0.34), 0 3px 8px rgba(58, 18, 22, 0.26) !important;
+    }
+    .rail-btn[aria-selected="false"] {
+      background: rgba(255, 252, 245, 0.38);
+      border: 1px solid rgba(176, 138, 90, 0.28);
+      color: #3E2A20;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+    .rail-btn[aria-selected="false"]:hover {
+      transform: translateY(-1px);
+      background: rgba(255, 253, 248, 0.88);
+      border-color: rgba(176, 138, 90, 0.72);
+      color: #7A1C24;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 6px rgba(73, 49, 38, 0.12);
+    }
+    .rail-btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-vintage-primary:focus-visible,
+    .btn-vintage-primary-green:focus-visible,
+    .btn-vintage-secondary:focus-visible,
+    .btn-vintage-tertiary:focus-visible,
+    .btn-vintage-chip:focus-visible,
+    .btn-vintage-icon:focus-visible,
+    .rail-btn:focus-visible {
+      outline: 2px solid #C9A86A;
+      outline-offset: 2px;
+    }
+
+    .btn-vintage-primary:disabled,
+    .btn-vintage-primary-green:disabled,
+    .btn-vintage-secondary:disabled,
+    .btn-vintage-tertiary:disabled,
+    .btn-vintage-chip:disabled,
+    .btn-vintage-icon:disabled {
+      opacity: 0.45;
+      box-shadow: none;
+      transform: none;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    /* Subtle custom scrollbar for left details panel */
+    .editor-scroll::-webkit-scrollbar { width: 5px; }
+    .editor-scroll::-webkit-scrollbar-track { background: transparent; }
+    .editor-scroll::-webkit-scrollbar-thumb { background: rgba(197, 161, 106, 0.45); border-radius: 9999px; }
+
+    /* Envelope Seal Modal 3D transitions */
+    .env-stage { perspective: 1100px; }
+    .env-back-lining {
+      background: linear-gradient(180deg, #4D0E13 0%, #6A181F 60%, #551117 100%);
+      box-shadow: inset 0 10px 24px rgba(24, 4, 6, 0.45);
+    }
+    .env-pocket-front {
+      background: linear-gradient(165deg, #7D1E25 0%, #68161C 52%, #500E13 100%);
+      clip-path: polygon(0 0, 50% 42%, 100% 0, 100% 100%, 0 100%);
+      box-shadow: inset 0 -10px 22px rgba(28, 5, 7, 0.38);
+    }
+    .env-letter-sheet {
+      background-color: #FFFDF7;
+      transform-origin: center bottom;
+      transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms ease;
+    }
+    .env-modal-root[data-seal-state="tucking"] .env-letter-sheet,
+    .env-modal-root[data-seal-state="closing"] .env-letter-sheet,
+    .env-modal-root[data-seal-state="pressing"] .env-letter-sheet,
+    .env-modal-root[data-seal-state="sealed"] .env-letter-sheet {
+      transform: translateY(120px) scale(0.88, 0.56);
+      opacity: 0;
+    }
+    .env-flap-top {
+      transform-origin: top center;
+      transform-style: preserve-3d;
+      transform: rotateX(174deg);
+      transition: transform 600ms cubic-bezier(0.32, 0.72, 0, 1);
+      z-index: 5;
+    }
+    .env-modal-root[data-seal-state="closing"] .env-flap-top,
+    .env-modal-root[data-seal-state="pressing"] .env-flap-top,
+    .env-modal-root[data-seal-state="sealed"] .env-flap-top {
+      z-index: 30;
+      transform: rotateX(0deg);
+    }
+    .env-wax-btn {
+      transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .env-modal-root[data-seal-state="pressing"] .env-wax-btn { transform: translateY(-44px) scale(1.16); }
+    .env-modal-root[data-seal-state="sealed"] .env-wax-btn { transform: translateY(-44px) scale(1); }
+    @media (prefers-reduced-motion: reduce) {
+      .env-letter-sheet, .env-flap-top, .env-wax-btn { transition: none !important; }
+    }
+  </style>
+</head>
+<body class="desk-backdrop text-[#3E2A20] antialiased">
+  <div class="relative min-h-[1024px] flex flex-col overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Outer Page Corner Botanical Accents (matching reference) -->
+    <svg viewBox="0 0 180 180" class="pointer-events-none fixed top-0 left-0 w-36 h-36 opacity-85 z-0" fill="none" aria-hidden="true">
+      <path d="M10 150C26 96 58 46 130 14" stroke="#687650" stroke-width="1.6" stroke-linecap="round"></path>
+      <path d="M40 94C68 84 96 64 114 44" stroke="#687650" stroke-width="1.2" stroke-linecap="round"></path>
+      <circle cx="52" cy="48" r="14" fill="#8C262E" fill-opacity="0.88"></circle>
+      <circle cx="52" cy="48" r="5" fill="#E8A2A8"></circle>
+      <circle cx="86" cy="28" r="9" fill="#A63B43" fill-opacity="0.82"></circle>
+      <circle cx="28" cy="86" r="10" fill="#B64B53" fill-opacity="0.78"></circle>
+      <ellipse cx="78" cy="58" rx="11" ry="4.5" transform="rotate(-24 78 58)" fill="#687650" fill-opacity="0.78"></ellipse>
+      <ellipse cx="36" cy="116" rx="11" ry="4.5" transform="rotate(42 36 116)" fill="#687650" fill-opacity="0.78"></ellipse>
+    </svg>
+    <svg viewBox="0 0 180 180" class="pointer-events-none fixed top-0 right-0 w-36 h-36 opacity-85 scale-x-[-1] z-0" fill="none" aria-hidden="true">
+      <path d="M10 150C26 96 58 46 130 14" stroke="#687650" stroke-width="1.6" stroke-linecap="round"></path>
+      <circle cx="48" cy="44" r="12" fill="#8C262E" fill-opacity="0.86"></circle>
+      <circle cx="48" cy="44" r="4.5" fill="#E8A2A8"></circle>
+      <circle cx="82" cy="24" r="8" fill="#A63B43" fill-opacity="0.8"></circle>
+      <ellipse cx="70" cy="56" rx="10" ry="4" transform="rotate(-20 70 56)" fill="#687650" fill-opacity="0.78"></ellipse>
+    </svg>
+
+    <!-- Top Navigation Bar -->
+    <header class="relative z-20 mx-auto w-full max-w-[1380px] px-4 lg:px-6 pt-3 pb-2">
+      <div class="relative flex items-center justify-between gap-4 rounded-xl border border-[#B08A5A]/75 bg-[linear-gradient(180deg,#FDF7EC_0%,#F4E6CE_100%)] px-4 lg:px-5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.88),inset_0_0_0_3px_rgba(201,168,106,0.14),0_6px_18px_rgba(64,40,24,0.10)]">
+        <!-- Brand Logo + Wax Seal -->
+        <a href="#home" class="flex items-center gap-3 shrink-0 group">
+          <span class="h-10 w-10 rounded-full overflow-hidden border border-[#C9A86A] wax-seal-shadow shrink-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAp_xpP7rPDHTaxG5g_wHpxDbiTUHmgFFpgNRRp-xbkE5ATKgxbXUxm0udw_SiDBMzx9QYxGDd849s1xppwlZ7Rw6rObzlpL5mD-P7WjL0TiubP9hcMtSDbsqdqhcQ2gazr1tpzyBYN6tDJbrgohGGmF6rA8SUJcLslif_6hZFmqoH0PH-j9MXH9dGZclmwO_Wu9SWB8xpfatVo338CSSw2VS0z-7BtTs9_nyDPtmHp4G7TyDEGeUUK7YQ" alt="Aesthetic Letters wax seal" class="w-full h-full object-cover scale-[1.54]">
+          </span>
+          <div class="leading-tight">
+            <span class="block font-serif-editorial italic text-[22px] font-bold text-[#7A1C24] tracking-tight">
+              Aesthetic Letters - <span class="text-[#8C6A32] not-italic text-[16px]" aria-hidden="true">✦</span>
+            </span>
+            <span class="block font-ui text-[10px] font-medium text-[#5A4234]/80 tracking-wide">
+              Heirloom Digital Stationery Studio
+            </span>
+          </div>
+        </a>
+
+        <!-- Center Navigation -->
+        <nav aria-label="Main navigation" class="hidden md:flex items-center gap-1 rounded-xl border border-[#C9A86A]/50 bg-[#EFE1C8]/55 px-1.5 py-1 shadow-[inset_0_1px_2px_rgba(73,49,38,0.08)]">
+          <a href="#home" class="btn-vintage-tertiary inline-flex items-center gap-1.5 px-3.5 py-1 font-serif-editorial text-[15px] font-bold tracking-wide">
+            <span class="material-symbols-outlined text-[16px] text-[#7A1C24]/75" aria-hidden="true">home</span>
+            Home
+          </a>
+          <span class="h-4 w-[1px] bg-[#C9A86A]/45" aria-hidden="true"></span>
+          <a href="#gallery" class="btn-vintage-tertiary inline-flex items-center gap-1.5 px-3.5 py-1 font-serif-editorial text-[15px] font-bold tracking-wide">
+            <span class="material-symbols-outlined text-[16px] text-[#7A1C24]/75" aria-hidden="true">layers</span>
+            Gallery
+          </a>
+          <a href="#create" aria-current="page" class="btn-vintage-primary inline-flex items-center gap-1.5 px-4 py-1 text-[15px] mx-0.5">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">edit</span>
+            Create
+          </a>
+          <a href="#my-letters" class="btn-vintage-tertiary inline-flex items-center gap-1.5 px-3.5 py-1 font-serif-editorial text-[15px] font-bold tracking-wide">
+            <span class="material-symbols-outlined text-[16px] text-[#7A1C24]/75" aria-hidden="true">mail</span>
+            My Letters
+          </a>
+        </nav>
+
+        <!-- Right User Profile & Notification -->
+        <div class="flex items-center gap-2.5 shrink-0">
+          <button type="button" class="btn-vintage-secondary inline-flex items-center gap-2 pl-1.5 pr-3 py-1">
+            <span class="h-7 w-7 rounded-full bg-[#2D5A27] text-[#FFFDF8] flex items-center justify-center font-serif-editorial text-[13px] font-bold border border-[#C9A86A] ring-1 ring-[#C9A86A]/65 shadow-sm">
+              AR
+            </span>
+            <span class="font-serif-editorial text-[14px] font-bold text-[#3E2A20] tracking-wide">Ayush Rawat</span>
+            <span class="material-symbols-outlined text-[16px] text-[#5A4234]" aria-hidden="true">expand_more</span>
+          </button>
+          <button type="button" aria-label="Notifications" class="btn-vintage-icon relative h-9 w-9 rounded-full">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">notifications</span>
+            <span class="absolute top-2 right-2.5 h-1.5 w-1.5 rounded-full bg-[#7A1C24] ring-1 ring-[#FFFDF8]"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Two-Column Editor Workspace -->
+    <main class="relative z-10 mx-auto w-full max-w-[1380px] flex-1 px-4 lg:px-6 pb-6 pt-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+      <!-- LEFT COLUMN: Vertical Rail + Scrollable Editor Content Panel (5 cols on lg) -->
+      <section class="lg:col-span-5 studio-panel rounded-2xl border border-[#C9A86A]/60 flex overflow-hidden min-h-[780px]">
+        <!-- Dedicated 5-Section Vertical Navigation Rail -->
+        <nav aria-label="Editor sections" class="w-20 shrink-0 border-r border-[#B08A5A]/65 bg-[linear-gradient(180deg,#F2E2C7_0%,#E8D2AE_100%)] py-4 px-2 flex flex-col items-center gap-2.5 shadow-[inset_-1px_0_0_rgba(255,253,248,0.6),inset_0_1px_0_rgba(255,253,248,0.75)]">
+          <span class="font-serif-editorial text-[11px] text-[#8C6A32]/85 tracking-widest select-none" aria-hidden="true">✦</span>
+          <button type="button" data-rail="panel-details" aria-selected="true" class="rail-btn w-full h-16 rounded-xl bg-[#7A1C24] text-[#FFF8EE] px-1 flex flex-col items-center justify-center gap-1 shadow-sm">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">mail</span>
+            <span class="font-ui text-[10px] font-semibold leading-tight text-center">Details</span>
+          </button>
+          <button type="button" data-rail="panel-design" aria-selected="false" class="rail-btn w-full h-16 rounded-xl px-1 flex flex-col items-center justify-center gap-1">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">palette</span>
+            <span class="font-ui text-[10px] font-semibold leading-tight text-center">Design</span>
+          </button>
+          <button type="button" data-rail="panel-elements" aria-selected="false" class="rail-btn w-full h-16 rounded-xl px-1 flex flex-col items-center justify-center gap-1">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">eco</span>
+            <span class="font-ui text-[10px] font-semibold leading-tight text-center">Elements</span>
+          </button>
+          <button type="button" data-rail="panel-writing-aid" aria-selected="false" class="rail-btn w-full h-16 rounded-xl px-1 flex flex-col items-center justify-center gap-1">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">auto_awesome</span>
+            <span class="font-ui text-[10px] font-semibold leading-tight text-center">Writing Aid</span>
+          </button>
+          <button type="button" data-rail="panel-seal-send" aria-selected="false" class="rail-btn w-full h-16 rounded-xl px-1 flex flex-col items-center justify-center gap-1">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">verified</span>
+            <span class="font-ui text-[10px] font-semibold leading-tight text-center">Seal &amp; Send</span>
+          </button>
+        </nav>
+
+        <!-- Editor Content Panel -->
+        <div class="flex-1 p-5 overflow-y-auto editor-scroll">
+
+          <!-- 1. DETAILS PANEL -->
+          <div id="panel-details" class="rail-panel flex flex-col gap-3.5">
+            <!-- Header + Page Indicator -->
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h1 class="font-serif-editorial text-[24px] font-bold text-[#7A1C24] leading-tight">Compose Your Letter</h1>
+                <p class="font-ui text-[12px] text-[#5A4234]/85 mt-0.5">Craft something heartfelt and timeless ♡</p>
+              </div>
+              <div class="inline-flex items-center gap-1 rounded-lg border border-[#C9A86A]/65 bg-[#FFFDF8] px-2.5 py-1 font-ui text-[11px] font-semibold text-[#493126] shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]">
+                <span id="sidebar-pg-pill">Page 1 of 1</span>
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">chevron_right</span>
+              </div>
+            </div>
+
+            <!-- Stationery Template Gallery (8 Uploaded Designs) -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-ui text-[12px] font-bold text-[#3E2A20]">Stationery Template</span>
+                <button type="button" id="btn-see-all-tpl" class="btn-vintage-tertiary px-2 py-0.5 font-ui text-[11px] font-semibold text-[#7A1C24]">See All →</button>
+              </div>
+              <div class="grid grid-cols-4 gap-2">
+                <button type="button" data-tpl="birthday" data-img="../../uploads/01-birthday-surprise-cbaa0d.webp" class="tpl-card group relative rounded-lg border-2 border-[#7A1C24] bg-[#FFFDF8] p-1 text-center shadow-sm transition-transform hover:-translate-y-0.5">
+                  <span class="tpl-check absolute -top-1.5 -right-1.5 z-10 h-4 w-4 rounded-full bg-[#7A1C24] text-[#FFFDF8] flex items-center justify-center text-[10px]">✓</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDvlMxpWTPpPUMTUqOw0CJUS3dkqa22sFZwPCgGmbSSh0cD5LRwuqbueken2fZfHW0_9unWfDbr3AnDZRKHDI4PBb0yPdKEhhtXi4ErZkDGvC7fnCQxneBvagD09H8_R7HGJ4sT6co03d5fP-mqmzlM08lQnBgaqRZjJcHHMueMaquiB5wtkk3ysPkqejUwCutEHOJ9vo1NNxYn6MfbaEefchOPASWzT9CDeBZ0qOoHFLHKRwsCKAqjmno" alt="Birthday Surprise stationery" class="w-full aspect-square object-cover rounded-sm mb-1">
+                  <span class="block font-ui text-[9px] font-semibold text-[#3E2A20] leading-tight">Birthday Surprise</span>
+                </button>
+
+                <button type="button" data-tpl="apology" data-img="../../uploads/02-heartfelt-apology-95cf4b.webp" class="tpl-card group relative rounded-lg border border-[#C9A86A]/60 bg-[#FFFDF8] p-1 text-center hover:border-[#7A1C24]/70 transition-transform hover:-translate-y-0.5">
+                  <span class="tpl-check hidden absolute -top-1.5 -right-1.5 z-10 h-4 w-4 rounded-full bg-[#7A1C24] text-[#FFFDF8] items-center justify-center text-[10px]">✓</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDOH5Js6SYFIL-N-9rSaaWLJP5-FXbjlTqX_RGRCgqvsfKLC2d1gvwisXmjGgWRIAfGexAduH7_mxDtmQ2UHMacCKeykClheLdpkKKp0edPci0uN6ZbdZHZLjqF1rDrkhd1iLa0qdhcjzyqs0WPOgW1c3N-5WadYPPizU5vCTYIfvRRJX6zmugcCZCE_SheYAg1qZdvQwq6A4Q46_kmeFtrBm7tCn3Kkl70GACYvaa_hu_U-TFXfhptEJE" alt="Heartfelt Apology stationery" class="w-full aspect-square object-cover rounded-sm mb-1">
+                  <span class="block font-ui text-[9px] font-semibold text-[#3E2A20] leading-tight">Green Flag</span>
+                </button>
+
+                <button type="button" data-tpl="diary" data-img="../../uploads/03-vintage-diary-f9b862.webp" class="tpl-card group relative rounded-lg border border-[#C9A86A]/60 bg-[#FFFDF8] p-1 text-center hover:border-[#7A1C24]/70 transition-transform hover:-translate-y-0.5">
+                  <span class="tpl-check hidden absolute -top-1.5 -right-1.5 z-10 h-4 w-4 rounded-full bg-[#7A1C24] text-[#FFFDF8] items-center justify-center text-[10px]">✓</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCX65exdHy6VUXo9eTWb-qWWYdQhLNDr4f3B5Wn_DqszSZVlhmzk_uvpAATfTf2BQ6m4SWqONn07tm3bkxZLgU9AMAvU5C0CLsgR1JzFrx45yH4WXKprPWwvi9k8YQfeTa5GoQwfzHoF3MlDKzRE0b9mqX22E0LdefkUV3rRmxBv4VnAG7v59G-ZLvyUP_JkiOPGjdVy-Dv01UfOeV25WtupCujeqmukgr84dh14SS4e1_POPKmz6lNmXI" alt="Vintage Diary stationery" class="w-full aspect-square object-cover rounded-sm mb-1">
+                  <span class="block font-ui text-[9px] font-semibold text-[#3E2A20] leading-tight">Vintage Diary</span>
+                </button>
+
+                <button type="button" data-tpl="blossom" data-img="../../uploads/04-blossom-letter-47ef4f.webp" class="tpl-card group relative rounded-lg border border-[#C9A86A]/60 bg-[#FFFDF8] p-1 text-center hover:border-[#7A1C24]/70 transition-transform hover:-translate-y-0.5">
+                  <span class="tpl-check hidden absolute -top-1.5 -right-1.5 z-10 h-4 w-4 rounded-full bg-[#7A1C24] text-[#FFFDF8] items-center justify-center text-[10px]">✓</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCpe_JzU7bZv5wR9UE7R-LNZ9VKKcNFzXyt9roLQ2nbWmwC91N9jIUNRtZ8tzJb1ivhp8KWMQF1MDR7Bawdfo8KKw5yQbDBxcGBQDN3GsnB5s0nAd1KOZem5UmW_L3Sy9ld_ZZYwPrcrCoVmeFv7ZjLGBbFmf-u7lo2oHSs_bXDI5YTa7FfoXAt6yu6OVQAbqzVVE1vw409i8CA-wiqWYEMTJaTYmD2tOE876Ag8aP3jNGb1bKMYzAflNg" alt="Blossom Letter stationery" class="w-full aspect-square object-cover rounded-sm mb-1">
+                  <span class="block font-ui text-[9px] font-semibold text-[#3E2A20] leading-tight">Blossom Letter</span>
+                </button>
+
+                <button type="button" data-tpl="botanical" data-img="../../uploads/05-botanical-keepsake-bcac06.webp" class="tpl-card group relative rounded-lg border border-[#C9A86A]/60 bg-[#FFFDF8] p-1 text-center hover:border-[#7A1C24]/70 transition-transform hover:-translate-y-0.5">
+                  <span class="tpl-check hidden absolute -top-1.5 -right-1.5 z-10 h-4 w-4 rounded-full bg-[#7A1C24] text-[#FFFDF8] items-center justify-center text-[10px]">✓</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAkxL7k9ht6cLKrBnIQEX5so37Gl8-zYoXtDhUcc-knhXu3gP8GdxGyMC6R5YxxlrcyPT4dV91uQQcSQ4zogTHEw2yyVCMiEh1p6ELELTPio6iY8cIwA6kvq0jstLepuVKtfwSAY22O_IlVJwq7lFQdxzrQaD89W3ITikHRLA4vEFSvvRdlAjtvHaidUdVFvraK6f97McnjJAm1fjip03ZPbYbP-s71Tr8lmdZ85ycB5IkR9GyLNmI_T6c" alt="Botanical Keepsake stationery" class="w-full aspect-square object-cover rounded-sm mb-1">
+                  <span class="block font-ui text-[9px] font-semibold text-[#3E2A20] leading-tight">Botanical Keepsake</span>
+                </button>
+
+                <button type="button" data-tpl="golden" data-img="../../uploads/06-golden-elegance-196dc3.webp" class="tpl-card group relative rounded-lg border border-[#C9A86A]/60 bg-[#FFFDF8] p-1 text-center hover:border-[#7A1C24]/70 transition-transform hover:-translate-y-0.5">
+                  <span class="tpl-check hidden absolute -top-1.5 -right-1.5 z-10 h-4 w-4 rounded-full bg-[#7A1C24] text-[#FFFDF8] items-center justify-center text-[10px]">✓</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrA0mBFRwKMJlmViI8gtEaKuv_vB-yQ3TjFiSXsdXeTE2rn0EC8aA7wgZ-GQcJy3L7iae0SAF8tZ8p9UlQ6Q-VxHmto5uZU5KvDwSk8dnMKptULC435SXWB0OzGIwv4xcy--lXOaCgPyN1OFGh36xzO5LlzBqbFuq5CfrRa0PrgAcD_SeIJcNY391i-6CRhcga4HK4zLzH3f3vOexT9m4sZBEQKaeyzV_LCxmqo5p26AKg_b1I_3OJy-m3I" alt="Golden Elegance stationery" class="w-full aspect-square object-cover rounded-sm mb-1">
+                  <span class="block font-ui text-[9px] font-semibold text-[#3E2A20] leading-tight">Golden Elegance</span>
+                </button>
+
+                <button type="button" data-tpl="cozy" data-img="../../uploads/07-cozy-memories-3dcc99.webp" class="tpl-card group relative rounded-lg border border-[#C9A86A]/60 bg-[#FFFDF8] p-1 text-center hover:border-[#7A1C24]/70 transition-transform hover:-translate-y-0.5">
+                  <span class="tpl-check hidden absolute -top-1.5 -right-1.5 z-10 h-4 w-4 rounded-full bg-[#7A1C24] text-[#FFFDF8] items-center justify-center text-[10px]">✓</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCvVCtXmGzaueq2zCH0sp_QkYZ7O76lFf5SkULUwyDLZ7TSS8fZO6g4LMnj0aygyZa10A64SPjG7rT3AWeFHVgeZNdbCFqkVexuo_5Zo0WfAFpQtd1LhWM1X4rMcMFGecA8bgX70ohJYQV3ScNBY9WzPSmhZq1EaCD2ywP92TnJzLgSk9dVZygOkXt0u8BIoxJuF62P1vaxigYKVCn5f0B_iCYsrgOayGDB_BbiJg4G5tG7J_K4RjBnWtM" alt="Cozy Memories stationery" class="w-full aspect-square object-cover rounded-sm mb-1">
+                  <span class="block font-ui text-[9px] font-semibold text-[#3E2A20] leading-tight">Cozy Memories</span>
+                </button>
+
+                <button type="button" data-tpl="minimal" data-img="../../uploads/08-minimal-ivory-4a4fc4.webp" class="tpl-card group relative rounded-lg border border-[#C9A86A]/60 bg-[#FFFDF8] p-1 text-center hover:border-[#7A1C24]/70 transition-transform hover:-translate-y-0.5">
+                  <span class="tpl-check hidden absolute -top-1.5 -right-1.5 z-10 h-4 w-4 rounded-full bg-[#7A1C24] text-[#FFFDF8] items-center justify-center text-[10px]">✓</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAGpsgjrJoaUHh-KIC6xmjvOhRCZ5IQxNpmt3KOKASKd5cdZDkcUDSFQCfzw4lIQyfmi-0-pR97OFj3JIGL89miNBz64yHHsZy8mNTLregmeKvthq3wVAQIsIQLi7peA1PdMHWe9hoaqoZ3_WrTKqjwCfCfQh864v6Oc8gsdgHKzZTKqS8RvhRyNF70bCiCLAq_Oe4zFSmHWysvDhoA29_-5PdwumHfdLN76DuYHS5dd3jDOkaF0nN9gMA" alt="Minimal Ivory stationery" class="w-full aspect-square object-cover rounded-sm mb-1">
+                  <span class="block font-ui text-[9px] font-semibold text-[#3E2A20] leading-tight">Minimal Ivory</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Recipient Name & Letter Title (2-column) -->
+            <div class="grid grid-cols-2 gap-3">
+              <label class="flex flex-col gap-1">
+                <span class="font-ui text-[12px] font-bold text-[#3E2A20]">Recipient Name</span>
+                <div class="relative flex items-center">
+                  <span class="material-symbols-outlined absolute left-3 text-[15px] text-[#5A4234]/75" aria-hidden="true">person</span>
+                  <input id="in-recipient" type="text" value="Dearest Friend" placeholder="Dearest Friend" class="w-full rounded-full border border-[#C9A86A]/70 bg-[#FFFDF8] pl-8 pr-3 py-1.5 font-ui text-[12px] text-[#3E2A20] focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]">
+                </div>
+              </label>
+
+              <label class="flex flex-col gap-1">
+                <span class="font-ui text-[12px] font-bold text-[#3E2A20]">Letter Title</span>
+                <div class="relative flex items-center">
+                  <span class="material-symbols-outlined absolute left-3 text-[15px] text-[#5A4234]/75" aria-hidden="true">edit</span>
+                  <input id="in-title" type="text" value placeholder="A Note for You" class="w-full rounded-full border border-[#C9A86A]/70 bg-[#FFFDF8] pl-8 pr-3 py-1.5 font-ui text-[12px] text-[#3E2A20] focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]">
+                </div>
+              </label>
+            </div>
+
+            <!-- Your Message with Character Count -->
+            <label class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <span class="font-ui text-[12px] font-bold text-[#3E2A20]">Your Message</span>
+                <span id="in-char-count" class="font-ui text-[11px] font-medium text-[#5A4234] tabular-nums">0 / 2000</span>
+              </div>
+              <textarea id="in-body" rows="4" maxlength="2000" placeholder="Write your heartfelt message here..." class="w-full rounded-xl border border-[#C9A86A]/70 bg-[#FFFDF8] px-3.5 py-2.5 font-ui text-[12px] text-[#3E2A20] leading-relaxed focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]"></textarea>
+            </label>
+
+            <!-- Closing Signature -->
+            <label class="flex flex-col gap-1">
+              <span class="font-ui text-[12px] font-bold text-[#3E2A20]">Closing Signature</span>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-3 text-[15px] text-[#5A4234]/75" aria-hidden="true">ink_pen</span>
+                <input id="in-signature" type="text" value="With love" placeholder="With love" class="w-full rounded-full border border-[#C9A86A]/70 bg-[#FFFDF8] pl-8 pr-3 py-1.5 font-ui text-[12px] text-[#3E2A20] focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]">
+              </div>
+            </label>
+
+            <!-- Writing Inspiration Prompt Chips -->
+            <div class="rounded-xl border border-[#C9A86A]/55 bg-[#F6EBDA]/80 p-3">
+              <div class="flex items-center justify-between mb-2">
+                <span class="inline-flex items-center gap-1.5 font-ui text-[11px] font-bold text-[#3E2A20]">
+                  <span class="material-symbols-outlined text-[15px] text-[#C9A86A]" aria-hidden="true">lightbulb</span>
+                  Need a little inspiration?
+                </span>
+                <button type="button" id="btn-random-prompt" class="btn-vintage-tertiary px-2 py-0.5 font-ui text-[11px] font-semibold text-[#7A1C24]">Try a writing prompt</button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-prompt="Thank you so much for your kindness and warmth—it meant more to me than words can say." class="prompt-chip btn-vintage-chip inline-flex items-center gap-1 px-2.5 py-1 font-ui text-[11px] font-semibold">
+                  <span class="text-[#7A1C24]">♡</span> Thank you
+                </button>
+                <button type="button" data-prompt="I miss you terribly and was just thinking about the quiet afternoons we spent together." class="prompt-chip btn-vintage-chip inline-flex items-center gap-1 px-2.5 py-1 font-ui text-[11px] font-semibold">
+                  <span class="material-symbols-outlined text-[12px] text-[#2D5A27]" aria-hidden="true">eco</span> I miss you
+                </button>
+                <button type="button" data-prompt="I&#39;m truly sorry for how things unfolded. You mean the world to me, and I hope we can mend this gently." class="prompt-chip btn-vintage-chip inline-flex items-center gap-1 px-2.5 py-1 font-ui text-[11px] font-semibold">
+                  <span class="material-symbols-outlined text-[12px] text-[#7A1C24]" aria-hidden="true">local_florist</span> I&#39;m sorry
+                </button>
+                <button type="button" data-prompt="Remember when we laughed until the sun went down? That memory still warms my heart every time I think of it." class="prompt-chip btn-vintage-chip inline-flex items-center gap-1 px-2.5 py-1 font-ui text-[11px] font-semibold">
+                  <span class="material-symbols-outlined text-[12px] text-[#5A4234]" aria-hidden="true">menu_book</span> Remember when...
+                </button>
+              </div>
+            </div>
+
+            <!-- Letter Progress Card -->
+            <div class="rounded-xl border border-[#C9A86A]/60 bg-[#FFFDF8]/90 p-3.5">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-ui text-[12px] font-bold text-[#3E2A20]">Your Letter&#39;s Progress</span>
+                <span id="prog-count" class="font-ui text-[12px] font-bold text-[#7A1C24] tabular-nums">3 / 5</span>
+              </div>
+              <p id="prog-sub" class="font-ui text-[11px] text-[#5A4234]/80 mb-2">Almost there! Add a message to make it complete.</p>
+              <div class="h-1.5 w-full rounded-full bg-[#EFE0C5] overflow-hidden mb-3">
+                <div id="prog-bar" class="h-full rounded-full bg-[#7A1C24] transition-all duration-300" style="width: 60%;"></div>
+              </div>
+              <ul class="flex flex-col gap-1.5 font-ui text-[11px]">
+                <li data-chk="tpl" class="chk-item flex items-center gap-2 text-[#3E2A20]">
+                  <span class="chk-dot h-4 w-4 rounded-full bg-[#7A1C24] text-[#FFFDF8] flex items-center justify-center text-[10px]">✓</span>
+                  Choose stationery
+                </li>
+                <li data-chk="rec" class="chk-item flex items-center gap-2 text-[#3E2A20]">
+                  <span class="chk-dot h-4 w-4 rounded-full bg-[#7A1C24] text-[#FFFDF8] flex items-center justify-center text-[10px]">✓</span>
+                  Add recipient name
+                </li>
+                <li data-chk="title" class="chk-item flex items-center gap-2 text-[#3E2A20]">
+                  <span class="chk-dot h-4 w-4 rounded-full bg-[#7A1C24] text-[#FFFDF8] flex items-center justify-center text-[10px]">✓</span>
+                  Add letter title
+                </li>
+                <li data-chk="body" class="chk-item flex items-center gap-2 text-[#5A4234]/80">
+                  <span class="chk-dot h-4 w-4 rounded-full border border-[#C9A86A] bg-[#FFFDF8] flex items-center justify-center text-[10px]"></span>
+                  Write your message
+                </li>
+                <li data-chk="sig" class="chk-item flex items-center gap-2 text-[#5A4234]/80">
+                  <span class="chk-dot h-4 w-4 rounded-full border border-[#C9A86A] bg-[#FFFDF8] flex items-center justify-center text-[10px]"></span>
+                  Add a closing signature
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- 2. DESIGN PANEL -->
+          <div id="panel-design" class="rail-panel hidden flex-col gap-4">
+            <div>
+              <h2 class="font-serif-editorial text-[22px] font-bold text-[#7A1C24]">Paper &amp; Typography</h2>
+              <p class="font-ui text-[12px] text-[#5A4234]/80">Browse all 8 stationery sheets, paper grain, ink, and borders.</p>
+            </div>
+
+            <!-- Dedicated Design Panel Stationery Gallery -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <p class="font-ui text-[12px] font-bold text-[#3E2A20]">Stationery Gallery (8 Designs)</p>
+                <span class="font-ui text-[10px] font-semibold text-[#7A1C24]">Instant Preview</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" data-tpl="birthday" data-img="../../uploads/01-birthday-surprise-cbaa0d.webp" class="tpl-card relative rounded-xl border-2 border-[#7A1C24] bg-[#FFFDF8] p-1.5 text-left shadow-sm hover:-translate-y-0.5 transition-transform">
+                  <span class="tpl-check absolute top-2 right-2 z-10 h-4 w-4 rounded-full bg-[#7A1C24] text-[#FFFDF8] flex items-center justify-center text-[10px]">✓</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDvlMxpWTPpPUMTUqOw0CJUS3dkqa22sFZwPCgGmbSSh0cD5LRwuqbueken2fZfHW0_9unWfDbr3AnDZRKHDI4PBb0yPdKEhhtXi4ErZkDGvC7fnCQxneBvagD09H8_R7HGJ4sT6co03d5fP-mqmzlM08lQnBgaqRZjJcHHMueMaquiB5wtkk3ysPkqejUwCutEHOJ9vo1NNxYn6MfbaEefchOPASWzT9CDeBZ0qOoHFLHKRwsCKAqjmno" alt="Birthday Surprise" class="w-full aspect-square object-cover rounded-md mb-1.5">
+                  <span class="block font-ui text-[11px] font-semibold text-[#3E2A20]">Birthday Surprise</span>
+                </button>
+                <button type="button" data-tpl="apology" data-img="../../uploads/02-heartfelt-apology-95cf4b.webp" class="tpl-card relative rounded-xl border border-[#C9A86A]/65 bg-[#FFFDF8] p-1.5 text-left hover:border-[#7A1C24]/70 hover:-translate-y-0.5 transition-transform">
+                  <span class="tpl-check hidden absolute top-2 right-2 z-10 h-4 w-4 rounded-full bg-[#7A1C24] text-[#FFFDF8] items-center justify-center text-[10px]">✓</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDOH5Js6SYFIL-N-9rSaaWLJP5-FXbjlTqX_RGRCgqvsfKLC2d1gvwisXmjGgWRIAfGexAduH7_mxDtmQ2UHMacCKeykClheLdpkKKp0edPci0uN6ZbdZHZLjqF1rDrkhd1iLa0qdhcjzyqs0WPOgW1c3N-5WadYPPizU5vCTYIfvRRJX6zmugcCZCE_SheYAg1qZdvQwq6A4Q46_kmeFtrBm7tCn3Kkl70GACYvaa_hu_U-TFXfhptEJE" alt="Heartfelt Apology" class="w-full aspect-square object-cover rounded-md mb-1.5">
+                  <span class="block font-ui text-[11px] font-semibold text-[#3E2A20]">Heartfelt Apology</span>
+                </button>
+                <button type="button" data-tpl="diary" data-img="../../uploads/03-vintage-diary-f9b862.webp" class="tpl-card relative rounded-xl border border-[#C9A86A]/65 bg-[#FFFDF8] p-1.5 text-left hover:border-[#7A1C24]/70 hover:-translate-y-0.5 transition-transform">
+                  <span class="tpl-check hidden absolute top-2 right-2 z-10 h-4 w-4 rounded-full bg-[#7A1C24] text-[#FFFDF8] items-center justify-center text-[10px]">✓</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCX65exdHy6VUXo9eTWb-qWWYdQhLNDr4f3B5Wn_DqszSZVlhmzk_uvpAATfTf2BQ6m4SWqONn07tm3bkxZLgU9AMAvU5C0CLsgR1JzFrx45yH4WXKprPWwvi9k8YQfeTa5GoQwfzHoF3MlDKzRE0b9mqX22E0LdefkUV3rRmxBv4VnAG7v59G-ZLvyUP_JkiOPGjdVy-Dv01UfOeV25WtupCujeqmukgr84dh14SS4e1_POPKmz6lNmXI" alt="Vintage Diary" class="w-full aspect-square object-cover rounded-md mb-1.5">
+                  <span class="block font-ui text-[11px] font-semibold text-[#3E2A20]">Vintage Diary</span>
+                </button>
+                <button type="button" data-tpl="blossom" data-img="../../uploads/04-blossom-letter-47ef4f.webp" class="tpl-card relative rounded-xl border border-[#C9A86A]/65 bg-[#FFFDF8] p-1.5 text-left hover:border-[#7A1C24]/70 hover:-translate-y-0.5 transition-transform">
+                  <span class="tpl-check hidden absolute top-2 right-2 z-10 h-4 w-4 rounded-full bg-[#7A1C24] text-[#FFFDF8] items-center justify-center text-[10px]">✓</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCpe_JzU7bZv5wR9UE7R-LNZ9VKKcNFzXyt9roLQ2nbWmwC91N9jIUNRtZ8tzJb1ivhp8KWMQF1MDR7Bawdfo8KKw5yQbDBxcGBQDN3GsnB5s0nAd1KOZem5UmW_L3Sy9ld_ZZYwPrcrCoVmeFv7ZjLGBbFmf-u7lo2oHSs_bXDI5YTa7FfoXAt6yu6OVQAbqzVVE1vw409i8CA-wiqWYEMTJaTYmD2tOE876Ag8aP3jNGb1bKMYzAflNg" alt="Blossom Letter" class="w-full aspect-square object-cover rounded-md mb-1.5">
+                  <span class="block font-ui text-[11px] font-semibold text-[#3E2A20]">Blossom Letter</span>
+                </button>
+                <button type="button" data-tpl="botanical" data-img="../../uploads/05-botanical-keepsake-bcac06.webp" class="tpl-card relative rounded-xl border border-[#C9A86A]/65 bg-[#FFFDF8] p-1.5 text-left hover:border-[#7A1C24]/70 hover:-translate-y-0.5 transition-transform">
+                  <span class="tpl-check hidden absolute top-2 right-2 z-10 h-4 w-4 rounded-full bg-[#7A1C24] text-[#FFFDF8] items-center justify-center text-[10px]">✓</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAkxL7k9ht6cLKrBnIQEX5so37Gl8-zYoXtDhUcc-knhXu3gP8GdxGyMC6R5YxxlrcyPT4dV91uQQcSQ4zogTHEw2yyVCMiEh1p6ELELTPio6iY8cIwA6kvq0jstLepuVKtfwSAY22O_IlVJwq7lFQdxzrQaD89W3ITikHRLA4vEFSvvRdlAjtvHaidUdVFvraK6f97McnjJAm1fjip03ZPbYbP-s71Tr8lmdZ85ycB5IkR9GyLNmI_T6c" alt="Botanical Keepsake" class="w-full aspect-square object-cover rounded-md mb-1.5">
+                  <span class="block font-ui text-[11px] font-semibold text-[#3E2A20]">Botanical Keepsake</span>
+                </button>
+                <button type="button" data-tpl="golden" data-img="../../uploads/06-golden-elegance-196dc3.webp" class="tpl-card relative rounded-xl border border-[#C9A86A]/65 bg-[#FFFDF8] p-1.5 text-left hover:border-[#7A1C24]/70 hover:-translate-y-0.5 transition-transform">
+                  <span class="tpl-check hidden absolute top-2 right-2 z-10 h-4 w-4 rounded-full bg-[#7A1C24] text-[#FFFDF8] items-center justify-center text-[10px]">✓</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrA0mBFRwKMJlmViI8gtEaKuv_vB-yQ3TjFiSXsdXeTE2rn0EC8aA7wgZ-GQcJy3L7iae0SAF8tZ8p9UlQ6Q-VxHmto5uZU5KvDwSk8dnMKptULC435SXWB0OzGIwv4xcy--lXOaCgPyN1OFGh36xzO5LlzBqbFuq5CfrRa0PrgAcD_SeIJcNY391i-6CRhcga4HK4zLzH3f3vOexT9m4sZBEQKaeyzV_LCxmqo5p26AKg_b1I_3OJy-m3I" alt="Golden Elegance" class="w-full aspect-square object-cover rounded-md mb-1.5">
+                  <span class="block font-ui text-[11px] font-semibold text-[#3E2A20]">Golden Elegance</span>
+                </button>
+                <button type="button" data-tpl="cozy" data-img="../../uploads/07-cozy-memories-3dcc99.webp" class="tpl-card relative rounded-xl border border-[#C9A86A]/65 bg-[#FFFDF8] p-1.5 text-left hover:border-[#7A1C24]/70 hover:-translate-y-0.5 transition-transform">
+                  <span class="tpl-check hidden absolute top-2 right-2 z-10 h-4 w-4 rounded-full bg-[#7A1C24] text-[#FFFDF8] items-center justify-center text-[10px]">✓</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCvVCtXmGzaueq2zCH0sp_QkYZ7O76lFf5SkULUwyDLZ7TSS8fZO6g4LMnj0aygyZa10A64SPjG7rT3AWeFHVgeZNdbCFqkVexuo_5Zo0WfAFpQtd1LhWM1X4rMcMFGecA8bgX70ohJYQV3ScNBY9WzPSmhZq1EaCD2ywP92TnJzLgSk9dVZygOkXt0u8BIoxJuF62P1vaxigYKVCn5f0B_iCYsrgOayGDB_BbiJg4G5tG7J_K4RjBnWtM" alt="Cozy Memories" class="w-full aspect-square object-cover rounded-md mb-1.5">
+                  <span class="block font-ui text-[11px] font-semibold text-[#3E2A20]">Cozy Memories</span>
+                </button>
+                <button type="button" data-tpl="minimal" data-img="../../uploads/08-minimal-ivory-4a4fc4.webp" class="tpl-card relative rounded-xl border border-[#C9A86A]/65 bg-[#FFFDF8] p-1.5 text-left hover:border-[#7A1C24]/70 hover:-translate-y-0.5 transition-transform">
+                  <span class="tpl-check hidden absolute top-2 right-2 z-10 h-4 w-4 rounded-full bg-[#7A1C24] text-[#FFFDF8] items-center justify-center text-[10px]">✓</span>
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAGpsgjrJoaUHh-KIC6xmjvOhRCZ5IQxNpmt3KOKASKd5cdZDkcUDSFQCfzw4lIQyfmi-0-pR97OFj3JIGL89miNBz64yHHsZy8mNTLregmeKvthq3wVAQIsIQLi7peA1PdMHWe9hoaqoZ3_WrTKqjwCfCfQh864v6Oc8gsdgHKzZTKqS8RvhRyNF70bCiCLAq_Oe4zFSmHWysvDhoA29_-5PdwumHfdLN76DuYHS5dd3jDOkaF0nN9gMA" alt="Minimal Ivory" class="w-full aspect-square object-cover rounded-md mb-1.5">
+                  <span class="block font-ui text-[11px] font-semibold text-[#3E2A20]">Minimal Ivory</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <p class="font-ui text-[12px] font-bold text-[#3E2A20] mb-2">Paper Texture &amp; Background</p>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-paper="#F8ECD6" class="des-paper rounded-lg border-2 border-[#7A1C24] bg-[#F8ECD6] p-2 font-ui text-[11px] font-semibold">Cream Parchment</button>
+                <button type="button" data-paper="#EEDAC0" class="des-paper rounded-lg border border-[#C9A86A]/65 bg-[#EEDAC0] p-2 font-ui text-[11px] font-semibold">Aged Paper</button>
+                <button type="button" data-paper="#F4EFE6" class="des-paper rounded-lg border border-[#C9A86A]/65 bg-[#F4EFE6] p-2 font-ui text-[11px] font-semibold">Linen Texture</button>
+                <button type="button" data-paper="#E8D3B4" class="des-paper rounded-lg border border-[#C9A86A]/65 bg-[#E8D3B4] p-2 font-ui text-[11px] font-semibold">Vintage Tea</button>
+                <button type="button" data-paper="#FBEAEF" class="des-paper rounded-lg border border-[#C9A86A]/65 bg-[#FBEAEF] p-2 font-ui text-[11px] font-semibold">Blush Paper</button>
+                <button type="button" data-paper="#E7EEDF" class="des-paper rounded-lg border border-[#C9A86A]/65 bg-[#E7EEDF] p-2 font-ui text-[11px] font-semibold">Sage Tint</button>
+              </div>
+            </div>
+
+            <div>
+              <p class="font-ui text-[12px] font-bold text-[#3E2A20] mb-2">Typography Selection</p>
+              <div class="grid grid-cols-1 gap-2">
+                <button type="button" data-font="font-garamond" class="des-font rounded-lg border-2 border-[#7A1C24] bg-[#FFFDF8] px-3 py-2 text-left">
+                  <span class="block font-garamond text-[16px] font-semibold">EB Garamond</span>
+                  <span class="block font-ui text-[10px] text-[#5A4234]/75">Heirloom literary serif</span>
+                </button>
+                <button type="button" data-font="font-serif-editorial" class="des-font rounded-lg border border-[#C9A86A]/65 bg-[#FFFDF8] px-3 py-2 text-left">
+                  <span class="block font-serif-editorial text-[16px] font-semibold">Cormorant Garamond</span>
+                  <span class="block font-ui text-[10px] text-[#5A4234]/75">Editorial calligraphic serif</span>
+                </button>
+                <button type="button" data-font="font-script-hand" class="des-font rounded-lg border border-[#C9A86A]/65 bg-[#FFFDF8] px-3 py-2 text-left">
+                  <span class="block font-script-hand text-[18px]">Dancing Script</span>
+                  <span class="block font-ui text-[10px] text-[#5A4234]/75">Handwritten cursive ink</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <p class="font-ui text-[12px] font-bold text-[#3E2A20] mb-1.5">Font Size</p>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button type="button" data-fsize="16px" class="des-size btn-vintage-secondary py-1 font-ui text-[11px] font-semibold">S</button>
+                  <button type="button" data-fsize="19px" class="des-size btn-vintage-primary py-1 text-[12px]">M</button>
+                  <button type="button" data-fsize="22px" class="des-size btn-vintage-secondary py-1 font-ui text-[11px] font-semibold">L</button>
+                </div>
+              </div>
+              <div>
+                <p class="font-ui text-[12px] font-bold text-[#3E2A20] mb-1.5">Text Alignment</p>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button type="button" data-align="left" class="des-align btn-vintage-primary py-1 text-[12px]">Left</button>
+                  <button type="button" data-align="center" class="des-align btn-vintage-secondary py-1 font-ui text-[11px] font-semibold">Center</button>
+                  <button type="button" data-align="right" class="des-align btn-vintage-secondary py-1 font-ui text-[11px] font-semibold">Right</button>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <p class="font-ui text-[12px] font-bold text-[#3E2A20] mb-1.5">Text Colour</p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" data-ink="#3E2A20" class="des-ink btn-vintage-chip border-2 border-[#7A1C24] px-3 py-1 font-ui text-[11px] font-semibold flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#3E2A20]"></span>Sepia</button>
+                <button type="button" data-ink="#7A1C24" class="des-ink btn-vintage-chip px-3 py-1 font-ui text-[11px] font-semibold flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#7A1C24]"></span>Burgundy</button>
+                <button type="button" data-ink="#2D5A27" class="des-ink btn-vintage-chip px-3 py-1 font-ui text-[11px] font-semibold flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#2D5A27]"></span>Forest</button>
+              </div>
+            </div>
+
+            <div>
+              <p class="font-ui text-[12px] font-bold text-[#3E2A20] mb-1.5">Decorative Borders &amp; Botanicals</p>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" class="btn-vintage-secondary border-2 border-[#7A1C24] px-3 py-2 font-ui text-[11px] font-semibold">Gold Double-Line</button>
+                <button type="button" class="btn-vintage-secondary px-3 py-2 font-ui text-[11px] font-semibold">Lily &amp; Blossom</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. ELEMENTS PANEL -->
+          <div id="panel-elements" class="rail-panel hidden flex-col gap-4">
+            <div>
+              <h2 class="font-serif-editorial text-[22px] font-bold text-[#7A1C24]">Botanicals, Stamps &amp; Seals</h2>
+              <p class="font-ui text-[12px] text-[#5A4234]/80">Arrange heirloom accents on your sheet.</p>
+            </div>
+            <div class="flex flex-col gap-2">
+              <label class="flex items-center justify-between rounded-xl border border-[#C9A86A]/55 bg-[#FFFDF8] px-3.5 py-2.5 cursor-pointer">
+                <span class="font-ui text-[12px] font-semibold">Botanical Corner Illustrations</span>
+                <input id="el-tog-florals" type="checkbox" checked class="rounded text-[#7A1C24] focus:ring-[#7A1C24]">
+              </label>
+              <label class="flex items-center justify-between rounded-xl border border-[#C9A86A]/55 bg-[#FFFDF8] px-3.5 py-2.5 cursor-pointer">
+                <span class="font-ui text-[12px] font-semibold">Vintage Postage Stamp &amp; Postmark</span>
+                <input id="el-tog-stamp" type="checkbox" checked class="rounded text-[#7A1C24] focus:ring-[#7A1C24]">
+              </label>
+              <label class="flex items-center justify-between rounded-xl border border-[#C9A86A]/55 bg-[#FFFDF8] px-3.5 py-2.5 cursor-pointer">
+                <span class="font-ui text-[12px] font-semibold">Twine Bow Accent</span>
+                <input id="el-tog-twine" type="checkbox" checked class="rounded text-[#7A1C24] focus:ring-[#7A1C24]">
+              </label>
+              <label class="flex items-center justify-between rounded-xl border border-[#C9A86A]/55 bg-[#FFFDF8] px-3.5 py-2.5 cursor-pointer">
+                <span class="font-ui text-[12px] font-semibold">Wax Seal Keepsake Note</span>
+                <input id="el-tog-wax" type="checkbox" checked class="rounded text-[#7A1C24] focus:ring-[#7A1C24]">
+              </label>
+            </div>
+            <div>
+              <p class="font-ui text-[12px] font-bold text-[#3E2A20] mb-2">Postage Stamps &amp; Stickers</p>
+              <div class="grid grid-cols-3 gap-2">
+                <div class="rounded-lg border border-[#C9A86A]/60 bg-[#FFFDF8] p-1.5 text-center">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrB8DA-fdPs0lEZhPs_XpIdMJKQaz9Ndty9xkiBtS1yUnJ5pFbqd7EQ00cQTbJBRu4IBnD4uYR7PYOeZbt1POo5G0651m88BIk7GQ0QtE897mx2dzYuz7sfZBNoYXdKOBpRHKOibonNpRi0DOvDxhbnqrwWjeTY1TpXIFzB15KmUwi0O9OjC1J4yP0hex3XULqdCvjQ9Uu7R09qQT650eFsKeZx65EwgXn10b9YDJ3RyO8HPJz8dVgOrdy5M" alt="Meadow sky stamp" class="w-full h-14 object-cover rounded-sm mb-1">
+                  <span class="font-ui text-[10px] font-semibold">Meadow Sky</span>
+                </div>
+                <div class="rounded-lg border border-[#C9A86A]/60 bg-[#FFFDF8] p-1.5 text-center">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrChrn7z9MJYAApXoB2lYwUsorRardv4IFIqPlG_TKQL1DHXgrj167klAZFI5Fbl6hPLUSjLoZKqgcxzIcRAj2fxFanA02-Ufpr9VAELe4cumts6vHVyQIhQOK3qvX8OfLw5R73xwvFKbt89HvaueVn-hDW-Rf-fslH0jmOLhRNvk46so4jgDo5Y06WPa83Pqa5kwR8h4gGEWbaSPaIYigtktktDa13kIy-TC-atv-Ldj1clhBGevbP9NjRAVi0" alt="Birthday stamp" class="w-full h-14 object-cover rounded-sm mb-1">
+                  <span class="font-ui text-[10px] font-semibold">Celebration</span>
+                </div>
+                <div class="rounded-lg border border-[#C9A86A]/60 bg-[#FFFDF8] p-1.5 text-center">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAp_xpP7rPDHTaxG5g_wHpxDbiTUHmgFFpgNRRp-xbkE5ATKgxbXUxm0udw_SiDBMzx9QYxGDd849s1xppwlZ7Rw6rObzlpL5mD-P7WjL0TiubP9hcMtSDbsqdqhcQ2gazr1tpzyBYN6tDJbrgohGGmF6rA8SUJcLslif_6hZFmqoH0PH-j9MXH9dGZclmwO_Wu9SWB8xpfatVo338CSSw2VS0z-7BtTs9_nyDPtmHp4G7TyDEGeUUK7YQ" alt="Burgundy wax seal" class="w-14 h-14 mx-auto object-cover rounded-full mb-1">
+                  <span class="font-ui text-[10px] font-semibold">Botanical Seal</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. WRITING AID PANEL -->
+          <div id="panel-writing-aid" class="rail-panel hidden flex-col gap-4">
+            <div>
+              <h2 class="font-serif-editorial text-[22px] font-bold text-[#7A1C24]">Writing Aid</h2>
+              <p class="font-ui text-[12px] text-[#5A4234]/80">Choose an occasion and tone for curated lines.</p>
+            </div>
+            <div>
+              <p class="font-ui text-[12px] font-bold text-[#3E2A20] mb-1.5">Occasion &amp; Tone</p>
+              <div class="flex flex-wrap gap-1.5">
+                <span class="rounded-full bg-[#7A1C24] text-[#FFF8EE] px-3 py-1 font-ui text-[11px] font-semibold">Warm &amp; Nostalgic</span>
+                <span class="rounded-full border border-[#C9A86A]/70 bg-[#FFFDF8] px-3 py-1 font-ui text-[11px] font-semibold">Poetic</span>
+                <span class="rounded-full border border-[#C9A86A]/70 bg-[#FFFDF8] px-3 py-1 font-ui text-[11px] font-semibold">Heartfelt Apology</span>
+              </div>
+            </div>
+            <div class="rounded-xl border border-[#C9A86A]/60 bg-[#FFFDF8] p-3.5 flex flex-col gap-2">
+              <span class="font-ui text-[11px] font-bold text-[#7A1C24]">Suggested Opening Line</span>
+              <p class="font-garamond italic text-[14px] text-[#3E2A20]">&#34;The morning light reminded me of our long conversations, and I wanted to send a quiet note across the miles.&#34;</p>
+              <button type="button" data-insert="The morning light reminded me of our long conversations, and I wanted to send a quiet note across the miles." class="aid-insert btn-vintage-primary-green self-start px-3.5 py-1 text-[12px]">Insert Suggestion</button>
+            </div>
+            <div class="rounded-xl border border-[#C9A86A]/60 bg-[#FFFDF8] p-3.5 flex flex-col gap-2">
+              <span class="font-ui text-[11px] font-bold text-[#7A1C24]">Suggested Closing Line</span>
+              <p class="font-garamond italic text-[14px] text-[#3E2A20]">&#34;Until our paths cross again, keep this little page as a reminder of how dearly you are thought of.&#34;</p>
+              <button type="button" data-insert="Until our paths cross again, keep this little page as a reminder of how dearly you are thought of." class="aid-insert btn-vintage-primary-green self-start px-3.5 py-1 text-[12px]">Insert Suggestion</button>
+            </div>
+          </div>
+
+          <!-- 5. SEAL & SEND PANEL -->
+          <div id="panel-seal-send" class="rail-panel hidden flex-col gap-4">
+            <div>
+              <h2 class="font-serif-editorial text-[22px] font-bold text-[#7A1C24]">Seal &amp; Send</h2>
+              <p class="font-ui text-[12px] text-[#5A4234]/80">Select your envelope and Heartseal wax motif.</p>
+            </div>
+            <div class="rounded-xl border border-[#C9A86A]/65 bg-[#FFFDF8] p-3.5 flex items-center gap-3">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAp_xpP7rPDHTaxG5g_wHpxDbiTUHmgFFpgNRRp-xbkE5ATKgxbXUxm0udw_SiDBMzx9QYxGDd849s1xppwlZ7Rw6rObzlpL5mD-P7WjL0TiubP9hcMtSDbsqdqhcQ2gazr1tpzyBYN6tDJbrgohGGmF6rA8SUJcLslif_6hZFmqoH0PH-j9MXH9dGZclmwO_Wu9SWB8xpfatVo338CSSw2VS0z-7BtTs9_nyDPtmHp4G7TyDEGeUUK7YQ" alt="Heartseal motif" class="h-12 w-12 rounded-full object-cover border border-[#C9A86A]">
+              <div>
+                <p class="font-ui text-[12px] font-bold text-[#3E2A20]">Burgundy Botanical Seal</p>
+                <p class="font-ui text-[11px] text-[#5A4234]/75">Ready to press onto your envelope</p>
+              </div>
+            </div>
+            <button type="button" id="rail-open-envelope-btn" class="btn-vintage-primary w-full py-2.5 text-[15px]">
+              Continue to Envelope →
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: Formatting Toolbar + Parchment Letter Preview + Bottom Action Bar (7 cols on lg) -->
+      <section class="lg:col-span-7 flex flex-col gap-3">
+
+        <!-- Preview Formatting Toolbar -->
+        <div class="studio-panel rounded-2xl border border-[#C9A86A]/55 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="tb-undo" aria-label="Undo" class="btn-vintage-icon h-8 w-8 rounded-lg">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">undo</span>
+            </button>
+            <button type="button" id="tb-redo" aria-label="Redo" class="btn-vintage-icon h-8 w-8 rounded-lg">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">redo</span>
+            </button>
+            <span class="h-4 w-[1px] bg-[#C9A86A]/45 mx-0.5"></span>
+            <button type="button" id="tb-h1" class="btn-vintage-icon h-8 px-2 gap-0.5 rounded-lg font-ui text-[12px] font-bold">
+              H1 <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+            </button>
+            <button type="button" data-fmt="bold" aria-label="Bold" class="tb-fmt btn-vintage-icon h-8 w-8 rounded-lg font-serif-editorial font-bold text-[15px]">B</button>
+            <button type="button" data-fmt="italic" aria-label="Italic" class="tb-fmt btn-vintage-icon h-8 w-8 rounded-lg font-serif-editorial italic text-[16px]">I</button>
+            <button type="button" data-fmt="underline" aria-label="Underline" class="tb-fmt btn-vintage-icon h-8 w-8 rounded-lg font-serif-editorial underline text-[15px]">U</button>
+            <span class="h-4 w-[1px] bg-[#C9A86A]/45 mx-0.5"></span>
+            <button type="button" id="tb-align" aria-label="Text alignment" class="btn-vintage-icon h-8 w-8 rounded-lg">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">format_align_left</span>
+            </button>
+            <button type="button" id="tb-list" aria-label="Bullet list" class="btn-vintage-icon h-8 w-8 rounded-lg">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">format_list_bulleted</span>
+            </button>
+            <button type="button" id="tb-quote" aria-label="Quote" class="btn-vintage-icon h-8 w-8 rounded-lg">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">format_quote</span>
+            </button>
+            <button type="button" id="tb-link" aria-label="Insert link" class="btn-vintage-icon h-8 w-8 rounded-lg">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">link</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span id="autosave-saving" class="hidden items-center gap-1 font-ui text-[11px] font-medium text-[#5A4234]/80">
+              <span class="material-symbols-outlined text-[14px] animate-spin" aria-hidden="true">progress_activity</span>
+              Saving...
+            </span>
+            <span id="autosave-saved" class="inline-flex items-center gap-1 rounded-lg border border-[#8BA375]/60 bg-[#E6EFE2] px-3 py-1 font-ui text-[11px] font-semibold text-[#2D5A27]">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+              Auto-saved
+            </span>
+            <button type="button" id="tb-fullscreen" aria-label="Fullscreen preview" class="btn-vintage-icon h-8 w-8 rounded-lg">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">open_in_full</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Centerpiece: Full Stationery Paper Preview (Aspect-Preserved Background) -->
+        <div class="flex-1 flex items-center justify-center py-1">
+          <article id="live-sheet" class="relative w-full max-w-[660px] mx-auto aspect-[360/370] rounded-lg shadow-[0_20px_48px_rgba(64,40,24,0.16)] px-24 sm:px-28 pt-40 sm:pt-44 pb-24 sm:pb-28 flex flex-col justify-between overflow-hidden transition-all duration-300" style="background-image: url(&#39;https://lh3.googleusercontent.com/aida/ALJJyrDvlMxpWTPpPUMTUqOw0CJUS3dkqa22sFZwPCgGmbSSh0cD5LRwuqbueken2fZfHW0_9unWfDbr3AnDZRKHDI4PBb0yPdKEhhtXi4ErZkDGvC7fnCQxneBvagD09H8_R7HGJ4sT6co03d5fP-mqmzlM08lQnBgaqRZjJcHHMueMaquiB5wtkk3ysPkqejUwCutEHOJ9vo1NNxYn6MfbaEefchOPASWzT9CDeBZ0qOoHFLHKRwsCKAqjmno&#39;); background-size: cover; background-position: center; background-repeat: no-repeat;">
+
+            <!-- Optional Stamp & Wax Note Layers (positioned inside safe central zone) -->
+            <div id="sheet-twine" class="hidden"></div>
+            <div id="sheet-florals" class="hidden"></div>
+
+            <!-- Letter Content (Layered cleanly inside the central writing area) -->
+            <div class="relative z-20 max-w-prose">
+              <p class="font-ui text-[11px] font-semibold tracking-wider text-[#5A4234] uppercase mb-2.5">
+                DECEMBER 9, 2026 • <span id="sheet-page-label">PAGE 1</span>
+              </p>
+
+              <h2 id="out-title" class="font-serif-editorial italic text-[34px] sm:text-[38px] font-bold text-[#7A1C24] leading-tight">
+                Untitled Letter
+              </h2>
+
+              <div class="my-2.5 flex items-center gap-2 text-[#7A1C24]/70 max-w-[180px]" aria-hidden="true">
+                <span class="h-[1px] flex-1 bg-[#B08A5A]/70"></span>
+                <span class="text-[10px]">◆</span>
+                <span class="h-[1px] flex-1 bg-[#B08A5A]/70"></span>
+              </div>
+
+              <p id="out-salutation" class="font-script-hand text-[30px] text-[#2D5A27] mb-3">
+                Dearest Friend, <span class="text-[#7A1C24] text-[20px]">♡</span>
+              </p>
+
+              <p id="out-body" class="font-garamond text-[18px] text-[#3E2A20] leading-relaxed whitespace-pre-line">Your heartfelt message will appear here as you write...</p>
+            </div>
+
+            <!-- Closing Signature & Subtle Branded Wax Seal Detail -->
+            <div id="sheet-wax-note" class="relative z-20 mt-6 flex items-end justify-between gap-4">
+              <div>
+                <p id="out-signature" class="font-script-hand text-[26px] text-[#7A1C24] leading-tight">With love</p>
+                <p class="font-ui text-[9px] font-bold tracking-wider text-[#5A4234] uppercase mt-0.5">
+                  WRITTEN ON AESTHETIC LETTERS
+                </p>
+              </div>
+              <div id="sheet-stamp" class="flex items-center gap-2.5">
+                <span class="h-10 w-10 rounded-full overflow-hidden border border-[#C9A86A] wax-seal-shadow shrink-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAp_xpP7rPDHTaxG5g_wHpxDbiTUHmgFFpgNRRp-xbkE5ATKgxbXUxm0udw_SiDBMzx9QYxGDd849s1xppwlZ7Rw6rObzlpL5mD-P7WjL0TiubP9hcMtSDbsqdqhcQ2gazr1tpzyBYN6tDJbrgohGGmF6rA8SUJcLslif_6hZFmqoH0PH-j9MXH9dGZclmwO_Wu9SWB8xpfatVo338CSSw2VS0z-7BtTs9_nyDPtmHp4G7TyDEGeUUK7YQ" alt="Aesthetic Letters wax seal" class="w-full h-full object-cover scale-[1.54]">
+                </span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Bottom Action Bar -->
+        <div class="studio-panel rounded-2xl border border-[#C9A86A]/55 px-3 py-2.5 flex items-center justify-between gap-2 flex-nowrap overflow-x-auto">
+          <div class="flex items-center gap-1.5 shrink-0">
+            <div class="inline-flex items-center gap-0.5 rounded-lg border border-[#C9A86A]/70 bg-[#FFFDF8] px-1 py-1 font-ui text-[11px] font-semibold text-[#3E2A20] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] whitespace-nowrap">
+              <button type="button" id="btn-prev-pg" aria-label="Previous page" disabled class="btn-vintage-icon h-6 w-6 rounded-md shrink-0">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">chevron_left</span>
+              </button>
+              <span id="bottom-pg-label" class="px-1.5 tabular-nums whitespace-nowrap">Page 1 of 1</span>
+              <button type="button" id="btn-next-pg" aria-label="Next page" disabled class="btn-vintage-icon h-6 w-6 rounded-md shrink-0">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">chevron_right</span>
+              </button>
+            </div>
+            <button type="button" id="btn-add-page" class="btn-vintage-secondary inline-flex items-center gap-1 px-2.5 py-1.5 font-ui text-[12px] font-semibold whitespace-nowrap shrink-0">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">add</span>
+              Add Page
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="btn-preview-letter" class="btn-vintage-secondary inline-flex items-center gap-1 px-3 py-1.5 font-ui text-[12px] font-semibold whitespace-nowrap shrink-0">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">visibility</span>
+              Preview
+            </button>
+            <button type="button" id="btn-save-draft" class="btn-vintage-secondary inline-flex items-center gap-1 px-3 py-1.5 font-ui text-[12px] font-semibold whitespace-nowrap shrink-0">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">save</span>
+              Save Draft
+            </button>
+            <button type="button" id="btn-continue-envelope" class="btn-vintage-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[14px] whitespace-nowrap shrink-0">
+              Continue to Envelope
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Sealed for Delivery Modal (Envelope Workflow) -->
+  <div id="envelope-modal" class="env-modal-root hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#2B1812]/50" role="dialog" aria-modal="true" aria-labelledby="modal-heading" data-seal-state="idle">
+    <div class="relative w-full max-w-[600px] rounded-xl border-2 border-[#C9A86A]/85 bg-[#FCF4E6] p-6 text-[#3E2A20] shadow-2xl">
+      <div class="pointer-events-none absolute inset-2.5 rounded-lg border border-[#C9A86A]/60"></div>
+      <button type="button" id="modal-close-btn" aria-label="Close envelope preview" class="btn-vintage-icon absolute top-4 right-4 z-20 h-8 w-8 rounded-full">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+      </button>
+
+      <div class="relative z-10 text-center px-6">
+        <h2 id="modal-heading" class="font-serif-editorial italic text-[28px] font-bold text-[#7A1C24] leading-tight">✦ Sealed for Delivery ✦</h2>
+        <p id="modal-subtitle" class="font-ui text-[12px] text-[#5A4234]/85 mt-1">Tap the wax seal below to seal your letter and prepare it for delivery.</p>
+      </div>
+
+      <div class="relative z-10 mt-6 mb-4 flex items-center justify-center">
+        <div class="env-stage relative w-full max-w-[380px] pt-20 pb-2">
+          <div class="relative mx-auto w-full h-[190px] rounded-md border border-[#C9A86A]/65 env-back-lining">
+            <div class="env-flap-top absolute top-0 left-0 right-0 h-[110px] pointer-events-none">
+              <svg viewBox="0 0 380 110" preserveAspectRatio="none" class="w-full h-full" aria-hidden="true">
+                <polygon points="0,0 380,0 190,106" fill="#771B22" stroke="#C9A86A" stroke-width="1.3" stroke-opacity="0.72"></polygon>
+              </svg>
+            </div>
+            <div class="env-letter-sheet absolute left-4 right-4 -top-18 bottom-6 z-10 rounded-t-sm border border-[#C9A86A]/75 px-4 py-3.5 flex flex-col justify-between overflow-hidden">
+              <div>
+                <p id="modal-letter-salutation" class="font-script-hand text-[20px] text-[#2D5A27] leading-tight">Dearest Friend,</p>
+                <h3 id="modal-letter-title" class="font-serif-editorial text-[16px] font-bold text-[#7A1C24] truncate mt-0.5">Untitled Letter</h3>
+                <p id="modal-letter-body" class="font-garamond italic text-[12px] text-[#3E2A20]/90 leading-snug mt-1 line-clamp-3">Your heartfelt message will appear here as you write...</p>
+              </div>
+              <p id="modal-letter-sig" class="font-script-hand text-[16px] text-[#7A1C24] text-right">— With love</p>
+            </div>
+            <div class="env-pocket-front absolute inset-0 z-20 rounded-b-md border-t border-[#C9A86A]/50 pointer-events-none"></div>
+            <div class="absolute left-1/2 -translate-x-1/2 bottom-3.5 z-40 flex items-center justify-center">
+              <button type="button" id="modal-wax-seal-btn" aria-label="Tap wax seal to seal letter" class="env-wax-btn relative h-14 w-14 rounded-full overflow-hidden border border-[#C9A86A]/85 cursor-pointer wax-seal-shadow">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAp_xpP7rPDHTaxG5g_wHpxDbiTUHmgFFpgNRRp-xbkE5ATKgxbXUxm0udw_SiDBMzx9QYxGDd849s1xppwlZ7Rw6rObzlpL5mD-P7WjL0TiubP9hcMtSDbsqdqhcQ2gazr1tpzyBYN6tDJbrgohGGmF6rA8SUJcLslif_6hZFmqoH0PH-j9MXH9dGZclmwO_Wu9SWB8xpfatVo338CSSw2VS0z-7BtTs9_nyDPtmHp4G7TyDEGeUUK7YQ" alt="Embossed burgundy and gold wax seal" class="w-full h-full object-cover scale-[1.54]">
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="relative z-10 pt-3 border-t border-[#C9A86A]/45 flex items-center justify-between gap-3">
+        <div>
+          <span class="block font-garamond italic text-[11px] text-[#5A4234]/75">Addressed to</span>
+          <span id="modal-recipient-name" class="font-serif-editorial text-[17px] font-bold text-[#7A1C24]">Dearest Friend</span>
+        </div>
+        <div id="modal-actions-idle" class="flex items-center gap-2">
+          <button type="button" id="modal-seal-cta" class="btn-vintage-primary-green px-5 py-2 text-[14px]">Seal the Letter ✨</button>
+        </div>
+        <div id="modal-actions-sealed" class="hidden items-center gap-2">
+          <button type="button" id="modal-replay-btn" class="btn-vintage-secondary px-3.5 py-1.5 font-ui text-[11px] font-semibold">Replay Animation</button>
+          <button type="button" id="modal-continue-share-btn" class="btn-vintage-primary-green px-4 py-1.5 text-[13px]">Continue / Share →</button>
+        </div>
+      </div>
+      <p id="modal-publish-status" class="hidden mt-3 text-center font-ui text-[12px] font-semibold text-[#2D5A27] bg-[#E6EFE2] border border-[#2D5A27]/30 rounded-full py-1 px-4">Letter published &amp; ready to share ✨</p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // 5-Section Vertical Rail Switching
+      const railBtns = document.querySelectorAll('.rail-btn');
+      const railPanels = document.querySelectorAll('.rail-panel');
+      railBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          railBtns.forEach((b) => {
+            b.setAttribute('aria-selected', 'false');
+            b.classList.remove('bg-[#7A1C24]', 'text-[#FFF8EE]', 'shadow-sm');
+            b.classList.add('text-[#493126]/80');
+          });
+          railPanels.forEach((p) => { p.classList.add('hidden'); p.classList.remove('flex'); });
+          btn.setAttribute('aria-selected', 'true');
+          btn.classList.add('bg-[#7A1C24]', 'text-[#FFF8EE]', 'shadow-sm');
+          btn.classList.remove('text-[#493126]/80');
+          const target = document.getElementById(btn.dataset.rail);
+          target.classList.remove('hidden');
+          target.classList.add('flex');
+        });
+      });
+
+      // Live Editor Inputs, Undo/Redo, Progress & Autosave
+      const inRec = document.getElementById('in-recipient');
+      const inTitle = document.getElementById('in-title');
+      const inBody = document.getElementById('in-body');
+      const inSig = document.getElementById('in-signature');
+      const outTitle = document.getElementById('out-title');
+      const outSal = document.getElementById('out-salutation');
+      const outBody = document.getElementById('out-body');
+      const outSig = document.getElementById('out-signature');
+      const charCount = document.getElementById('in-char-count');
+      const savingEl = document.getElementById('autosave-saving');
+      const savedEl = document.getElementById('autosave-saved');
+      let saveTimer = null;
+
+      const pages = [""];
+      let curPage = 0;
+      const undoStack = [""];
+      const redoStack = [];
+
+      function triggerAutosave() {
+        clearTimeout(saveTimer);
+        savingEl.classList.remove('hidden'); savingEl.classList.add('inline-flex');
+        savedEl.classList.add('hidden');
+        saveTimer = setTimeout(() => {
+          savingEl.classList.add('hidden'); savingEl.classList.remove('inline-flex');
+          savedEl.classList.remove('hidden');
+        }, 450);
+      }
+
+      function updateProgress() {
+        const checks = {
+          tpl: true,
+          rec: inRec.value.trim().length > 0,
+          title: true,
+          body: inBody.value.trim().length > 0,
+          sig: inSig.value.trim().length > 0
+        };
+        let done = 0;
+        Object.entries(checks).forEach(([k, ok]) => {
+          if (ok) done++;
+          const li = document.querySelector(`.chk-item[data-chk="${k}"]`);
+          const dot = li?.querySelector('.chk-dot');
+          if (li && dot) {
+            dot.classList.toggle('bg-[#7A1C24]', ok);
+            dot.classList.toggle('text-[#FFFDF8]', ok);
+            dot.classList.toggle('border', !ok);
+            dot.classList.toggle('border-[#C9A86A]', !ok);
+            dot.textContent = ok ? '✓' : '';
+          }
+        });
+        document.getElementById('prog-count').textContent = `${done} / 5`;
+        document.getElementById('prog-bar').style.width = `${(done / 5) * 100}%`;
+        document.getElementById('prog-sub').textContent = done === 5
+          ? 'Your letter is complete and ready to seal!'
+          : 'Almost there! Add a message to make it complete.';
+      }
+
+      inRec.addEventListener('input', () => {
+        const v = inRec.value.trim() || 'Dearest Friend';
+        outSal.innerHTML = `${v}, <span class="text-[#7A1C24] text-[22px]">&#9825;</span>`;
+        updateProgress(); triggerAutosave();
+      });
+      inTitle.addEventListener('input', () => {
+        outTitle.textContent = inTitle.value.trim() || 'Untitled Letter';
+        updateProgress(); triggerAutosave();
+      });
+      inBody.addEventListener('input', () => {
+        pages[curPage] = inBody.value;
+        undoStack.push(inBody.value);
+        outBody.textContent = inBody.value || 'Your heartfelt message will appear here as you write...';
+        charCount.textContent = `${inBody.value.length} / 2000`;
+        updateProgress(); triggerAutosave();
+      });
+      inSig.addEventListener('input', () => {
+        outSig.textContent = inSig.value.trim() || 'With love';
+        updateProgress(); triggerAutosave();
+      });
+
+      // Undo / Redo
+      document.getElementById('tb-undo').addEventListener('click', () => {
+        if (undoStack.length > 1) {
+          redoStack.push(undoStack.pop());
+          const prev = undoStack[undoStack.length - 1];
+          inBody.value = prev; pages[curPage] = prev;
+          outBody.textContent = prev || 'Your heartfelt message will appear here as you write...';
+          charCount.textContent = `${prev.length} / 2000`;
+        }
+      });
+      document.getElementById('tb-redo').addEventListener('click', () => {
+        if (redoStack.length > 0) {
+          const next = redoStack.pop();
+          undoStack.push(next);
+          inBody.value = next; pages[curPage] = next;
+          outBody.textContent = next || 'Your heartfelt message will appear here as you write...';
+          charCount.textContent = `${next.length} / 2000`;
+        }
+      });
+
+      // Prompt Chips & Writing Aid Insert
+      document.querySelectorAll('.prompt-chip, .aid-insert').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const text = btn.dataset.prompt || btn.dataset.insert || '';
+          inBody.value = inBody.value ? `${inBody.value}\n\n${text}` : text;
+          inBody.dispatchEvent(new Event('input'));
+        });
+      });
+
+      // Template Cards (synced across Details & Design galleries)
+      function selectTemplate(tplKey, imgUrl) {
+        document.querySelectorAll('.tpl-card').forEach((c) => {
+          const isMatch = c.dataset.tpl === tplKey;
+          c.classList.toggle('border-2', isMatch);
+          c.classList.toggle('border-[#7A1C24]', isMatch);
+          c.classList.toggle('shadow-sm', isMatch);
+          c.classList.toggle('border', !isMatch);
+          c.classList.toggle('border-[#C9A86A]/60', !isMatch);
+          const chk = c.querySelector('.tpl-check');
+          if (chk) {
+            chk.classList.toggle('hidden', !isMatch);
+            chk.classList.toggle('flex', isMatch);
+          }
+        });
+        const liveSheet = document.getElementById('live-sheet');
+        if (imgUrl) {
+          liveSheet.style.backgroundImage = `url('${imgUrl}')`;
+          liveSheet.style.backgroundSize = 'cover';
+          liveSheet.style.backgroundPosition = 'center';
+          liveSheet.style.backgroundRepeat = 'no-repeat';
+        }
+      }
+      document.querySelectorAll('.tpl-card').forEach((card) => {
+        card.addEventListener('click', () => selectTemplate(card.dataset.tpl, card.dataset.img));
+      });
+      document.getElementById('btn-see-all-tpl')?.addEventListener('click', () => {
+        document.querySelector('.rail-btn[data-rail="panel-design"]')?.click();
+      });
+
+      // Design Controls
+      document.querySelectorAll('.des-paper').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById('live-sheet').style.backgroundColor = btn.dataset.paper;
+        });
+      });
+      document.querySelectorAll('.des-font').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          outBody.classList.remove('font-garamond', 'font-serif-editorial', 'font-script-hand');
+          outBody.classList.add(btn.dataset.font);
+        });
+      });
+      document.querySelectorAll('.des-size').forEach((btn) => {
+        btn.addEventListener('click', () => { outBody.style.fontSize = btn.dataset.fsize; });
+      });
+      document.querySelectorAll('.des-align').forEach((btn) => {
+        btn.addEventListener('click', () => { outBody.style.textAlign = btn.dataset.align; });
+      });
+      document.querySelectorAll('.des-ink').forEach((btn) => {
+        btn.addEventListener('click', () => { outBody.style.color = btn.dataset.ink; });
+      });
+
+      // Elements Toggles
+      document.getElementById('el-tog-florals').addEventListener('change', (e) => document.getElementById('sheet-florals').classList.toggle('hidden', !e.target.checked));
+      document.getElementById('el-tog-stamp').addEventListener('change', (e) => document.getElementById('sheet-stamp').classList.toggle('hidden', !e.target.checked));
+      document.getElementById('el-tog-twine').addEventListener('change', (e) => document.getElementById('sheet-twine').classList.toggle('hidden', !e.target.checked));
+      document.getElementById('el-tog-wax').addEventListener('change', (e) => document.getElementById('sheet-wax-note').classList.toggle('hidden', !e.target.checked));
+
+      // Multi-Page Controls
+      function renderPage(idx) {
+        curPage = idx;
+        inBody.value = pages[curPage];
+        outBody.textContent = pages[curPage] || 'Your heartfelt message will appear here as you write...';
+        charCount.textContent = `${pages[curPage].length} / 2000`;
+        document.getElementById('sidebar-pg-pill').textContent = `Page ${curPage + 1} of ${pages.length}`;
+        document.getElementById('bottom-pg-label').textContent = `Page ${curPage + 1} of ${pages.length}`;
+        document.getElementById('sheet-page-label').textContent = `PAGE ${curPage + 1}`;
+        document.getElementById('btn-prev-pg').disabled = curPage === 0;
+        document.getElementById('btn-next-pg').disabled = curPage === pages.length - 1;
+      }
+      document.getElementById('btn-add-page').addEventListener('click', () => {
+        pages.push('');
+        renderPage(pages.length - 1);
+      });
+      document.getElementById('btn-prev-pg').addEventListener('click', () => curPage > 0 && renderPage(curPage - 1));
+      document.getElementById('btn-next-pg').addEventListener('click', () => curPage < pages.length - 1 && renderPage(curPage + 1));
+
+      // Sealed for Delivery Modal
+      const modal = document.getElementById('envelope-modal');
+      const openBtn = document.getElementById('btn-continue-envelope');
+      const railOpenBtn = document.getElementById('rail-open-envelope-btn');
+      const closeBtn = document.getElementById('modal-close-btn');
+      const waxBtn = document.getElementById('modal-wax-seal-btn');
+      const sealCta = document.getElementById('modal-seal-cta');
+      const replayBtn = document.getElementById('modal-replay-btn');
+      const shareBtn = document.getElementById('modal-continue-share-btn');
+      const heading = document.getElementById('modal-heading');
+      const subtitle = document.getElementById('modal-subtitle');
+      const actionsIdle = document.getElementById('modal-actions-idle');
+      const actionsSealed = document.getElementById('modal-actions-sealed');
+      const publishStatus = document.getElementById('modal-publish-status');
+      let sealTimers = [];
+      let sealPhase = 'idle';
+
+      function clearSealTimers() { sealTimers.forEach((t) => clearTimeout(t)); sealTimers = []; }
+      function openModal() {
+        clearSealTimers();
+        sealPhase = 'idle';
+        modal.dataset.sealState = 'idle';
+        const rec = inRec.value.trim() || 'Dearest Friend';
+        const title = inTitle.value.trim() || 'Untitled Letter';
+        const body = inBody.value.trim() || 'Your heartfelt message will appear here as you write...';
+        const sig = inSig.value.trim() || 'With love';
+        document.getElementById('modal-recipient-name').textContent = rec;
+        document.getElementById('modal-letter-salutation').textContent = `${rec},`;
+        document.getElementById('modal-letter-title').textContent = title;
+        document.getElementById('modal-letter-body').textContent = body;
+        document.getElementById('modal-letter-sig').innerHTML = `&mdash; ${sig}`;
+        heading.innerHTML = '&#10022; Sealed for Delivery &#10022;';
+        subtitle.textContent = 'Tap the wax seal below to seal your letter and prepare it for delivery.';
+        actionsIdle.classList.remove('hidden'); actionsIdle.classList.add('flex');
+        actionsSealed.classList.add('hidden'); actionsSealed.classList.remove('flex');
+        publishStatus.classList.add('hidden');
+        modal.classList.remove('hidden');
+      }
+      function finalizeSealedState() {
+        sealPhase = 'sealed';
+        modal.dataset.sealState = 'sealed';
+        heading.innerHTML = '&#10022; Your Letter Is Sealed &#10022;';
+        subtitle.textContent = 'Ready for delivery — your keepsake is tucked safely inside.';
+        actionsIdle.classList.add('hidden'); actionsIdle.classList.remove('flex');
+        actionsSealed.classList.remove('hidden'); actionsSealed.classList.add('flex');
+      }
+      function runSealSequence() {
+        if (sealPhase === 'sealing' || sealPhase === 'sealed') return;
+        clearSealTimers();
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { finalizeSealedState(); return; }
+        sealPhase = 'sealing'; modal.dataset.sealState = 'tucking';
+        sealTimers.push(setTimeout(() => { modal.dataset.sealState = 'closing'; }, 420));
+        sealTimers.push(setTimeout(() => { modal.dataset.sealState = 'pressing'; }, 960));
+        sealTimers.push(setTimeout(() => { finalizeSealedState(); }, 1420));
+      }
+      openBtn.addEventListener('click', openModal);
+      railOpenBtn.addEventListener('click', openModal);
+      closeBtn.addEventListener('click', () => { clearSealTimers(); modal.classList.add('hidden'); });
+      waxBtn.addEventListener('click', runSealSequence);
+      sealCta.addEventListener('click', runSealSequence);
+      replayBtn.addEventListener('click', () => { openModal(); requestAnimationFrame(() => requestAnimationFrame(runSealSequence)); });
+      shareBtn.addEventListener('click', () => { publishStatus.classList.remove('hidden'); });
+    })();
+  </script>
+
+
+</body></html>

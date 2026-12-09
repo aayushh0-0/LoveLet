@@ -29,6 +29,8 @@ export interface LetterElementContent {
   stickerId?: string;
 }
 
+export type ElementLayerPosition = 'behind-text' | 'in-front-of-text';
+
 export interface LetterElementStyle {
   fontFamily?: FontFamilyToken;
   fontSize?: 'sm' | 'md' | 'lg' | 'xl';
@@ -37,8 +39,15 @@ export interface LetterElementStyle {
   italic?: boolean;
   x?: number;
   y?: number;
+  width?: number;
+  height?: number;
   rotation?: number;
   scale?: number;
+  zIndex?: number;
+  locked?: boolean;
+  flipX?: boolean;
+  flipY?: boolean;
+  layerPosition?: ElementLayerPosition;
 }
 
 export interface LetterElement {

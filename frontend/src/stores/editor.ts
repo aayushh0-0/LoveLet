@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type {
   CloudLetter,
   CreateLetterInput,
+  ElementLayerPosition,
   EnvelopeConfig,
   EnvironmentalEffect,
   LetterElement,
@@ -12,6 +13,12 @@ import type {
   TemplateDefinition,
   TemplateId,
 } from '@letters/shared';
+import {
+  clampStickerBounds,
+  type DecorativeElementAsset,
+  findDecorativeAsset,
+  normalizeRotationDegrees,
+} from '../components/editor/elementsCatalog';
 
 export const EDITOR_DRAFT_STORAGE_KEY = 'letters-editor-draft-v1';
 export const LEGACY_DRAFT_STORAGE_KEY = 'letters-create-draft';
@@ -102,6 +109,10 @@ export interface EditorState extends EditorSnapshot {
   setEnvironmentalEffect: (effect: EnvironmentalEffect) => void;
   setMusicUrl: (musicUrl: string | null) => void;
   switchTemplate: (templateId: TemplateId) => void;
+  applyStationeryPreset: (
+    templateId: TemplateId,
+    backgroundPatch: Partial<PageBackgroundConfig>
+  ) => void;
   resetDraft: (templateId?: TemplateId) => void;
 
   // Page & Element actions
@@ -114,6 +125,20 @@ export interface EditorState extends EditorSnapshot {
   updateElementContent: (elementId: string, contentPatch: Partial<LetterElementContent>) => void;
   updateElementStyle: (elementId: string, stylePatch: Partial<LetterElementStyle>) => void;
   addTextElement: (initialText?: string) => void;
+  addStickerElement: (asset: DecorativeElementAsset) => void;
+  duplicateElement: (elementId: string) => void;
+  updateStickerTransform: (
+    elementId: string,
+    patch: { x?: number; y?: number; width?: number; height?: number; rotation?: number }
+  ) => void;
+  toggleLockElement: (elementId: string) => void;
+  toggleFlipElement: (elementId: string, axis: 'x' | 'y') => void;
+  setElementLayerPosition: (elementId: string, layerPosition: ElementLayerPosition) => void;
+  resetElementPosition: (elementId: string) => void;
+  reorderStickerLayer: (
+    elementId: string,
+    direction: 'forward' | 'backward' | 'front' | 'back'
+  ) => void;
   removeElement: (elementId: string) => void;
 
   // History actions
@@ -363,6 +388,30 @@ function parsePersistedSnapshot(raw: unknown): EditorSnapshot | null {
               : 'center',
           color: typeof styleRaw.color === 'string' ? styleRaw.color : '#3C3325',
           italic: typeof styleRaw.italic === 'boolean' ? styleRaw.italic : template.defaultItalic,
+          ...(typeof styleRaw.x === 'number' && Number.isFinite(styleRaw.x) ? { x: styleRaw.x } : {}),
+          ...(typeof styleRaw.y === 'number' && Number.isFinite(styleRaw.y) ? { y: styleRaw.y } : {}),
+          ...(typeof styleRaw.width === 'number' && Number.isFinite(styleRaw.width)
+            ? { width: styleRaw.width }
+            : {}),
+          ...(typeof styleRaw.height === 'number' && Number.isFinite(styleRaw.height)
+            ? { height: styleRaw.height }
+            : {}),
+          ...(typeof styleRaw.rotation === 'number' && Number.isFinite(styleRaw.rotation)
+            ? { rotation: styleRaw.rotation }
+            : {}),
+          ...(typeof styleRaw.scale === 'number' && Number.isFinite(styleRaw.scale)
+            ? { scale: styleRaw.scale }
+            : {}),
+          ...(typeof styleRaw.zIndex === 'number' && Number.isFinite(styleRaw.zIndex)
+            ? { zIndex: styleRaw.zIndex }
+            : {}),
+          ...(typeof styleRaw.locked === 'boolean' ? { locked: styleRaw.locked } : {}),
+          ...(typeof styleRaw.flipX === 'boolean' ? { flipX: styleRaw.flipX } : {}),
+          ...(typeof styleRaw.flipY === 'boolean' ? { flipY: styleRaw.flipY } : {}),
+          ...(styleRaw.layerPosition === 'behind-text' ||
+          styleRaw.layerPosition === 'in-front-of-text'
+            ? { layerPosition: styleRaw.layerPosition }
+            : {}),
         },
         orderIndex: typeof e.orderIndex === 'number' ? e.orderIndex : elIdx,
       });
@@ -709,6 +758,20 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       applyMutation(state, (draft) => applyTemplateStyling(draft, templateId))
     ),
 
+  applyStationeryPreset: (templateId, backgroundPatch) =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        const updated =
+          draft.templateId !== templateId ? applyTemplateStyling(draft, templateId) : draft;
+        updated.pages = updated.pages.map((page) =>
+          page.id === updated.activePageId
+            ? { ...page, backgroundConfig: { ...page.backgroundConfig, ...backgroundPatch } }
+            : page
+        );
+        return updated;
+      })
+    ),
+
   resetDraft: (templateId = 'birthday') => {
     const fresh = createInitialSnapshot(templateId);
     set({
@@ -877,16 +940,292 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       })
     ),
 
+  addStickerElement: (asset) =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        const page = draft.pages.find((p) => p.id === draft.activePageId);
+        if (!page) return draft;
+
+        const existingStickers = page.elements.filter((el) => el.type === 'sticker');
+        const maxZ = existingStickers.reduce(
+          (acc, el) => Math.max(acc, el.styleConfig.zIndex ?? 1),
+          0
+        );
+        const aspectRatioHW = asset.naturalHeight / Math.max(1, asset.naturalWidth);
+        const cascadeIndex = existingStickers.length % 5;
+        const offset = (cascadeIndex - 2) * 2.5;
+        const clamped = clampStickerBounds({
+          x: 50 - asset.defaultWidthPct / 2 + offset,
+          y: 42 + offset,
+          width: asset.defaultWidthPct,
+          aspectRatioHW,
+        });
+
+        const newSticker: LetterElement = {
+          id: createId('sticker'),
+          pageId: page.id,
+          type: 'sticker',
+          content: {
+            stickerId: asset.id,
+            url: asset.assetPath,
+            caption: asset.name,
+          },
+          styleConfig: {
+            x: clamped.x,
+            y: clamped.y,
+            width: clamped.width,
+            height: clamped.height,
+            rotation: 0,
+            zIndex: maxZ + 1,
+            locked: false,
+            flipX: false,
+            flipY: false,
+            layerPosition: 'in-front-of-text',
+          },
+          orderIndex: page.elements.length,
+        };
+
+        page.elements.push(newSticker);
+        draft.selectedElementId = newSticker.id;
+        return draft;
+      })
+    ),
+
+  duplicateElement: (elementId) =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        const page = draft.pages.find((p) => p.elements.some((el) => el.id === elementId));
+        if (!page) return draft;
+        const source = page.elements.find((el) => el.id === elementId);
+        if (!source || source.type !== 'sticker') return draft;
+
+        const existingStickers = page.elements.filter((el) => el.type === 'sticker');
+        const maxZ = existingStickers.reduce(
+          (acc, el) => Math.max(acc, el.styleConfig.zIndex ?? 1),
+          0
+        );
+        const assetMeta = findDecorativeAsset(source.content.stickerId, source.content.url);
+        const aspectRatioHW = assetMeta
+          ? assetMeta.naturalHeight / Math.max(1, assetMeta.naturalWidth)
+          : 1;
+        const clamped = clampStickerBounds({
+          x: (source.styleConfig.x ?? 38) + 4,
+          y: (source.styleConfig.y ?? 38) + 4,
+          width: source.styleConfig.width ?? assetMeta?.defaultWidthPct ?? 20,
+          aspectRatioHW,
+        });
+
+        const copy: LetterElement = {
+          id: createId('sticker'),
+          pageId: page.id,
+          type: 'sticker',
+          content: { ...source.content },
+          styleConfig: {
+            ...source.styleConfig,
+            x: clamped.x,
+            y: clamped.y,
+            width: clamped.width,
+            height: clamped.height,
+            zIndex: maxZ + 1,
+            locked: false,
+          },
+          orderIndex: page.elements.length,
+        };
+
+        page.elements.push(copy);
+        draft.selectedElementId = copy.id;
+        return draft;
+      })
+    ),
+
+  updateStickerTransform: (elementId, patch) =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        const page = draft.pages.find((p) => p.elements.some((el) => el.id === elementId));
+        if (!page) return draft;
+        const target = page.elements.find((el) => el.id === elementId);
+        if (!target || target.type !== 'sticker' || target.styleConfig.locked) {
+          return draft;
+        }
+
+        const assetMeta = findDecorativeAsset(target.content.stickerId, target.content.url);
+        const aspectRatioHW = assetMeta
+          ? assetMeta.naturalHeight / Math.max(1, assetMeta.naturalWidth)
+          : 1;
+        const nextBounds = clampStickerBounds({
+          x: patch.x ?? target.styleConfig.x ?? 38,
+          y: patch.y ?? target.styleConfig.y ?? 38,
+          width: patch.width ?? target.styleConfig.width ?? assetMeta?.defaultWidthPct ?? 20,
+          aspectRatioHW,
+        });
+        const nextRotation =
+          patch.rotation !== undefined
+            ? normalizeRotationDegrees(patch.rotation)
+            : target.styleConfig.rotation ?? 0;
+
+        target.styleConfig = {
+          ...target.styleConfig,
+          x: nextBounds.x,
+          y: nextBounds.y,
+          width: nextBounds.width,
+          height: patch.height ?? nextBounds.height,
+          rotation: nextRotation,
+        };
+        return draft;
+      })
+    ),
+
+  toggleLockElement: (elementId) =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        draft.pages = draft.pages.map((page) => ({
+          ...page,
+          elements: page.elements.map((el) =>
+            el.id === elementId
+              ? {
+                  ...el,
+                  styleConfig: {
+                    ...el.styleConfig,
+                    locked: !el.styleConfig.locked,
+                  },
+                }
+              : el
+          ),
+        }));
+        return draft;
+      })
+    ),
+
+  toggleFlipElement: (elementId, axis) =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        draft.pages = draft.pages.map((page) => ({
+          ...page,
+          elements: page.elements.map((el) => {
+            if (el.id !== elementId || el.type !== 'sticker') return el;
+            return {
+              ...el,
+              styleConfig: {
+                ...el.styleConfig,
+                ...(axis === 'x'
+                  ? { flipX: !el.styleConfig.flipX }
+                  : { flipY: !el.styleConfig.flipY }),
+              },
+            };
+          }),
+        }));
+        return draft;
+      })
+    ),
+
+  setElementLayerPosition: (elementId, layerPosition) =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        draft.pages = draft.pages.map((page) => ({
+          ...page,
+          elements: page.elements.map((el) =>
+            el.id === elementId && el.type === 'sticker'
+              ? {
+                  ...el,
+                  styleConfig: {
+                    ...el.styleConfig,
+                    layerPosition,
+                  },
+                }
+              : el
+          ),
+        }));
+        return draft;
+      })
+    ),
+
+  resetElementPosition: (elementId) =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        draft.pages = draft.pages.map((page) => ({
+          ...page,
+          elements: page.elements.map((el) => {
+            if (el.id !== elementId || el.type !== 'sticker' || el.styleConfig.locked) {
+              return el;
+            }
+            const assetMeta = findDecorativeAsset(el.content.stickerId, el.content.url);
+            const width = el.styleConfig.width ?? assetMeta?.defaultWidthPct ?? 20;
+            const aspectRatioHW = assetMeta
+              ? assetMeta.naturalHeight / Math.max(1, assetMeta.naturalWidth)
+              : 1;
+            const centered = clampStickerBounds({
+              x: 50 - width / 2,
+              y: 42,
+              width,
+              aspectRatioHW,
+            });
+            return {
+              ...el,
+              styleConfig: {
+                ...el.styleConfig,
+                x: centered.x,
+                y: centered.y,
+                width: centered.width,
+                height: centered.height,
+              },
+            };
+          }),
+        }));
+        return draft;
+      })
+    ),
+
+  reorderStickerLayer: (elementId, direction) =>
+    set((state) =>
+      applyMutation(state, (draft) => {
+        const page = draft.pages.find((p) => p.elements.some((el) => el.id === elementId));
+        if (!page) return draft;
+        const stickers = page.elements
+          .filter((el) => el.type === 'sticker')
+          .slice()
+          .sort((a, b) => (a.styleConfig.zIndex ?? 1) - (b.styleConfig.zIndex ?? 1));
+
+        const idx = stickers.findIndex((el) => el.id === elementId);
+        if (idx === -1) return draft;
+
+        const reordered = stickers.slice();
+        const [moved] = reordered.splice(idx, 1);
+
+        if (direction === 'front') {
+          reordered.push(moved);
+        } else if (direction === 'back') {
+          reordered.unshift(moved);
+        } else if (direction === 'forward') {
+          reordered.splice(Math.min(reordered.length, idx + 1), 0, moved);
+        } else {
+          reordered.splice(Math.max(0, idx - 1), 0, moved);
+        }
+
+        reordered.forEach((sticker, orderIdx) => {
+          const target = page.elements.find((el) => el.id === sticker.id);
+          if (target) {
+            target.styleConfig = { ...target.styleConfig, zIndex: orderIdx + 1 };
+          }
+        });
+        return draft;
+      })
+    ),
+
   removeElement: (elementId) =>
     set((state) =>
       applyMutation(state, (draft) => {
         const page = draft.pages.find((p) => p.elements.some((el) => el.id === elementId));
-        if (!page || page.elements.length <= 1) return draft;
+        if (!page) return draft;
+        const target = page.elements.find((el) => el.id === elementId);
+        if (!target) return draft;
+        const textCount = page.elements.filter((el) => el.type === 'text').length;
+        if (target.type === 'text' && textCount <= 1) return draft;
+
         page.elements = page.elements
           .filter((el) => el.id !== elementId)
           .map((el, idx) => ({ ...el, orderIndex: idx }));
         if (draft.selectedElementId === elementId) {
-          draft.selectedElementId = page.elements[0]?.id ?? null;
+          draft.selectedElementId = target.type === 'sticker' ? null : page.elements[0]?.id ?? null;
         }
         return draft;
       })

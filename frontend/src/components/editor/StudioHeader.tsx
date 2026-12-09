@@ -151,7 +151,7 @@ const StudioHeader: React.FC<StudioHeaderProps> = ({
             <span className="hidden md:inline font-label text-label-sm text-[#493126]/70">
               {isAuthenticated
                 ? 'Cloud autosave enabled'
-                : 'Auto-saves locally as you write'}
+                : 'Saved locally in this browser only — sign in for Keepsake Box backup'}
             </span>
           )}
         </div>

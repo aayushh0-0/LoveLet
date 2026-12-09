@@ -6,6 +6,7 @@ import WaxSeal from '../ui/WaxSeal';
 
 interface VintageEnvelopeProps {
   children: React.ReactNode;
+  variant?: 'full' | 'compact';
 }
 
 const SEAL_MOTES = [
@@ -23,8 +24,12 @@ const SEAL_MOTES = [
  * - Wax seal settles with a restrained gold shimmer, breathes gently, and
  *   provides tactile hover, compression, and ripple feedback on interaction.
  */
-const VintageEnvelope: React.FC<VintageEnvelopeProps> = ({ children }) => {
+const VintageEnvelope: React.FC<VintageEnvelopeProps> = ({
+  children,
+  variant = 'full',
+}) => {
   const prefersReducedMotion = useReducedMotion();
+  const isCompact = variant === 'compact';
   const [shimmerKey, setShimmerKey] = React.useState(0);
   const [rippleKey, setRippleKey] = React.useState(0);
   const [isPressed, setIsPressed] = React.useState(false);
@@ -81,11 +86,17 @@ const VintageEnvelope: React.FC<VintageEnvelopeProps> = ({ children }) => {
         ease: [0.22, 1, 0.36, 1],
       }}
       style={{ perspective: 1100 }}
-      className="relative w-full max-w-[740px] mx-auto flex flex-col items-center"
+      className={`relative w-full mx-auto flex flex-col items-center ${
+        isCompact ? 'max-w-[500px]' : 'max-w-[740px]'
+      }`}
     >
       {/* Back Pocket Interior (behind the emerging LaceLetterCard via DOM order) */}
       <div
-        className="pointer-events-none absolute bottom-[120px] sm:bottom-[138px] md:bottom-[148px] left-0 right-0 h-[175px] sm:h-[205px] md:h-[225px]"
+        className={`pointer-events-none absolute left-0 right-0 ${
+          isCompact
+            ? 'bottom-[90px] sm:bottom-[104px] h-[132px] sm:h-[150px]'
+            : 'bottom-[120px] sm:bottom-[138px] md:bottom-[148px] h-[175px] sm:h-[205px] md:h-[225px]'
+        }`}
         aria-hidden="true"
       >
         <svg viewBox="0 0 740 225" className="w-full h-full drop-shadow-lg" preserveAspectRatio="none">
@@ -99,12 +110,57 @@ const VintageEnvelope: React.FC<VintageEnvelopeProps> = ({ children }) => {
         </svg>
       </div>
 
+      {/* Left Pocket Baby's-Breath Sprig & Right Pocket Floral Postage Stamp tucked inside pocket */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-x-0 z-[15] flex justify-between items-end ${
+          isCompact ? 'bottom-[74px] sm:bottom-[86px] px-1.5 sm:px-3' : 'bottom-[102px] sm:bottom-[126px] px-2 sm:px-5'
+        }`}
+      >
+        <svg
+          viewBox="0 0 96 120"
+          className={`${isCompact ? 'w-14 h-18 sm:w-18 sm:h-22' : 'w-20 h-24 sm:w-24 sm:h-28'} -rotate-[12deg] drop-shadow-[0_4px_10px_rgba(30,8,10,0.28)]`}
+          fill="none"
+        >
+          <path d="M52 114C46 82 36 52 24 22" stroke="#536640" strokeWidth="1.9" strokeLinecap="round" />
+          <path d="M54 114C56 84 62 56 70 28" stroke="#62754D" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M46 78C32 62 20 50 10 38" stroke="#5E7049" strokeWidth="1.4" strokeLinecap="round" />
+          <path d="M56 72C68 58 78 46 86 34" stroke="#5E7049" strokeWidth="1.4" strokeLinecap="round" />
+          <g fill="#FFFDF6" stroke="#C9A86A" strokeWidth="0.9">
+            <circle cx="24" cy="22" r="5" /><circle cx="38" cy="30" r="4.2" /><circle cx="14" cy="36" r="4.5" />
+            <circle cx="28" cy="48" r="4.8" /><circle cx="48" cy="42" r="4.5" /><circle cx="70" cy="28" r="4.8" />
+            <circle cx="60" cy="48" r="4.2" /><circle cx="84" cy="36" r="4.4" /><circle cx="72" cy="58" r="4" />
+            <circle cx="40" cy="64" r="4.2" />
+          </g>
+          <g fill="#E5C281">
+            <circle cx="24" cy="22" r="1.6" /><circle cx="14" cy="36" r="1.5" /><circle cx="70" cy="28" r="1.6" />
+            <circle cx="48" cy="42" r="1.5" /><circle cx="84" cy="36" r="1.4" />
+          </g>
+        </svg>
+
+        <div
+          className={`${
+            isCompact ? 'w-12 h-14 sm:w-14 sm:h-16' : 'w-16 h-18 sm:w-20 sm:h-22'
+          } rotate-[12deg] rounded-[3px] bg-[#FFFDF8] p-1 border border-dotted border-[#C9A86A] shadow-[0_6px_14px_rgba(32,12,14,0.28)]`}
+        >
+          <img
+            src="/assets/editor/editor-stamp.svg"
+            alt=""
+            className="w-full h-full object-contain select-none"
+          />
+        </div>
+      </div>
+
       {/* Emerging Lace-Edged Cream Letter */}
       {children}
 
       {/* Front Folded Burgundy Envelope Shell Overlapping Lower Letter */}
       <div
-        className="relative z-20 -mt-[92px] sm:-mt-[108px] md:-mt-[118px] w-full h-[200px] sm:h-[242px] md:h-[272px] burgundy-envelope-shell transition-transform duration-300 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+        className={`relative z-20 w-full burgundy-envelope-shell transition-transform duration-300 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+          isCompact
+            ? '-mt-[64px] sm:-mt-[74px] h-[142px] sm:h-[168px]'
+            : '-mt-[92px] sm:-mt-[108px] md:-mt-[118px] h-[200px] sm:h-[242px] md:h-[272px]'
+        }`}
       >
         <svg
           viewBox="0 0 740 272"
@@ -191,9 +247,11 @@ const VintageEnvelope: React.FC<VintageEnvelopeProps> = ({ children }) => {
             type="button"
             onClick={handleSealPress}
             aria-label="Burgundy wax seal with gold feather emblem"
-            className={`group relative h-[80px] w-[80px] sm:h-[96px] sm:w-[96px] md:h-[106px] md:w-[106px] rounded-full flex items-center justify-center overflow-hidden wax-seal-feather-shadow cursor-pointer transition-all duration-300 hover:-translate-y-0.5 hover:scale-[1.05] hover:shadow-[0_14px_28px_rgba(28,6,9,0.62)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A86A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#651921] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100 ${
-              prefersReducedMotion ? '' : 'wax-seal-idle'
-            } ${isPressed ? 'scale-[0.93]' : ''}`.trim()}
+            className={`group relative rounded-full flex items-center justify-center overflow-hidden wax-seal-feather-shadow cursor-pointer transition-all duration-300 hover:-translate-y-0.5 hover:scale-[1.05] hover:shadow-[0_14px_28px_rgba(28,6,9,0.62)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A86A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#651921] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100 ${
+              isCompact
+                ? 'h-[60px] w-[60px] sm:h-[70px] sm:w-[70px]'
+                : 'h-[80px] w-[80px] sm:h-[96px] sm:w-[96px] md:h-[106px] md:w-[106px]'
+            } ${prefersReducedMotion ? '' : 'wax-seal-idle'} ${isPressed ? 'scale-[0.93]' : ''}`.trim()}
           >
             <WaxSeal
               variant="burgundy-feather"

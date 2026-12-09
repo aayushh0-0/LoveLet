@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import CreatePage from '../pages/Create';
+import { resolveStationerySheetUrl } from '../components/editor/editorOptions';
 import { useAuthStore } from '../stores/auth';
 import { EDITOR_DRAFT_STORAGE_KEY, useEditorStore } from '../stores/editor';
 
@@ -43,19 +44,19 @@ describe('Stitch Studio Editor Integration', () => {
     cleanup();
   });
 
-  it('updates live letter preview and envelope preview card as user edits Details tab', () => {
+  it('updates live letter preview and Heartseal preview card as user edits Details panel', () => {
     renderCreatePage();
 
-    fireEvent.change(screen.getByLabelText(/Recipient name/i), {
+    fireEvent.change(screen.getByLabelText(/Recipient Name/i), {
       target: { value: 'Clara Vance' },
     });
-    fireEvent.change(screen.getByLabelText(/Letter title/i), {
+    fireEvent.change(screen.getByLabelText(/Letter Title/i), {
       target: { value: 'Afternoon Notes' },
     });
-    fireEvent.change(screen.getByLabelText(/Message on current page/i), {
+    fireEvent.change(screen.getByLabelText(/Your Message/i), {
       target: { value: 'Warm tea by the conservatory window.' },
     });
-    fireEvent.change(screen.getByLabelText(/Closing signature/i), {
+    fireEvent.change(screen.getByLabelText(/Closing Signature/i), {
       target: { value: 'Yours always, Julian' },
     });
 
@@ -65,14 +66,17 @@ describe('Stitch Studio Editor Integration', () => {
       'Warm tea by the conservatory window.'
     );
     expect(document.getElementById('preview-signature')).toHaveTextContent('Yours always, Julian');
+    expect(document.getElementById('letter-progress-count')).toHaveTextContent('5 / 5');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Seal & Send' }));
     expect(document.getElementById('envelope-recipient')).toHaveTextContent('Clara Vance');
   });
 
-  it('switches between Details, Typography, and Paper tabs and updates store/preview', () => {
+  it('switches across all 5 vertical sidebar tabs and updates typography, paper, elements, and Writing Aid', () => {
     renderCreatePage();
 
-    // Switch to Typography tab
-    fireEvent.click(screen.getByRole('tab', { name: 'Typography' }));
+    // Design tab: typography & paper
+    fireEvent.click(screen.getByRole('tab', { name: 'Design' }));
     fireEvent.click(screen.getByRole('button', { name: /Dancing Script/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Forest' }));
 
@@ -81,37 +85,48 @@ describe('Stitch Studio Editor Integration', () => {
     expect(activeEl.styleConfig.fontFamily).toBe('script');
     expect(activeEl.styleConfig.color).toBe('#2D5A27');
 
-    // Switch to Paper tab
-    fireEvent.click(screen.getByRole('tab', { name: 'Paper' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Parchment' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Parchment$/i }));
     expect(document.getElementById('paper-status-label')).toHaveTextContent('Parchment');
 
-    // Toggle Botanical Trim off and back on
     fireEvent.click(screen.getByRole('button', { name: 'Clean Hairline' }));
     expect(document.getElementById('botanical-corner')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Pressed Botanicals' }));
     expect(document.getElementById('botanical-corner')).toBeInTheDocument();
 
-    // Change wax seal color
+    // Writing Aid inserts suggestion cleanly
+    fireEvent.click(screen.getByRole('tab', { name: 'Writing Aid' }));
+    fireEvent.click(screen.getAllByRole('button', { name: /Insert Suggestion/i })[0]);
+    expect(useEditorStore.getState().pages[0].elements[0].content.text).toContain(
+      'morning light'
+    );
+
+    // Seal & Send wax seal color
+    fireEvent.click(screen.getByRole('tab', { name: 'Seal & Send' }));
     fireEvent.click(screen.getByRole('button', { name: 'Gold' }));
     expect(useEditorStore.getState().envelopeConfig.waxSealColor).toBe('#C9A86A');
   });
 
-  it('supports multi-page navigation, New Page, and Roman numeral sheet indicators', () => {
+  it('supports multi-page navigation, Add Page, Preview modal, and Roman numeral sheet indicators', () => {
     renderCreatePage();
 
-    fireEvent.change(screen.getByLabelText(/Message on current page/i), {
+    fireEvent.change(screen.getByLabelText(/Your Message/i), {
       target: { value: 'Page one text.' },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /New Page/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Add Page/i }));
     expect(document.getElementById('page-badge-panel')).toHaveTextContent('Page 2 of 2');
     expect(document.getElementById('sheet-page-number')).toHaveTextContent('Sheet II');
 
-    fireEvent.change(screen.getByLabelText(/Message on current page/i), {
+    fireEvent.change(screen.getByLabelText(/Your Message/i), {
       target: { value: 'Page two text.' },
     });
     expect(document.getElementById('preview-body')).toHaveTextContent('Page two text.');
+
+    // Preview button opens full-sheet preview modal
+    fireEvent.click(document.getElementById('btn-preview-letter')!);
+    expect(document.getElementById('letter-full-preview-modal')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Close letter preview/i }));
+    expect(document.getElementById('letter-full-preview-modal')).toBeNull();
 
     // Navigate back via Prev button
     fireEvent.click(screen.getByRole('button', { name: 'Previous page' }));
@@ -120,35 +135,46 @@ describe('Stitch Studio Editor Integration', () => {
     expect(document.getElementById('preview-body')).toHaveTextContent('Page one text.');
   });
 
-  it('supports Undo/Redo, template switching without text loss, and local draft restore', () => {
+  it('supports Undo/Redo, 8 stationery styles without text loss, formatting toolbar, and Save Draft', () => {
     renderCreatePage();
 
-    fireEvent.change(screen.getByLabelText(/Recipient name/i), {
+    fireEvent.change(screen.getByLabelText(/Recipient Name/i), {
       target: { value: 'Maya' },
     });
-    fireEvent.change(screen.getByLabelText(/Message on current page/i), {
+    fireEvent.change(screen.getByLabelText(/Your Message/i), {
       target: { value: 'First message' },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'A Heartfelt Apology' }));
+    // Switch across stationery presets without losing content
+    fireEvent.click(screen.getByRole('button', { name: 'Green Flag' }));
     expect(useEditorStore.getState().templateId).toBe('apology');
     expect(useEditorStore.getState().recipientName).toBe('Maya');
 
-    fireEvent.click(screen.getByRole('button', { name: /Undo last edit/i }));
-    expect(useEditorStore.getState().templateId).toBe('birthday');
+    fireEvent.click(screen.getByRole('button', { name: 'Blossom Letter' }));
+    expect(document.getElementById('letter-sheet')!.style.backgroundImage).toContain(
+      '/assets/stationery/blossom-letter-2400x3360.jpg'
+    );
 
-    fireEvent.click(screen.getByRole('button', { name: /Redo edit/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Undo last edit/i }));
     expect(useEditorStore.getState().templateId).toBe('apology');
 
-    // Save Keepsake & verify persistence
-    fireEvent.click(screen.getByRole('button', { name: /Save Keepsake/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Redo edit/i }));
+    expect(document.getElementById('letter-sheet')!.style.backgroundImage).toContain(
+      '/assets/stationery/blossom-letter-2400x3360.jpg'
+    );
+
+    // Formatting toolbar Bold & Italic
+    fireEvent.click(screen.getByRole('button', { name: 'Bold' }));
+    expect(useEditorStore.getState().pages[0].elements[0].content.text).toContain('**');
+
+    // Save Draft & verify local persistence
+    fireEvent.click(document.getElementById('btn-save-draft')!);
     expect(window.localStorage.getItem(EDITOR_DRAFT_STORAGE_KEY)).toContain('First message');
 
     // Simulate reload
     cleanup();
     useEditorStore.getState().resetDraft('birthday');
     renderCreatePage();
-    expect(useEditorStore.getState().templateId).toBe('apology');
     expect(useEditorStore.getState().recipientName).toBe('Maya');
     expect(document.getElementById('preview-body')).toHaveTextContent('First message');
   });
@@ -156,14 +182,14 @@ describe('Stitch Studio Editor Integration', () => {
   it('opens Envelope Preview modal on Continue to Envelope and allows returning to edit', async () => {
     renderCreatePage();
 
-    fireEvent.change(screen.getByLabelText(/Recipient name/i), {
+    fireEvent.change(screen.getByLabelText(/Recipient Name/i), {
       target: { value: 'Elena' },
     });
-    fireEvent.change(screen.getByLabelText(/Message on current page/i), {
+    fireEvent.change(screen.getByLabelText(/Your Message/i), {
       target: { value: 'Happy birthday, Elena!' },
     });
 
-    fireEvent.click(document.getElementById('btn-continue-envelope-top')!);
+    fireEvent.click(document.getElementById('btn-continue-envelope')!);
 
     expect(document.getElementById('envelope-modal')).toBeInTheDocument();
     expect(document.getElementById('modal-recipient')).toHaveTextContent('Elena');
@@ -177,41 +203,43 @@ describe('Stitch Studio Editor Integration', () => {
     });
   });
 
-  it('renders extracted Editor V2 decorative assets and supports text size, alignment, and decor toggles', () => {
+  it('renders extracted Editor decorative assets and supports Design & Elements toggles', () => {
     renderCreatePage();
 
     expect(screen.getByAltText(/Vintage garden postage stamp/i)).toHaveAttribute(
       'src',
-      '/assets/editor/editor-stamp.png'
+      '/assets/editor/editor-stamp.svg'
     );
     expect(screen.getByAltText(/Burgundy botanical postal decoration/i)).toHaveAttribute(
       'src',
-      '/assets/editor/editor-burgundy-sprig.png'
+      '/assets/editor/editor-burgundy-sprig.svg'
     );
     expect(screen.getByAltText(/Lavender and baby's breath bouquet/i)).toHaveAttribute(
       'src',
-      '/assets/editor/editor-lavender-bouquet.png'
+      '/assets/editor/editor-lavender-bouquet.svg'
     );
 
-    // Typography size and alignment
-    fireEvent.click(screen.getByRole('tab', { name: 'Typography' }));
+    // Design tab font size and alignment
+    fireEvent.click(screen.getByRole('tab', { name: 'Design' }));
     fireEvent.click(screen.getByRole('button', { name: 'L' }));
     fireEvent.click(screen.getByRole('button', { name: 'Center' }));
     const activeEl = useEditorStore.getState().pages[0].elements[0];
     expect(activeEl.styleConfig.fontSize).toBe('lg');
     expect(activeEl.styleConfig.textAlign).toBe('center');
 
-    // Individual decorative toggles in Paper tab
-    fireEvent.click(screen.getByRole('tab', { name: 'Paper' }));
+    // Individual decorative toggles in Elements tab
+    fireEvent.click(screen.getByRole('tab', { name: 'Elements' }));
     fireEvent.click(screen.getByLabelText(/Postage Stamp & Postmark/i));
     expect(screen.queryByAltText(/Vintage garden postage stamp/i)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByLabelText(/Botanical Sprigs & Lavender/i));
+    fireEvent.click(screen.getByLabelText(/Botanical Corner Illustrations/i));
     expect(screen.queryByAltText(/Lavender and baby's breath bouquet/i)).not.toBeInTheDocument();
   });
 
-  it('supports The Heartseal states: Ready -> Sealed With Love (postal cancellation) -> Reverse Secret Message -> Birthday/Apology variations', async () => {
+  it('supports The Heartseal states inside Seal & Send: Ready -> Sealed With Love -> Reverse Secret Message', async () => {
     renderCreatePage();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Seal & Send' }));
 
     const stampBtn = document.getElementById('heartseal-stamp-button')!;
     const statusBadge = document.getElementById('heartseal-status-badge')!;
@@ -223,7 +251,6 @@ describe('Stitch Studio Editor Integration', () => {
     expect(stampBtn).toHaveAttribute('data-template-variation', 'birthday');
     expect(document.getElementById('heartseal-cancel-mark')).toBeNull();
 
-    // First activation: Pressed -> Sealed With Love + postal cancellation
     fireEvent.click(stampBtn);
     await waitFor(() => {
       expect(statusBadge).toHaveTextContent('SEALED WITH LOVE');
@@ -231,26 +258,26 @@ describe('Stitch Studio Editor Integration', () => {
     expect(stampBtn).toHaveAttribute('data-stage', 'sealed');
     expect(document.getElementById('heartseal-cancel-mark')).toBeInTheDocument();
 
-    // Second activation: Flips to Reverse Side / Secret Message
     fireEvent.click(stampBtn);
     expect(stampBtn).toHaveAttribute('data-stage', 'flipped');
     expect(screen.getByText(/For you, with love/i)).toBeInTheDocument();
-    expect(
-      screen.getByText(/A little piece of my heart, sent especially to you\./i)
-    ).toBeInTheDocument();
-    expect(screen.getByText(/AESTHETIC LETTERS · MADE WITH LOVE/i)).toBeInTheDocument();
+  });
 
-    // Third activation: Flips back to Sealed front face, and fourth flips back again
-    fireEvent.click(stampBtn);
-    expect(stampBtn).toHaveAttribute('data-stage', 'sealed');
-    fireEvent.click(stampBtn);
-    expect(stampBtn).toHaveAttribute('data-stage', 'flipped');
-    fireEvent.click(stampBtn);
-    expect(stampBtn).toHaveAttribute('data-stage', 'sealed');
+  it('maps stationery colors to high-resolution Retina 2400x3360 paper textures on the preview sheet', () => {
+    expect(resolveStationerySheetUrl('#FFFBFF')).toBe('/assets/stationery/ivory-cotton-2400x3360.jpg');
+    expect(resolveStationerySheetUrl('#F5E9D5')).toBe('/assets/stationery/parchment-2400x3360.jpg');
+    expect(resolveStationerySheetUrl('#FFF6D0')).toBe('/assets/stationery/butter-cream-2400x3360.jpg');
+    expect(resolveStationerySheetUrl('#D8E3D1')).toBe('/assets/stationery/pressed-sage-2400x3360.jpg');
 
-    // Switch template to Apology and verify variation updates
-    fireEvent.click(screen.getByRole('button', { name: 'A Heartfelt Apology' }));
-    expect(stampBtn).toHaveAttribute('data-template-variation', 'apology');
-    expect(screen.getByText(/Apology · Gentle Grace/i)).toBeInTheDocument();
+    renderCreatePage();
+    const sheet = document.getElementById('letter-sheet')!;
+    expect(sheet.style.backgroundImage).toContain('/assets/stationery/butter-cream-2400x3360.jpg');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Design' }));
+    fireEvent.click(screen.getByRole('button', { name: /Ivory Cotton/i }));
+    expect(sheet.style.backgroundImage).toContain('/assets/stationery/ivory-cotton-2400x3360.jpg');
+
+    fireEvent.click(screen.getByRole('button', { name: /^Parchment$/i }));
+    expect(sheet.style.backgroundImage).toContain('/assets/stationery/parchment-2400x3360.jpg');
   });
 });

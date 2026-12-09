@@ -170,7 +170,7 @@ describe('Publish, Share, QR Code & Public Recipient Experience (/v/:token)', ()
     });
 
     // Open Seal Your Letter modal
-    fireEvent.click(document.getElementById('btn-continue-envelope-top')!);
+    fireEvent.click(document.getElementById('btn-continue-envelope')!);
     expect(screen.getByRole('dialog', { name: /Seal Your Letter/i })).toBeInTheDocument();
 
     // Publish & Share requires explicit confirmation (never auto-publishes)

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 200" fill="none">
+  <defs>
+    <linearGradient id="stampSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FBF3E4"/>
+      <stop offset="100%" stop-color="#EFE0C6"/>
+    </linearGradient>
+  </defs>
+  <!-- Perforated Postage Stamp Body -->
+  <rect x="10" y="10" width="160" height="180" rx="4" fill="#FFFDF8" stroke="#C9A86A" stroke-width="2.5" stroke-dasharray="4 5"/>
+  <rect x="20" y="20" width="140" height="160" fill="url(#stampSky)" stroke="#C9A86A" stroke-width="1.2"/>
+  <rect x="25" y="25" width="130" height="150" stroke="#8F733A" stroke-opacity="0.4" stroke-width="0.9"/>
+  <!-- Corner Value & Air Mail Label -->
+  <text x="32" y="42" fill="#76242B" font-family="Georgia, serif" font-size="14" font-weight="bold">1926</text>
+  <text x="148" y="41" text-anchor="end" fill="#5D6B48" font-family="Georgia, serif" font-size="9" letter-spacing="1.4">POSTAGE</text>
+  <!-- Botanical Meadow Rose inside Stamp -->
+  <path d="M90 144V98" stroke="#536640" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M89 124C74 116 62 118 54 128C66 132 78 130 89 124Z" fill="#7B8E64" stroke="#4D5C3B" stroke-width="1"/>
+  <path d="M91 118C106 110 118 112 126 122C114 126 102 124 91 118Z" fill="#6B7E55" stroke="#4D5C3B" stroke-width="1"/>
+  <circle cx="90" cy="84" r="22" fill="#D4747E" fill-opacity="0.88" stroke="#76242B" stroke-width="1.2"/>
+  <circle cx="90" cy="84" r="14" fill="#B64954" fill-opacity="0.9"/>
+  <circle cx="90" cy="84" r="7" fill="#7E2129"/>
+  <circle cx="90" cy="84" r="2.6" fill="#E7C98A"/>
+  <text x="90" y="164" text-anchor="middle" fill="#493126" font-family="Georgia, serif" font-size="8.5" letter-spacing="1.6">KEEPSAKE POST</text>
+</svg>

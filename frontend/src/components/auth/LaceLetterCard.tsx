@@ -5,33 +5,43 @@ import { useReducedMotion } from '../../hooks/useMedia';
 interface LaceLetterCardProps {
   children: React.ReactNode;
   className?: string;
+  variant?: 'full' | 'compact';
 }
 
 /**
  * Victorian lace-bordered cream stationery sheet emerging upwards from the
  * burgundy envelope with layered transforms and subtle 3D perspective.
  */
-const LaceLetterCard: React.FC<LaceLetterCardProps> = ({ children, className = '' }) => {
+const LaceLetterCard: React.FC<LaceLetterCardProps> = ({
+  children,
+  className = '',
+  variant = 'full',
+}) => {
   const prefersReducedMotion = useReducedMotion();
   const patternId = React.useId().replace(/:/g, '-');
   const topScallopId = `${patternId}-top`;
   const sideScallopId = `${patternId}-side`;
+  const isCompact = variant === 'compact';
 
   return (
     <motion.article
       initial={
         prefersReducedMotion
           ? false
-          : { opacity: 0, y: 66, scale: 0.97, rotateX: 6 }
+          : { opacity: 0, y: isCompact ? 42 : 66, scale: 0.97, rotateX: 6 }
       }
       animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
       transition={{
-        duration: prefersReducedMotion ? 0.01 : 0.72,
-        delay: prefersReducedMotion ? 0 : 0.24,
+        duration: prefersReducedMotion ? 0.01 : isCompact ? 0.56 : 0.72,
+        delay: prefersReducedMotion ? 0 : isCompact ? 0.16 : 0.24,
         ease: [0.22, 1, 0.36, 1],
       }}
       style={{ transformOrigin: 'bottom center' }}
-      className={`relative z-10 w-[92%] sm:w-[84%] max-w-[590px] pt-5 sm:pt-8 px-4 sm:px-10 md:px-12 pb-2 ${className}`.trim()}
+      className={`relative z-10 ${
+        isCompact
+          ? 'w-[92%] sm:w-[86%] max-w-[440px] pt-3.5 sm:pt-5 px-3 sm:px-6 pb-1'
+          : 'w-[92%] sm:w-[84%] max-w-[590px] pt-5 sm:pt-8 px-4 sm:px-10 md:px-12 pb-2'
+      } ${className}`.trim()}
     >
       {/* Victorian Scalloped Lace Frame (top, left, right edges) */}
       <div
@@ -85,7 +95,13 @@ const LaceLetterCard: React.FC<LaceLetterCardProps> = ({ children, className = '
       </div>
 
       {/* Crisp Warm Ivory Stationery Sheet Inside Lace Border */}
-      <div className="relative bg-[#FBF2E1]/95 border border-[#C9A86A]/85 px-5 sm:px-8 pt-6 sm:pt-7 pb-20 sm:pb-24 text-center flex flex-col items-center shadow-[0_10px_28px_rgba(60,36,24,0.16)]">
+      <div
+        className={`relative bg-[#FBF2E1]/95 border border-[#C9A86A]/85 text-center flex flex-col items-center shadow-[0_10px_28px_rgba(60,36,24,0.16)] ${
+          isCompact
+            ? 'px-4 sm:px-6 pt-5 pb-14 sm:pb-16'
+            : 'px-5 sm:px-8 pt-6 sm:pt-7 pb-20 sm:pb-24'
+        }`}
+      >
         {/* Inner Antique-Gold Hairline Border */}
         <div
           className="pointer-events-none absolute inset-[5px] border border-[#C9A86A]/45"

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 84" fill="none">
+  <defs>
+    <linearGradient id="ribbonBand" x1="0" y1="0" x2="640" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#611218" stop-opacity="0"/>
+      <stop offset="8%" stop-color="#761922" stop-opacity="0.92"/>
+      <stop offset="50%" stop-color="#8C222C" stop-opacity="0.98"/>
+      <stop offset="92%" stop-color="#761922" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#611218" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ribbonLoopL" x1="252" y1="8" x2="320" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9A2A34"/>
+      <stop offset="65%" stop-color="#741B20"/>
+      <stop offset="100%" stop-color="#530E13"/>
+    </linearGradient>
+    <linearGradient id="ribbonLoopR" x1="388" y1="8" x2="320" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9A2A34"/>
+      <stop offset="65%" stop-color="#741B20"/>
+      <stop offset="100%" stop-color="#530E13"/>
+    </linearGradient>
+    <linearGradient id="ribbonTail" x1="320" y1="28" x2="320" y2="78" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6A161D"/>
+      <stop offset="100%" stop-color="#4A0C11"/>
+    </linearGradient>
+    <filter id="ribbonShadow" x="-4%" y="-12%" width="108%" height="145%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#3A1013" flood-opacity="0.24"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#ribbonShadow)">
+    <!-- Horizontal Satin Ribbon Band -->
+    <rect x="24" y="19" width="592" height="14" rx="2" fill="url(#ribbonBand)"/>
+    <line x1="56" y1="21.5" x2="584" y2="21.5" stroke="#DFC086" stroke-width="0.9" stroke-opacity="0.68"/>
+    <line x1="56" y1="30.5" x2="584" y2="30.5" stroke="#DFC086" stroke-width="0.9" stroke-opacity="0.68"/>
+
+    <!-- Flowing Left & Right Ribbon Tails -->
+    <path d="M312 31 L276 74 L291 68 L299 78 L319 34 Z" fill="url(#ribbonTail)" stroke="#C9A86A" stroke-width="0.7" stroke-opacity="0.55"/>
+    <path d="M328 31 L364 74 L349 68 L341 78 L321 34 Z" fill="url(#ribbonTail)" stroke="#C9A86A" stroke-width="0.7" stroke-opacity="0.55"/>
+
+    <!-- Bow Loops -->
+    <path d="M315 24 C290 4 256 6 254 22 C252 36 286 38 315 27 Z" fill="url(#ribbonLoopL)" stroke="#D7B87D" stroke-width="0.85" stroke-opacity="0.75"/>
+    <path d="M325 24 C350 4 384 6 386 22 C388 36 354 38 325 27 Z" fill="url(#ribbonLoopR)" stroke="#D7B87D" stroke-width="0.85" stroke-opacity="0.75"/>
+    <path d="M308 24 C292 14 272 16 270 23 C269 29 289 31 308 26" stroke="#F4DFB8" stroke-width="0.8" stroke-opacity="0.35"/>
+    <path d="M332 24 C348 14 368 16 370 23 C371 29 351 31 332 26" stroke="#F4DFB8" stroke-width="0.8" stroke-opacity="0.35"/>
+
+    <!-- Center Knot + Gold Highlight -->
+    <rect x="309" y="16" width="22" height="19" rx="7" fill="#761922" stroke="#D7B87D" stroke-width="1"/>
+    <circle cx="320" cy="25.5" r="3" fill="#E3C48A" fill-opacity="0.85"/>
+  </g>
+</svg>

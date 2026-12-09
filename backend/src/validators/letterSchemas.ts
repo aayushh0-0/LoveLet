@@ -68,10 +68,17 @@ export const letterElementStyleSchema = z.object({
   textAlign: z.enum(['left', 'center', 'right']).optional(),
   color: z.string().trim().max(32).optional(),
   italic: z.boolean().optional(),
-  x: z.number().finite().optional(),
-  y: z.number().finite().optional(),
-  rotation: z.number().finite().optional(),
-  scale: z.number().finite().optional(),
+  x: z.number().finite().min(-100).max(200).optional(),
+  y: z.number().finite().min(-100).max(200).optional(),
+  width: z.number().finite().min(1).max(200).optional(),
+  height: z.number().finite().min(1).max(200).optional(),
+  rotation: z.number().finite().min(-3600).max(3600).optional(),
+  scale: z.number().finite().min(0.05).max(10).optional(),
+  zIndex: z.number().int().min(0).max(1000).optional(),
+  locked: z.boolean().optional(),
+  flipX: z.boolean().optional(),
+  flipY: z.boolean().optional(),
+  layerPosition: z.enum(['behind-text', 'in-front-of-text']).optional(),
 });
 
 export const letterElementSchema = z.object({

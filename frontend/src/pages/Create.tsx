@@ -7,18 +7,29 @@ import type {
   LetterElement,
   LetterElementStyle,
   PageBackgroundConfig,
-  TemplateId,
 } from '@letters/shared';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import ComposePanel, { type EditorDecorToggles } from '../components/editor/ComposePanel';
+import CreateGuestWarningModal from '../components/editor/CreateGuestWarningModal';
 import DraftRecoveryBanner from '../components/editor/DraftRecoveryBanner';
 import EnvelopeModal from '../components/editor/EnvelopeModal';
-import EnvelopePreviewCard from '../components/editor/EnvelopePreviewCard';
 import LetterPreviewDesk from '../components/editor/LetterPreviewDesk';
-import StudioHeader from '../components/editor/StudioHeader';
+import { StickerArtworkLayer } from '../components/editor/StickerCanvasLayer';
+import type { DecorativeElementAsset } from '../components/editor/elementsCatalog';
+import {
+  resolveFontOption,
+  resolveStationerySheetUrl,
+  type StationeryPreset,
+  toRomanNumeral,
+} from '../components/editor/editorOptions';
+import { renderFormattedLetterText } from '../components/editor/formatLetterText';
+import FallingParticles from '../components/FallingParticles';
+import GoldenStardustCanvas from '../components/ui/GoldenStardustCanvas';
 import { useCloudAutosave } from '../hooks/useCloudAutosave';
 import { useEditorShortcuts } from '../hooks/useEditorShortcuts';
 import { lettersApi } from '../lib/api';
 import { useAuthStore } from '../stores/auth';
+import { useUIStore } from '../stores/ui';
 import {
   clearDraftFromStorage,
   hasMeaningfulDraftContent,
@@ -34,25 +45,36 @@ const CreatePage = React.memo(() => {
   const queryClient = useQueryClient();
 
   const [isEnvelopeOpen, setIsEnvelopeOpen] = React.useState(false);
+  const [isPreviewModalOpen, setIsPreviewModalOpen] = React.useState(false);
+  const [isFullscreenPreview, setIsFullscreenPreview] = React.useState(false);
   const [openEnvelopeWithPublish, setOpenEnvelopeWithPublish] = React.useState(false);
   const [publishError, setPublishError] = React.useState<string | null>(null);
   const [cloudNotice, setCloudNotice] = React.useState<string | null>(null);
   const [recoveryDismissed, setRecoveryDismissed] = React.useState(false);
   const [isResolvingAction, setIsResolvingAction] = React.useState(false);
+  const [showGuestWarning, setShowGuestWarning] = React.useState(false);
+  const [recentlyAddedAssetId, setRecentlyAddedAssetId] = React.useState<string | null>(null);
   const [decorToggles, setDecorToggles] = React.useState<EditorDecorToggles>({
     showStamp: true,
     showFloral: true,
     showTornCorner: true,
+    showRibbon: true,
+    showWaxNote: true,
   });
 
+  const messageInputRef = React.useRef<HTMLTextAreaElement | null>(null);
   const hydratedRef = React.useRef(false);
   const loadedCloudIdRef = React.useRef<string | null>(null);
   const handledIntentRef = React.useRef(false);
+  const handledEntryWarningRef = React.useRef(false);
 
   const authStatus = useAuthStore((state) => state.status);
+  const isAuthModalOpen = useAuthStore((state) => state.isAuthModalOpen);
   const pendingIntent = useAuthStore((state) => state.pendingIntent);
   const consumePendingIntent = useAuthStore((state) => state.consumePendingIntent);
   const openAuthModal = useAuthStore((state) => state.openAuthModal);
+  const createNavigationCount = useUIStore((state) => state.createNavigationCount);
+  const lastNavCountRef = React.useRef(createNavigationCount);
 
   const isAuthenticated = authStatus === 'authenticated';
 
@@ -66,10 +88,8 @@ const CreatePage = React.memo(() => {
   const activePageId = useEditorStore((state) => state.activePageId);
   const selectedElementId = useEditorStore((state) => state.selectedElementId);
   const isDirty = useEditorStore((state) => state.isDirty);
-  const lastSavedAt = useEditorStore((state) => state.lastSavedAt);
   const cloudLetterId = useEditorStore((state) => state.cloudLetterId);
   const cloudSaveStatus = useEditorStore((state) => state.cloudSaveStatus);
-  const cloudSaveError = useEditorStore((state) => state.cloudSaveError);
   const conflictLetter = useEditorStore((state) => state.conflictLetter);
   const pastCount = useEditorStore((state) => state.past.length);
   const futureCount = useEditorStore((state) => state.future.length);
@@ -80,6 +100,7 @@ const CreatePage = React.memo(() => {
   const setEnvelopeConfig = useEditorStore((state) => state.setEnvelopeConfig);
   const setEnvironmentalEffect = useEditorStore((state) => state.setEnvironmentalEffect);
   const switchTemplate = useEditorStore((state) => state.switchTemplate);
+  const applyStationeryPreset = useEditorStore((state) => state.applyStationeryPreset);
   const resetDraft = useEditorStore((state) => state.resetDraft);
   const addPage = useEditorStore((state) => state.addPage);
   const removePage = useEditorStore((state) => state.removePage);
@@ -87,6 +108,16 @@ const CreatePage = React.memo(() => {
   const updateActivePageBackground = useEditorStore((state) => state.updateActivePageBackground);
   const updatePrimaryMessage = useEditorStore((state) => state.updatePrimaryMessage);
   const updateElementStyle = useEditorStore((state) => state.updateElementStyle);
+  const selectElement = useEditorStore((state) => state.selectElement);
+  const addStickerElement = useEditorStore((state) => state.addStickerElement);
+  const duplicateElement = useEditorStore((state) => state.duplicateElement);
+  const updateStickerTransform = useEditorStore((state) => state.updateStickerTransform);
+  const toggleLockElement = useEditorStore((state) => state.toggleLockElement);
+  const toggleFlipElement = useEditorStore((state) => state.toggleFlipElement);
+  const setElementLayerPosition = useEditorStore((state) => state.setElementLayerPosition);
+  const resetElementPosition = useEditorStore((state) => state.resetElementPosition);
+  const reorderStickerLayer = useEditorStore((state) => state.reorderStickerLayer);
+  const removeElement = useEditorStore((state) => state.removeElement);
   const undo = useEditorStore((state) => state.undo);
   const redo = useEditorStore((state) => state.redo);
   const saveDraftToStorage = useEditorStore((state) => state.saveDraftToStorage);
@@ -408,6 +439,8 @@ const CreatePage = React.memo(() => {
   const handleCloudAction = (action: 'cloud-save' | 'publish') => {
     saveDraftToStorage();
     if (authStatus !== 'authenticated') {
+      handledEntryWarningRef.current = true;
+      setShowGuestWarning(false);
       const reason =
         action === 'publish'
           ? 'Sign in with Google to publish your letter and generate a shareable recipient link.'
@@ -518,192 +551,449 @@ const CreatePage = React.memo(() => {
     updateActivePageBackground({ botanicalTrim });
   };
 
-  const formattedSavedTime = React.useMemo(() => {
-    if (!lastSavedAt) return null;
-    try {
-      return new Date(lastSavedAt).toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return null;
+  // Show guest sign-in warning on EVERY unauthenticated entry or Create navigation click
+  // (never suppressed via session/local storage; never triggers on regular rerenders)
+  React.useEffect(() => {
+    if (isAuthenticated) {
+      handledEntryWarningRef.current = false;
+      lastNavCountRef.current = createNavigationCount;
+      setShowGuestWarning(false);
+      return;
     }
-  }, [lastSavedAt]);
+
+    if (isAuthModalOpen) {
+      setShowGuestWarning(false);
+      lastNavCountRef.current = createNavigationCount;
+      return;
+    }
+
+    if (authStatus !== 'unauthenticated' || urlLetterId) {
+      return;
+    }
+
+    const navClickedAgain = createNavigationCount !== lastNavCountRef.current;
+    if (navClickedAgain || (!handledEntryWarningRef.current && !isNewDraftParam)) {
+      lastNavCountRef.current = createNavigationCount;
+      handledEntryWarningRef.current = true;
+      setShowGuestWarning(true);
+    }
+  }, [
+    authStatus,
+    isAuthenticated,
+    urlLetterId,
+    isNewDraftParam,
+    isAuthModalOpen,
+    createNavigationCount,
+  ]);
+
+  const handleWarningSignIn = React.useCallback(() => {
+    saveDraftToStorage();
+    handledEntryWarningRef.current = true;
+    setShowGuestWarning(false);
+    openAuthModal(
+      'Use Google Sign-In to save drafts to the cloud, open your letter dashboard, and publish shareable letters.',
+      {
+        action: 'cloud-save',
+        returnTo: `${location.pathname}${location.search}`,
+      }
+    );
+  }, [saveDraftToStorage, openAuthModal, location.pathname, location.search]);
+
+  const handleWarningContinueLocally = React.useCallback(() => {
+    handledEntryWarningRef.current = true;
+    setShowGuestWarning(false);
+  }, []);
+
+  const handleSelectStationery = React.useCallback(
+    (preset: StationeryPreset) => {
+      applyStationeryPreset(preset.templateId, preset.backgroundConfig);
+    },
+    [applyStationeryPreset]
+  );
+
+  const handleAddDecorativeElement = React.useCallback(
+    (asset: DecorativeElementAsset) => {
+      addStickerElement(asset);
+      setRecentlyAddedAssetId(asset.id);
+    },
+    [addStickerElement]
+  );
+
+  const placedStickerCount = activePage.elements.filter((el) => el.type === 'sticker').length;
+
+  const activeFontOption = resolveFontOption(activeFontFamily);
+  const previewSheetUrl = resolveStationerySheetUrl(activePage.backgroundConfig.color || '#FFF6D0');
 
   return (
-    <div className="desk-surface min-h-[calc(100vh-7rem)] overflow-x-hidden text-[#493126] flex flex-col">
-      <StudioHeader
-        isDirty={isDirty}
-        isAuthenticated={isAuthenticated}
-        cloudSaveStatus={cloudSaveStatus}
-        cloudSaveError={cloudSaveError}
-        formattedSavedTime={formattedSavedTime}
-        canUndo={pastCount > 0}
-        canRedo={futureCount > 0}
-        canContinueEnvelope={hasAnyMessage}
-        onUndo={undo}
-        onRedo={redo}
-        onSaveDraft={handleSaveDraft}
-        onSaveToCloud={() => handleCloudAction('cloud-save')}
-        onRetryCloudSave={() => void retrySave()}
-        onContinueToEnvelope={handleOpenEnvelope}
-      />
+    <div className="desk-surface relative min-h-[calc(100vh-5.5rem)] overflow-x-hidden text-[#3E2A20] flex flex-col">
+      <GoldenStardustCanvas tone="parchment" density="subtle" className="fixed inset-0 z-0" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[1] overflow-hidden"
+      >
+        <FallingParticles
+          particleTypes={['maple', 'blossom']}
+          density={0.38}
+          animationSpeed={0.8}
+          includeSparkles
+        />
+      </div>
 
-      {isAuthenticated && urlLetterId && cloudLetterQuery.isLoading && (
-        <div className="max-w-[1360px] w-full mx-auto px-gutter-md sm:px-gutter-xl pt-gutter-md">
-          <div
-            role="status"
-            className="px-gutter-md py-gutter-sm rounded-md bg-[#FFF6E6] border border-[#C5A16A]/65 text-sm font-label text-[#493126]"
-          >
-            Loading your saved keepsake from the cloud...
+      {/* Outer Desk Corner Rose & Botanical Illustrations */}
+      <svg
+        viewBox="0 0 180 180"
+        className="pointer-events-none fixed top-0 left-0 hidden xl:block w-36 h-36 opacity-85 z-[2]"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path d="M10 150C26 96 58 46 130 14" stroke="#687650" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M40 94C68 84 96 64 114 44" stroke="#687650" strokeWidth="1.2" strokeLinecap="round" />
+        <circle cx="52" cy="48" r="14" fill="#8C262E" fillOpacity="0.88" />
+        <circle cx="52" cy="48" r="5" fill="#E8A2A8" />
+        <circle cx="86" cy="28" r="9" fill="#A63B43" fillOpacity="0.82" />
+        <circle cx="28" cy="86" r="10" fill="#B64B53" fillOpacity="0.78" />
+        <ellipse cx="78" cy="58" rx="11" ry="4.5" transform="rotate(-24 78 58)" fill="#687650" fillOpacity="0.78" />
+        <ellipse cx="36" cy="116" rx="11" ry="4.5" transform="rotate(42 36 116)" fill="#687650" fillOpacity="0.78" />
+      </svg>
+      <svg
+        viewBox="0 0 180 180"
+        className="pointer-events-none fixed top-0 right-0 hidden xl:block w-36 h-36 opacity-85 scale-x-[-1] z-[2]"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path d="M10 150C26 96 58 46 130 14" stroke="#687650" strokeWidth="1.6" strokeLinecap="round" />
+        <circle cx="48" cy="44" r="12" fill="#8C262E" fillOpacity="0.86" />
+        <circle cx="48" cy="44" r="4.5" fill="#E8A2A8" />
+        <circle cx="82" cy="24" r="8" fill="#A63B43" fillOpacity="0.8" />
+        <ellipse cx="70" cy="56" rx="10" ry="4" transform="rotate(-20 70 56)" fill="#687650" fillOpacity="0.78" />
+      </svg>
+
+      <div className="relative z-10 flex flex-1 flex-col">
+        {isAuthenticated && urlLetterId && cloudLetterQuery.isLoading && (
+          <div className="max-w-[1380px] w-full mx-auto px-3 sm:px-4 lg:px-6 pt-2">
+            <div
+              role="status"
+              className="px-4 py-2 rounded-xl bg-[#FFF6E6] border border-[#C5A16A]/65 text-sm font-label text-[#493126]"
+            >
+              Loading your saved keepsake from the cloud...
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {isAuthenticated && urlLetterId && cloudLetterQuery.isError && (
-        <div className="max-w-[1360px] w-full mx-auto px-gutter-md sm:px-gutter-xl pt-gutter-md">
-          <div
-            role="alert"
-            className="px-gutter-md py-gutter-sm rounded-md bg-[#FFD9E5]/60 border border-[#741B20]/45 text-sm font-label text-[#741B20] flex flex-wrap items-center justify-between gap-3"
-          >
-            <span>
-              {cloudLetterQuery.error instanceof Error
-                ? cloudLetterQuery.error.message
-                : 'Unable to load this cloud letter.'}
-            </span>
-            <div className="flex items-center gap-3">
+        {isAuthenticated && urlLetterId && cloudLetterQuery.isError && (
+          <div className="max-w-[1380px] w-full mx-auto px-3 sm:px-4 lg:px-6 pt-2">
+            <div
+              role="alert"
+              className="px-4 py-2 rounded-xl bg-[#FFD9E5]/60 border border-[#741B20]/45 text-sm font-label text-[#741B20] flex flex-wrap items-center justify-between gap-3"
+            >
+              <span>
+                {cloudLetterQuery.error instanceof Error
+                  ? cloudLetterQuery.error.message
+                  : 'Unable to load this cloud letter.'}
+              </span>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => void cloudLetterQuery.refetch()}
+                  className="underline font-semibold"
+                >
+                  Retry
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/dashboard')}
+                  className="underline"
+                >
+                  Back to My Letters
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {isAuthenticated && cloudSaveStatus === 'conflict' && (
+          <DraftRecoveryBanner
+            mode="conflict"
+            conflictLetter={conflictLetter}
+            isBusy={isResolvingAction}
+            onReloadCloudConflict={() => void handleReloadCloudConflict()}
+            onOverwriteConflict={() => void handleOverwriteConflict()}
+          />
+        )}
+
+        {shouldShowRecoveryBanner && cloudSaveStatus !== 'conflict' && (
+          <DraftRecoveryBanner
+            mode="recovery"
+            cloudDraftCount={cloudDrafts.length}
+            isBusy={isResolvingAction}
+            onSaveLocalAsNew={() => void handleSaveLocalAsNew()}
+            onOpenLatestCloud={handleOpenLatestCloud}
+            onDismissRecovery={() => setRecoveryDismissed(true)}
+          />
+        )}
+
+        {cloudNotice && (
+          <div className="max-w-[1380px] w-full mx-auto px-3 sm:px-4 lg:px-6 pt-2">
+            <div
+              role="status"
+              className="px-4 py-2 rounded-xl bg-sage border border-primary/30 text-sm font-label text-on-primary-container flex items-center justify-between gap-4"
+            >
+              <span>{cloudNotice}</span>
               <button
                 type="button"
-                onClick={() => void cloudLetterQuery.refetch()}
-                className="underline font-semibold"
+                onClick={() => setCloudNotice(null)}
+                className="text-label-sm underline hover:text-on-surface"
               >
-                Retry
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('/dashboard')}
-                className="underline"
-              >
-                Back to My Letters
+                Dismiss
               </button>
             </div>
           </div>
+        )}
+
+        {/* Main Two-Column High-Fidelity Editor Workspace (5 cols Left Rail+Controls / 7 cols Right Canvas) */}
+        <div className="flex-1 max-w-[1380px] w-full mx-auto px-3 sm:px-4 lg:px-6 pb-6 pt-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          {!isFullscreenPreview && (
+            <aside className="lg:col-span-5 flex flex-col">
+              <ComposePanel
+                activePageIndex={activePageIndex}
+                totalPages={pages.length}
+                templateId={templateId}
+                templateName={activeTemplate.name}
+                recipientName={recipientName}
+                title={title}
+                activeMessage={activeMessage}
+                closingSignature={closingSignature}
+                activeFontFamily={activeFontFamily}
+                activeFontSize={activeFontSize}
+                activeTextAlign={activeTextAlign}
+                activeItalic={activeItalic}
+                activeInkColor={activeInkColor}
+                activeBackground={activePage.backgroundConfig}
+                waxSealColor={envelopeConfig.waxSealColor}
+                environmentalEffect={environmentalEffect}
+                decorToggles={decorToggles}
+                canContinue={hasAnyMessage}
+                placedStickerCount={placedStickerCount}
+                recentlyAddedAssetId={recentlyAddedAssetId}
+                messageInputRef={messageInputRef}
+                onSelectStationery={handleSelectStationery}
+                onAddDecorativeElement={handleAddDecorativeElement}
+                onRecipientChange={setRecipientName}
+                onTitleChange={setTitle}
+                onMessageChange={updatePrimaryMessage}
+                onClosingSignatureChange={setClosingSignature}
+                onFontChange={handleFontChange}
+                onFontSizeChange={handleFontSizeChange}
+                onTextAlignChange={handleTextAlignChange}
+                onToggleItalic={handleToggleItalic}
+                onInkChange={handleInkChange}
+                onPaperChange={handlePaperChange}
+                onBotanicalTrimChange={handleBotanicalTrimChange}
+                onDecorToggleChange={(patch) =>
+                  setDecorToggles((prev) => ({ ...prev, ...patch }))
+                }
+                onWaxSealColorChange={(waxSealColor) => setEnvelopeConfig({ waxSealColor })}
+                onEffectChange={setEnvironmentalEffect}
+                onContinueToEnvelope={handleOpenEnvelope}
+                onPublishLetter={() => handleCloudAction('publish')}
+              />
+            </aside>
+          )}
+
+          <div className={isFullscreenPreview ? 'lg:col-span-12' : 'lg:col-span-7'}>
+            <LetterPreviewDesk
+              pages={pages}
+              activePage={activePage}
+              activePageIndex={activePageIndex}
+              templateId={templateId}
+              title={title}
+              recipientName={recipientName}
+              activeMessage={activeMessage}
+              closingSignature={closingSignature}
+              activeFontFamily={activeFontFamily}
+              activeFontSize={activeFontSize}
+              activeTextAlign={activeTextAlign}
+              activeItalic={activeItalic}
+              activeInkColor={activeInkColor}
+              environmentalEffect={environmentalEffect}
+              decorToggles={decorToggles}
+              isAuthenticated={isAuthenticated}
+              isDirty={isDirty}
+              cloudSaveStatus={cloudSaveStatus}
+              canUndo={pastCount > 0}
+              canRedo={futureCount > 0}
+              canContinueEnvelope={hasAnyMessage}
+              isFullscreenPreview={isFullscreenPreview}
+              selectedElementId={selectedElementId}
+              messageInputRef={messageInputRef}
+              onUndo={undo}
+              onRedo={redo}
+              onFontSizeChange={handleFontSizeChange}
+              onToggleItalic={handleToggleItalic}
+              onTextAlignChange={handleTextAlignChange}
+              onMessageChange={updatePrimaryMessage}
+              onSelectPage={setActivePage}
+              onAddPage={addPage}
+              onRemovePage={removePage}
+              onSelectElement={selectElement}
+              onCommitStickerTransform={updateStickerTransform}
+              onDuplicateElement={duplicateElement}
+              onDeleteElement={removeElement}
+              onToggleLockElement={toggleLockElement}
+              onFlipElement={toggleFlipElement}
+              onSetLayerPosition={setElementLayerPosition}
+              onResetElementPosition={resetElementPosition}
+              onReorderLayer={reorderStickerLayer}
+              onSaveDraft={handleSaveDraft}
+              onSaveToCloud={() => handleCloudAction('cloud-save')}
+              onRetryCloudSave={() => void retrySave()}
+              onContinueToEnvelope={handleOpenEnvelope}
+              onOpenFullPreview={() => setIsPreviewModalOpen(true)}
+              onToggleFullscreen={() => setIsFullscreenPreview((prev) => !prev)}
+              onFocusTitleInput={() => document.getElementById('input-title')?.focus()}
+              onFocusBodyInput={() => messageInputRef.current?.focus()}
+            />
+          </div>
         </div>
-      )}
+      </div>
 
-      {isAuthenticated && cloudSaveStatus === 'conflict' && (
-        <DraftRecoveryBanner
-          mode="conflict"
-          conflictLetter={conflictLetter}
-          isBusy={isResolvingAction}
-          onReloadCloudConflict={() => void handleReloadCloudConflict()}
-          onOverwriteConflict={() => void handleOverwriteConflict()}
-        />
-      )}
+      {/* Distraction-Free Letter Preview Modal */}
+      {isPreviewModalOpen && (
+        <div
+          id="letter-full-preview-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Keepsake letter sheet preview"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#2B1812]/55 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setIsPreviewModalOpen(false);
+            }
+          }}
+        >
+          <div className="relative w-full max-w-[700px] my-auto flex flex-col gap-3">
+            <div className="flex items-center justify-between rounded-xl border border-[#C9A86A]/75 bg-[#FCF4E6] px-4 py-2.5 shadow-lg">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={activePageIndex === 0}
+                  onClick={() => activePageIndex > 0 && setActivePage(pages[activePageIndex - 1].id)}
+                  aria-label="Preview previous page"
+                  className="btn-vintage-icon h-8 w-8 rounded-lg"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <span className="font-label text-xs font-bold text-[#3E2A20]">
+                  Preview · Sheet {toRomanNumeral(activePageIndex + 1)} of {pages.length}
+                </span>
+                <button
+                  type="button"
+                  disabled={activePageIndex >= pages.length - 1}
+                  onClick={() =>
+                    activePageIndex < pages.length - 1 &&
+                    setActivePage(pages[activePageIndex + 1].id)
+                  }
+                  aria-label="Preview next page"
+                  className="btn-vintage-icon h-8 w-8 rounded-lg"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                {hasAnyMessage && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsPreviewModalOpen(false);
+                      handleOpenEnvelope();
+                    }}
+                    className="btn-vintage-primary px-3.5 py-1.5 text-[13px]"
+                  >
+                    Continue to Envelope
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-label="Close letter preview"
+                  onClick={() => setIsPreviewModalOpen(false)}
+                  className="btn-vintage-icon h-8 w-8 rounded-full"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
 
-      {shouldShowRecoveryBanner && cloudSaveStatus !== 'conflict' && (
-        <DraftRecoveryBanner
-          mode="recovery"
-          cloudDraftCount={cloudDrafts.length}
-          isBusy={isResolvingAction}
-          onSaveLocalAsNew={() => void handleSaveLocalAsNew()}
-          onOpenLatestCloud={handleOpenLatestCloud}
-          onDismissRecovery={() => setRecoveryDismissed(true)}
-        />
-      )}
-
-      {cloudNotice && (
-        <div className="max-w-[1360px] w-full mx-auto px-gutter-md sm:px-gutter-xl pt-gutter-md">
-          <div
-            role="status"
-            className="px-gutter-md py-gutter-sm rounded-md bg-sage border border-primary/30 text-sm font-label text-on-primary-container flex items-center justify-between gap-4"
-          >
-            <span>{cloudNotice}</span>
-            <button
-              type="button"
-              onClick={() => setCloudNotice(null)}
-              className="text-label-sm underline hover:text-on-surface"
+            <article
+              className="parchment-letter-sheet relative rounded-lg border border-[#C9A86A]/75 px-8 sm:px-14 pt-16 pb-12 min-h-[540px] flex flex-col justify-between overflow-hidden"
+              style={{
+                backgroundColor: activePage.backgroundConfig.color || '#FFF6D0',
+                backgroundImage: `url("${previewSheetUrl}")`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center top',
+              }}
             >
-              Dismiss
-            </button>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-3 rounded-md border border-[#C9A86A]/50"
+              />
+              {activePage.backgroundConfig.botanicalTrim !== false && decorToggles.showRibbon !== false && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-2 inset-x-0 z-10 flex justify-center"
+                >
+                  <img
+                    src="/assets/editor/editor-top-ribbon.svg"
+                    alt=""
+                    className="w-[82%] max-w-[460px] h-auto opacity-95 select-none"
+                  />
+                </div>
+              )}
+              <StickerArtworkLayer
+                elements={activePage.elements}
+                layerFilter="behind-text"
+                readOnly
+              />
+              <div className="relative z-20 pt-4">
+                {activePageIndex === 0 && (
+                  <>
+                    <h2 className="font-serif-editorial italic text-[30px] sm:text-[36px] font-bold text-[#7A1C24] leading-tight mb-3">
+                      {title.trim() || 'Untitled Letter'}
+                    </h2>
+                    <p className="font-script text-[28px] text-[#2D5A27] mb-4">
+                      Dearest {recipientName.trim() || 'Friend'}, ♡
+                    </p>
+                  </>
+                )}
+                <div
+                  className={`${activeFontOption.sheetTextClass} leading-relaxed whitespace-pre-line ${
+                    activeItalic ? 'italic' : ''
+                  }`}
+                  style={{ color: activeInkColor }}
+                >
+                  {renderFormattedLetterText(activeMessage)}
+                </div>
+              </div>
+              <div className="relative z-20 mt-10 pt-4 border-t border-[#C9A86A]/45">
+                <p className="font-script text-[26px] text-[#7A1C24]">
+                  {closingSignature.trim() || 'With love'}
+                </p>
+              </div>
+              <StickerArtworkLayer
+                elements={activePage.elements}
+                layerFilter="in-front-of-text"
+                readOnly
+              />
+            </article>
           </div>
         </div>
       )}
 
-      <div className="flex-1 max-w-[1360px] w-full mx-auto px-3 sm:px-gutter-xl py-4 sm:py-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-gutter-xl items-start">
-        {/* Left Column: Clean Editing Panel + Wax-Sealed Envelope Preview */}
-        <aside className="lg:col-span-4 flex flex-col gap-gutter-lg">
-          <ComposePanel
-            activePageIndex={activePageIndex}
-            totalPages={pages.length}
-            templateId={templateId}
-            recipientName={recipientName}
-            title={title}
-            activeMessage={activeMessage}
-            closingSignature={closingSignature}
-            activeFontFamily={activeFontFamily}
-            activeFontSize={activeFontSize}
-            activeTextAlign={activeTextAlign}
-            activeItalic={activeItalic}
-            activeInkColor={activeInkColor}
-            activeBackground={activePage.backgroundConfig}
-            waxSealColor={envelopeConfig.waxSealColor}
-            environmentalEffect={environmentalEffect}
-            decorToggles={decorToggles}
-            onTemplateChange={(nextTemplateId: TemplateId) => switchTemplate(nextTemplateId)}
-            onRecipientChange={setRecipientName}
-            onTitleChange={setTitle}
-            onMessageChange={updatePrimaryMessage}
-            onClosingSignatureChange={setClosingSignature}
-            onFontChange={handleFontChange}
-            onFontSizeChange={handleFontSizeChange}
-            onTextAlignChange={handleTextAlignChange}
-            onToggleItalic={handleToggleItalic}
-            onInkChange={handleInkChange}
-            onPaperChange={handlePaperChange}
-            onBotanicalTrimChange={handleBotanicalTrimChange}
-            onDecorToggleChange={(patch) => setDecorToggles((prev) => ({ ...prev, ...patch }))}
-            onWaxSealColorChange={(waxSealColor) => setEnvelopeConfig({ waxSealColor })}
-            onEffectChange={setEnvironmentalEffect}
-          />
-
-          <EnvelopePreviewCard
-            recipientName={recipientName}
-            pageCount={pages.length}
-            templateId={templateId}
-            templateName={activeTemplate.name}
-            waxSealColor={envelopeConfig.waxSealColor}
-            envelopeColor={envelopeConfig.envelopeColor}
-            canContinue={hasAnyMessage}
-            onContinueToEnvelope={handleOpenEnvelope}
-            onPublishLetter={() => handleCloudAction('publish')}
-          />
-        </aside>
-
-        {/* Right Column: Large Live Letter Preview Desk */}
-        <div className="lg:col-span-8">
-          <LetterPreviewDesk
-            pages={pages}
-            activePage={activePage}
-            activePageIndex={activePageIndex}
-            templateId={templateId}
-            title={title}
-            recipientName={recipientName}
-            activeMessage={activeMessage}
-            closingSignature={closingSignature}
-            activeFontFamily={activeFontFamily}
-            activeFontSize={activeFontSize}
-            activeTextAlign={activeTextAlign}
-            activeItalic={activeItalic}
-            activeInkColor={activeInkColor}
-            environmentalEffect={environmentalEffect}
-            decorToggles={decorToggles}
-            onSelectPage={setActivePage}
-            onAddPage={addPage}
-            onRemovePage={removePage}
-          />
-        </div>
-      </div>
+      <CreateGuestWarningModal
+        isOpen={showGuestWarning && !isAuthModalOpen}
+        instantExit={isAuthModalOpen}
+        onSignIn={handleWarningSignIn}
+        onContinueLocally={handleWarningContinueLocally}
+      />
 
       <EnvelopeModal
         isOpen={isEnvelopeOpen}

@@ -817,4 +817,93 @@ describe('Phase 2 Cloud Letters API (/api/letters)', () => {
     expect(protoRelative.status).toBe(400);
     expect(protoRelative.body.error.code).toBe('BAD_REQUEST');
   });
+
+  it('preserves decorative element coordinates, dimensions, rotation, zIndex, and locked metadata across save and fetch', async () => {
+    const createRes = await request(app)
+      .post('/api/letters')
+      .set('Authorization', 'Bearer token-a')
+      .send({
+        title: 'Scrapbook Keepsake',
+        recipientName: 'Clara',
+        content: {
+          closingSignature: 'Warmly',
+          pages: [
+            {
+              id: 'page-1',
+              letterId: 'local-draft',
+              orderIndex: 0,
+              layoutType: 'centered',
+              backgroundConfig: { color: '#FFF6D0', texture: 'paper-dots', botanicalTrim: true },
+              elements: [
+                {
+                  id: 'el-1',
+                  pageId: 'page-1',
+                  type: 'text',
+                  content: { text: 'Happy memories together.' },
+                  styleConfig: { fontFamily: 'display', fontSize: 'md' },
+                  orderIndex: 0,
+                },
+                {
+                  id: 'sticker-1',
+                  pageId: 'page-1',
+                  type: 'sticker',
+                  content: {
+                    stickerId: 'teddy-heart-hug',
+                    url: '/assets/elements/teddies/teddy-heart-hug.png',
+                    caption: 'Teddy Heart Hug',
+                  },
+                  styleConfig: {
+                    x: -14.5,
+                    y: 55.25,
+                    width: 21,
+                    height: 21.5,
+                    rotation: -18,
+                    zIndex: 4,
+                    locked: true,
+                    flipX: true,
+                    flipY: true,
+                    layerPosition: 'behind-text',
+                  },
+                  orderIndex: 1,
+                },
+              ],
+            },
+          ],
+        },
+      });
+
+    expect(createRes.status).toBe(201);
+    const createdLetter = createRes.body.data.letter as CloudLetter;
+    const createdSticker = createdLetter.content.pages[0].elements[1];
+    expect(createdSticker.content.stickerId).toBe('teddy-heart-hug');
+    expect(createdSticker.styleConfig).toMatchObject({
+      x: -14.5,
+      y: 55.25,
+      width: 21,
+      height: 21.5,
+      rotation: -18,
+      zIndex: 4,
+      locked: true,
+      flipX: true,
+      flipY: true,
+      layerPosition: 'behind-text',
+    });
+
+    const getRes = await request(app)
+      .get(`/api/letters/${createdLetter.id}`)
+      .set('Authorization', 'Bearer token-a');
+    expect(getRes.status).toBe(200);
+    expect(getRes.body.data.letter.content.pages[0].elements[1].styleConfig).toMatchObject({
+      x: -14.5,
+      y: 55.25,
+      width: 21,
+      height: 21.5,
+      rotation: -18,
+      zIndex: 4,
+      locked: true,
+      flipX: true,
+      flipY: true,
+      layerPosition: 'behind-text',
+    });
+  });
 });

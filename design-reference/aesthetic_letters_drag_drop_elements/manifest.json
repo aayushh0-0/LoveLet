@@ -1,0 +1,130 @@
+[
+  {
+    "name": "Teddy Heart Hug",
+    "file": "teddies/teddy-heart-hug.png",
+    "width": 267,
+    "height": 306,
+    "format": "PNG",
+    "transparent_background": true
+  },
+  {
+    "name": "Teddy Flower Bouquet",
+    "file": "teddies/teddy-flower-bouquet.png",
+    "width": 282,
+    "height": 303,
+    "format": "PNG",
+    "transparent_background": true
+  },
+  {
+    "name": "Teddy Burgundy Scarf",
+    "file": "teddies/teddy-burgundy-scarf.png",
+    "width": 287,
+    "height": 300,
+    "format": "PNG",
+    "transparent_background": true
+  },
+  {
+    "name": "Teddy Reading Book",
+    "file": "teddies/teddy-reading-book.png",
+    "width": 260,
+    "height": 312,
+    "format": "PNG",
+    "transparent_background": true
+  },
+  {
+    "name": "Rose Bouquet With Bow",
+    "file": "botanical/rose-bouquet-with-bow.png",
+    "width": 293,
+    "height": 308,
+    "format": "PNG",
+    "transparent_background": true
+  },
+  {
+    "name": "Eucalyptus Floral Sprig",
+    "file": "botanical/eucalyptus-floral-sprig.png",
+    "width": 315,
+    "height": 306,
+    "format": "PNG",
+    "transparent_background": true
+  },
+  {
+    "name": "Cherry Blossom Branch",
+    "file": "botanical/cherry-blossom-branch.png",
+    "width": 295,
+    "height": 295,
+    "format": "PNG",
+    "transparent_background": true
+  },
+  {
+    "name": "Babys Breath Bouquet",
+    "file": "botanical/babys-breath-bouquet.png",
+    "width": 282,
+    "height": 306,
+    "format": "PNG",
+    "transparent_background": true
+  },
+  {
+    "name": "Rose Postage Stamp",
+    "file": "stamps_seals/rose-postage-stamp.png",
+    "width": 265,
+    "height": 313,
+    "format": "PNG",
+    "transparent_background": true
+  },
+  {
+    "name": "Butterfly Postage Stamp",
+    "file": "stamps_seals/butterfly-postage-stamp.png",
+    "width": 294,
+    "height": 310,
+    "format": "PNG",
+    "transparent_background": true
+  },
+  {
+    "name": "Rose Wax Seal",
+    "file": "stamps_seals/rose-wax-seal.png",
+    "width": 291,
+    "height": 286,
+    "format": "PNG",
+    "transparent_background": true
+  },
+  {
+    "name": "Gold Botanical Wax Seal",
+    "file": "stamps_seals/gold-botanical-wax-seal.png",
+    "width": 277,
+    "height": 275,
+    "format": "PNG",
+    "transparent_background": true
+  },
+  {
+    "name": "Burgundy Satin Bow",
+    "file": "decorations/burgundy-satin-bow.png",
+    "width": 308,
+    "height": 302,
+    "format": "PNG",
+    "transparent_background": true
+  },
+  {
+    "name": "Cream Lace Bow",
+    "file": "decorations/cream-lace-bow.png",
+    "width": 303,
+    "height": 302,
+    "format": "PNG",
+    "transparent_background": true
+  },
+  {
+    "name": "Blush Butterfly",
+    "file": "decorations/blush-butterfly.png",
+    "width": 321,
+    "height": 267,
+    "format": "PNG",
+    "transparent_background": true
+  },
+  {
+    "name": "Rose Washi Tape",
+    "file": "decorations/rose-washi-tape.png",
+    "width": 316,
+    "height": 196,
+    "format": "PNG",
+    "transparent_background": true
+  }
+]

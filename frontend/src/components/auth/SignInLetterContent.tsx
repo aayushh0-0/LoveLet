@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import * as React from 'react';
+import type { PendingAuthIntent } from '../../stores/auth';
 import { useReducedMotion } from '../../hooks/useMedia';
 import GoogleSignInButton from './GoogleSignInButton';
 import LocalDraftLink from './LocalDraftLink';
@@ -7,16 +8,33 @@ import LocalDraftLink from './LocalDraftLink';
 interface SignInLetterContentProps {
   isConfigured: boolean;
   error: string | null;
+  variant?: 'full' | 'compact';
+  headingId?: string;
+  subtitle?: string | null;
+  pendingIntent?: PendingAuthIntent;
+  onLocalDraftClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
 }
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+
+const DEFAULT_SUPPORTING_TEXT =
+  'Use Google Sign-In to save drafts to the cloud, open your letter dashboard, and publish shareable letters.';
 
 /**
  * Vintage editorial content inside the lace-edged sign-in letter with
  * staggered opacity and translate choreography.
  */
-const SignInLetterContent: React.FC<SignInLetterContentProps> = ({ isConfigured, error }) => {
+const SignInLetterContent: React.FC<SignInLetterContentProps> = ({
+  isConfigured,
+  error,
+  variant = 'full',
+  headingId,
+  subtitle,
+  pendingIntent,
+  onLocalDraftClick,
+}) => {
   const prefersReducedMotion = useReducedMotion();
+  const isCompact = variant === 'compact';
 
   const itemMotion = (delay: number, y = 10) =>
     prefersReducedMotion
@@ -24,7 +42,7 @@ const SignInLetterContent: React.FC<SignInLetterContentProps> = ({ isConfigured,
       : {
           initial: { opacity: 0, y },
           animate: { opacity: 1, y: 0 },
-          transition: { duration: 0.48, delay, ease: EASE_OUT },
+          transition: { duration: isCompact ? 0.38 : 0.48, delay: isCompact ? delay * 0.65 : delay, ease: EASE_OUT },
         };
 
   return (
@@ -40,7 +58,12 @@ const SignInLetterContent: React.FC<SignInLetterContentProps> = ({ isConfigured,
         </div>
 
         {/* Vintage Burgundy Rose with Botanical Leaves */}
-        <div className="w-32 h-20 sm:w-36 sm:h-24 mb-1 flex items-center justify-center" aria-hidden="true">
+        <div
+          className={`${
+            isCompact ? 'w-24 h-16 sm:w-28 sm:h-[74px]' : 'w-32 h-20 sm:w-36 sm:h-24'
+          } mb-1 flex items-center justify-center`}
+          aria-hidden="true"
+        >
           <svg viewBox="0 0 180 112" className="w-full h-full overflow-visible" fill="none">
             <path d="M90 66C90 82 88 96 86 108" stroke="#4D5C3B" strokeWidth="2.2" strokeLinecap="round" />
             <path d="M88 86C72 80 56 83 45 92C58 95 75 93 88 86Z" fill="#6D7D58" stroke="#4D5C3B" strokeWidth="1" />
@@ -69,8 +92,13 @@ const SignInLetterContent: React.FC<SignInLetterContentProps> = ({ isConfigured,
 
       {/* Calligraphic Heading */}
       <motion.h1
+        id={headingId}
         {...itemMotion(0.52, 12)}
-        className="font-headline italic text-[32px] sm:text-[40px] md:text-[42px] leading-[1.08] font-semibold text-[#76242B] text-balance mb-3"
+        className={`font-headline italic leading-[1.08] font-semibold text-[#76242B] text-balance ${
+          isCompact
+            ? 'text-[26px] sm:text-[32px] mb-2.5'
+            : 'text-[32px] sm:text-[40px] md:text-[42px] mb-3'
+        }`}
       >
         Sign In to Your{' '}
         <br />
@@ -79,15 +107,25 @@ const SignInLetterContent: React.FC<SignInLetterContentProps> = ({ isConfigured,
 
       {/* Delicate Ornamental Divider & Supporting Text */}
       <motion.div {...itemMotion(0.62, 10)} className="w-full flex flex-col items-center">
-        <div className="flex items-center justify-center gap-2.5 w-44 sm:w-48 mb-3.5" aria-hidden="true">
+        <div
+          className={`flex items-center justify-center gap-2.5 ${
+            isCompact ? 'w-36 sm:w-40 mb-2.5' : 'w-44 sm:w-48 mb-3.5'
+          }`}
+          aria-hidden="true"
+        >
           <span className="h-px flex-1 bg-[#C9A86A]/80" />
           <span className="text-[#76242B] text-[12px]">✦</span>
           <span className="h-px flex-1 bg-[#C9A86A]/80" />
         </div>
 
-        <p className="font-lora text-[15px] sm:text-[16px] leading-[1.55] text-[#3C3325] max-w-[360px] mb-5 sm:mb-6">
-          Use Google Sign-In to save drafts to the cloud, open your letter dashboard, and publish
-          shareable letters.
+        <p
+          className={`font-lora leading-[1.52] text-[#3C3325] ${
+            isCompact
+              ? 'text-[13.5px] sm:text-[14.5px] max-w-[310px] mb-4'
+              : 'text-[15px] sm:text-[16px] max-w-[360px] mb-5 sm:mb-6'
+          }`}
+        >
+          {subtitle?.trim() || DEFAULT_SUPPORTING_TEXT}
         </p>
       </motion.div>
 
@@ -96,14 +134,14 @@ const SignInLetterContent: React.FC<SignInLetterContentProps> = ({ isConfigured,
         {!isConfigured && (
           <div
             role="status"
-            className="mb-4 w-full max-w-[340px] rounded-md border border-[#C9A86A]/65 bg-[#F5E9D5]/85 px-3.5 py-2.5 text-left font-label text-[12px] leading-snug text-[#3C3325]"
+            className="mb-3.5 w-full max-w-[320px] rounded-md border border-[#C9A86A]/65 bg-[#F5E9D5]/85 px-3 py-2 text-left font-label text-[11.5px] leading-snug text-[#3C3325]"
           >
             Supabase credentials are not configured in this environment yet. You can still compose and
             preview letters locally without signing in.
           </div>
         )}
 
-        <GoogleSignInButton />
+        <GoogleSignInButton intent={pendingIntent} />
 
         {error && (
           <div
@@ -114,7 +152,10 @@ const SignInLetterContent: React.FC<SignInLetterContentProps> = ({ isConfigured,
           </div>
         )}
 
-        <LocalDraftLink />
+        <LocalDraftLink
+          onClick={onLocalDraftClick}
+          className={isCompact ? 'mt-3 text-[12.5px] sm:text-[13px]' : ''}
+        />
       </motion.div>
     </div>
   );

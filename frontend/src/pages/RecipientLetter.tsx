@@ -21,7 +21,13 @@ import type {
 } from '@letters/shared';
 import Envelope from '../components/Envelope';
 import FallingParticles from '../components/FallingParticles';
-import { resolveFontOption, toRomanNumeral } from '../components/editor/editorOptions';
+import {
+  resolveFontOption,
+  resolveStationerySheetUrl,
+  toRomanNumeral,
+} from '../components/editor/editorOptions';
+import { renderFormattedLetterText } from '../components/editor/formatLetterText';
+import { StickerArtworkLayer } from '../components/editor/StickerCanvasLayer';
 import GoldenStardustCanvas from '../components/ui/GoldenStardustCanvas';
 import WaxSeal from '../components/ui/WaxSeal';
 import { useReducedMotion } from '../hooks/useMedia';
@@ -76,7 +82,7 @@ function renderPageElement(element: LetterElement) {
         }`}
         style={{ color: element.styleConfig.color ?? '#493126' }}
       >
-        {element.content.text}
+        {renderFormattedLetterText(element.content.text ?? '')}
       </div>
     );
   }
@@ -609,7 +615,15 @@ const RecipientLetterPage: React.FC = () => {
                   className={`letter-sheet-paper relative rounded-sm border border-[#C5A16A]/75 p-5 sm:p-10 md:p-14 min-h-[420px] sm:min-h-[620px] flex flex-col justify-between overflow-hidden shadow-[0_24px_56px_rgba(45,25,18,0.22)] ${
                     activePage?.backgroundConfig?.texture === 'paper-dots' ? 'paper-texture' : ''
                   }`}
-                  style={{ backgroundColor: activePage?.backgroundConfig?.color || '#FFF4E2' }}
+                  style={{
+                    backgroundColor: activePage?.backgroundConfig?.color || '#FFF4E2',
+                    backgroundImage: `url("${resolveStationerySheetUrl(
+                      activePage?.backgroundConfig?.color || '#FFF4E2'
+                    )}")`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center top',
+                    backgroundRepeat: 'no-repeat',
+                  }}
                 >
                   <div
                     aria-hidden="true"
@@ -621,17 +635,17 @@ const RecipientLetterPage: React.FC = () => {
                       <div className="absolute top-4 right-4 sm:top-7 sm:right-8 flex items-start">
                         <div className="relative -mr-4 sm:-mr-6 mt-1.5 sm:mt-3 flex flex-col items-end">
                           <img
-                            src="/assets/editor/editor-burgundy-sprig.png"
+                            src="/assets/editor/editor-burgundy-sprig.svg"
                             alt=""
                             aria-hidden="true"
                             loading="lazy"
                             decoding="async"
-                            className="w-16 sm:w-36 h-auto opacity-75 sm:opacity-85 -rotate-6 select-none"
+                            className="w-16 sm:w-36 h-auto opacity-85 -rotate-6 select-none"
                           />
                         </div>
                         <div className="relative w-12 h-12 sm:w-20 sm:h-20 shrink-0 rotate-2">
                           <img
-                            src="/assets/editor/editor-stamp.png"
+                            src="/assets/editor/editor-stamp.svg"
                             alt=""
                             aria-hidden="true"
                             loading="lazy"
@@ -641,23 +655,29 @@ const RecipientLetterPage: React.FC = () => {
                         </div>
                       </div>
                       <img
-                        src="/assets/editor/editor-lavender-bouquet.png"
+                        src="/assets/editor/editor-lavender-bouquet.svg"
                         alt=""
                         aria-hidden="true"
                         loading="lazy"
                         decoding="async"
-                        className="absolute bottom-10 sm:bottom-16 right-2 sm:right-6 w-16 sm:w-28 md:w-32 h-auto opacity-65 sm:opacity-90 select-none"
+                        className="absolute bottom-10 sm:bottom-16 right-2 sm:right-6 w-16 sm:w-28 md:w-32 h-auto opacity-75 sm:opacity-90 select-none"
                       />
                       <img
-                        src="/assets/editor/editor-torn-parchment.png"
+                        src="/assets/editor/editor-torn-parchment.svg"
                         alt=""
                         aria-hidden="true"
                         loading="lazy"
                         decoding="async"
-                        className="absolute bottom-0 left-0 w-32 sm:w-64 md:w-72 h-auto opacity-40 sm:opacity-55 select-none"
+                        className="absolute bottom-0 left-0 w-32 sm:w-64 md:w-72 h-auto opacity-50 sm:opacity-65 select-none"
                       />
                     </div>
                   )}
+
+                  <StickerArtworkLayer
+                    elements={activePage?.elements ?? []}
+                    layerFilter="behind-text"
+                    readOnly
+                  />
 
                   <div className="relative z-20 max-w-prose">
                     <div className="flex flex-wrap items-center gap-2 mb-4 sm:mb-6 pr-16 sm:pr-32">
@@ -713,6 +733,13 @@ const RecipientLetterPage: React.FC = () => {
                       <Heart className="h-4 w-4" strokeWidth={1.85} />
                     </span>
                   </footer>
+
+                  {/* Placed Scrapbook Decorative Elements In Front of Text (clipped, read-only parity) */}
+                  <StickerArtworkLayer
+                    elements={activePage?.elements ?? []}
+                    layerFilter="in-front-of-text"
+                    readOnly
+                  />
                 </article>
               </motion.section>
             )}

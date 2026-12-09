@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 120" fill="none">
+  <path d="M18 82C86 72 154 62 232 48C276 40 314 34 344 30" stroke="#5A332A" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M118 68C144 46 176 34 214 30" stroke="#6B3D32" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.8"/>
+  <path d="M186 56C218 70 250 76 286 74" stroke="#6B3D32" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.75"/>
+  <!-- Burgundy watercolor leaves -->
+  <path d="M44 76C30 60 32 42 50 38C64 46 60 66 44 76Z" fill="#7D232C" fill-opacity="0.86" stroke="#521218" stroke-width="1"/>
+  <path d="M88 70C74 88 84 106 104 102C112 88 104 72 88 70Z" fill="#8C2B35" fill-opacity="0.84" stroke="#521218" stroke-width="1"/>
+  <path d="M142 54C128 34 140 16 160 22C168 34 158 50 142 54Z" fill="#741B20" fill-opacity="0.9" stroke="#4E1014" stroke-width="1"/>
+  <path d="M210 30C204 14 218 4 234 12C236 24 224 34 210 30Z" fill="#9A3640" fill-opacity="0.84" stroke="#5A141B" stroke-width="0.9"/>
+  <path d="M262 44C254 26 268 14 284 20C286 34 274 44 262 44Z" fill="#6F1B23" fill-opacity="0.88" stroke="#4A1018" stroke-width="0.9"/>
+  <path d="M276 74C284 90 304 92 314 78C306 66 288 64 276 74Z" fill="#8E2B36" fill-opacity="0.82" stroke="#521218" stroke-width="0.9"/>
+  <!-- Sage accent leaves -->
+  <path d="M180 42C168 28 176 14 192 18C198 28 190 40 180 42Z" fill="#7A8C62" fill-opacity="0.72" stroke="#4D5C3B" stroke-width="0.9"/>
+  <path d="M236 62C224 76 230 92 246 88C254 78 248 64 236 62Z" fill="#6E7F57" fill-opacity="0.72" stroke="#4D5C3B" stroke-width="0.9"/>
+  <!-- Tiny antique-gold buds -->
+  <circle cx="344" cy="30" r="4.5" fill="#C9A86A"/>
+  <circle cx="318" cy="24" r="3.2" fill="#D9B77A"/>
+  <circle cx="298" cy="48" r="3.5" fill="#C9A86A" fill-opacity="0.85"/>
+  <circle cx="118" cy="38" r="3" fill="#B54954" fill-opacity="0.85"/>
+</svg>

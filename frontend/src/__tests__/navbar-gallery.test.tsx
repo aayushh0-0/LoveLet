@@ -161,7 +161,7 @@ describe('Navbar & Template Gallery Integration', () => {
 
     expect(useEditorStore.getState().templateId).toBe('apology');
     expect(useEditorStore.getState().envelopeConfig.waxSealColor).toBe('#2D5A27');
-    expect(screen.getByRole('heading', { name: /Compose Letter/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Compose Your Letter/i })).toBeInTheDocument();
   });
 
   it('navigates from Birthday Surprise card to /create?template=birthday and hydrates birthday defaults', () => {
@@ -174,7 +174,39 @@ describe('Navbar & Template Gallery Integration', () => {
 
     expect(useEditorStore.getState().templateId).toBe('birthday');
     expect(useEditorStore.getState().envelopeConfig.waxSealColor).toBe('#FF3EA5');
-    expect(screen.getByRole('heading', { name: /Compose Letter/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Compose Your Letter/i })).toBeInTheDocument();
+  });
+
+  it('opens user profile dropdown and notifications popover in Header when authenticated', () => {
+    const originalInitialize = useAuthStore.getState().initialize;
+    useAuthStore.setState({
+      user: {
+        id: 'user-1',
+        email: 'ayush@example.com',
+        fullName: 'Ayush Rawat',
+        avatarUrl: null,
+      },
+      session: { access_token: 'mock-token' } as never,
+      status: 'authenticated',
+      isConfigured: true,
+      initialize: () => () => {},
+    });
+
+    try {
+      renderWithLayout('/create');
+
+      const profileTrigger = screen.getByRole('button', { name: /Ayush Rawat/i });
+      fireEvent.click(profileTrigger);
+      expect(document.getElementById('user-profile-dropdown')).toBeInTheDocument();
+      expect(screen.getByRole('menuitem', { name: /Sign out of Keepsake Box/i })).toBeInTheDocument();
+
+      const notifBtn = screen.getByRole('button', { name: /Notifications/i });
+      fireEvent.click(notifBtn);
+      expect(document.getElementById('user-profile-dropdown')).not.toBeInTheDocument();
+      expect(screen.getByRole('region', { name: /Studio notifications/i })).toBeInTheDocument();
+    } finally {
+      useAuthStore.setState({ initialize: originalInitialize });
+    }
   });
 
   it('renders the new vintage stationery Homepage with single Browse Templates CTA, 4 feature items, and closing quote', () => {
