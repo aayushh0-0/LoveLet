@@ -429,13 +429,13 @@ export const DashboardPage: React.FC = () => {
 
       {/* Subtle Edge Botanical Accents */}
       <img
-        src="/assets/homepage/botanical-branch.png"
+        src="/assets/homepage/cherry-blossom-branch.png"
         alt=""
         aria-hidden="true"
         className="pointer-events-none fixed -left-12 -top-10 z-0 hidden w-64 select-none opacity-25 mix-blend-multiply lg:block"
       />
       <img
-        src="/assets/homepage/maple-leaf.png"
+        src="/assets/homepage/maple-leaf-burgundy.png"
         alt=""
         aria-hidden="true"
         className="pointer-events-none fixed -bottom-10 -right-10 z-0 hidden w-60 select-none opacity-20 mix-blend-multiply lg:block"
