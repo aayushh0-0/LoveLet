@@ -410,11 +410,54 @@ describe('LoveLet Stitch Navbar, New Page Animation & New Letter Reset', () => {
 
     const inauguration = screen.getByTestId('new-letter-inauguration');
     expect(inauguration).toHaveAttribute('data-reduced-motion', 'false');
-    expect(screen.getByTestId('inauguration-emerging-sheet')).toBeInTheDocument();
+    expect(inauguration).toHaveAttribute('data-stage', 'arrival');
+    expect(inauguration).toHaveAttribute('data-flap-open', 'false');
+    expect(screen.getByTestId('inauguration-subtitle')).toHaveTextContent(
+      'Something beautiful is about to begin...'
+    );
+    expect(screen.getByTestId('inauguration-wax-seal-anchor')).toHaveStyle({ top: '50.75%' });
+    expect(screen.getByTestId('inauguration-wax-seal')).toBeInTheDocument();
     expect(document.getElementById('btn-new-letter')).toBeDisabled();
 
+    // Stage 2 (1.55 - 3.1s): Wax seal breaking subtitle + seal present
     act(() => {
-      vi.advanceTimersByTime(3600);
+      vi.advanceTimersByTime(1600);
+    });
+    expect(screen.getByTestId('new-letter-inauguration')).toHaveAttribute('data-stage', 'seal');
+    expect(screen.getByTestId('inauguration-subtitle')).toHaveTextContent(
+      'Breaking the wax seal...'
+    );
+
+    // Stage 3 (3.1 - 5.05s): 3D flap hinges backwards & fresh parchment sheet emerges
+    act(() => {
+      vi.advanceTimersByTime(2200);
+    });
+    expect(screen.getByTestId('new-letter-inauguration')).toHaveAttribute('data-stage', 'emerging');
+    expect(screen.getByTestId('new-letter-inauguration')).toHaveAttribute('data-flap-open', 'true');
+    expect(screen.getByTestId('inauguration-emerging-sheet')).toBeInTheDocument();
+
+    // Stage 4 (5.05 - 7.05s): Centered parchment card reveals "A New Chapter Begins"
+    act(() => {
+      vi.advanceTimersByTime(1350);
+    });
+    expect(screen.getByTestId('new-letter-inauguration')).toHaveAttribute('data-stage', 'reveal');
+    const revealCard = screen.getByTestId('inauguration-emerging-sheet');
+    expect(revealCard).toHaveClass('parchment-letter-sheet');
+    expect(revealCard.parentElement).toHaveClass('inset-0', 'flex', 'items-center', 'justify-center');
+    expect(screen.getByLabelText('A New Chapter Begins')).toBeInTheDocument();
+
+    // Stage 5 (7.05 - 8.2s): Completion subtitle "Your new LoveLet is ready."
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(screen.getByTestId('new-letter-inauguration')).toHaveAttribute('data-stage', 'completion');
+    expect(screen.getByTestId('inauguration-subtitle')).toHaveTextContent(
+      'Your new LoveLet is ready.'
+    );
+
+    // Complete 8.2s sequence cleanly -> hands off seamlessly to blank editor
+    act(() => {
+      vi.advanceTimersByTime(1150);
     });
 
     expect(screen.queryByTestId('new-letter-inauguration')).not.toBeInTheDocument();
@@ -436,6 +479,8 @@ describe('LoveLet Stitch Navbar, New Page Animation & New Letter Reset', () => {
 
     const reducedInauguration = screen.getByTestId('new-letter-inauguration');
     expect(reducedInauguration).toHaveAttribute('data-reduced-motion', 'true');
+    expect(reducedInauguration).toHaveTextContent('A New Chapter Begins');
+    expect(reducedInauguration).toHaveTextContent('Your new LoveLet is ready.');
     expect(screen.queryByTestId('inauguration-emerging-sheet')).not.toBeInTheDocument();
 
     act(() => {

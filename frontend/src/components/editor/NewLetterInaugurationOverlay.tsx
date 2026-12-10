@@ -1,5 +1,4 @@
 import { motion } from 'framer-motion';
-import { Heart } from 'lucide-react';
 import * as React from 'react';
 import { useReducedMotion } from '../../hooks/useMedia';
 
@@ -9,67 +8,206 @@ export interface NewLetterInaugurationOverlayProps {
   onComplete: () => void;
 }
 
-const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+type InaugurationStage =
+  | 'arrival'
+  | 'seal'
+  | 'seal-break'
+  | 'opening'
+  | 'emerging'
+  | 'reveal'
+  | 'completion';
 
-interface InaugurationParticle {
+const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+const CHAPTER_HEADLINE = 'A New Chapter Begins';
+const CHAPTER_WORDS = CHAPTER_HEADLINE.split(' ');
+
+interface CrystalMote {
   id: number;
-  kind: 'petal-burgundy' | 'petal-blush' | 'gold-sparkle';
-  angleDeg: number;
-  distance: number;
+  kind: 'gold-crystal' | 'violet-mote' | 'burgundy-petal';
+  xPercent: number;
+  yPercent: number;
+  dx: number;
+  dy: number;
   size: number;
+  rotateStart: number;
+  rotateEnd: number;
   delay: number;
   duration: number;
 }
 
-const INAUGURATION_PARTICLES: InaugurationParticle[] = [
-  { id: 1, kind: 'gold-sparkle', angleDeg: -145, distance: 156, size: 15, delay: 0.92, duration: 1.55 },
-  { id: 2, kind: 'petal-burgundy', angleDeg: -115, distance: 168, size: 19, delay: 1.0, duration: 1.7 },
-  { id: 3, kind: 'gold-sparkle', angleDeg: -85, distance: 148, size: 14, delay: 1.08, duration: 1.5 },
-  { id: 4, kind: 'petal-blush', angleDeg: -52, distance: 174, size: 20, delay: 0.96, duration: 1.75 },
-  { id: 5, kind: 'gold-sparkle', angleDeg: -22, distance: 152, size: 15, delay: 1.14, duration: 1.52 },
-  { id: 6, kind: 'petal-burgundy', angleDeg: 18, distance: 168, size: 18, delay: 1.04, duration: 1.72 },
-  { id: 7, kind: 'gold-sparkle', angleDeg: 56, distance: 146, size: 14, delay: 1.18, duration: 1.58 },
-  { id: 8, kind: 'petal-blush', angleDeg: 112, distance: 162, size: 19, delay: 1.02, duration: 1.68 },
-  { id: 9, kind: 'petal-burgundy', angleDeg: 148, distance: 172, size: 20, delay: 1.1, duration: 1.74 },
-  { id: 10, kind: 'gold-sparkle', angleDeg: 174, distance: 150, size: 14, delay: 0.98, duration: 1.56 },
-  { id: 11, kind: 'gold-sparkle', angleDeg: -95, distance: 92, size: 12, delay: 1.48, duration: 1.1 },
-  { id: 12, kind: 'gold-sparkle', angleDeg: -35, distance: 98, size: 13, delay: 1.5, duration: 1.12 },
-  { id: 13, kind: 'gold-sparkle', angleDeg: 28, distance: 94, size: 12, delay: 1.54, duration: 1.15 },
-  { id: 14, kind: 'gold-sparkle', angleDeg: 155, distance: 96, size: 13, delay: 1.52, duration: 1.14 },
+/**
+ * Curated delicate faceted champagne-gold crystals and subtle violet/burgundy accents
+ * orbiting smoothly around the envelope without confetti-like clutter.
+ */
+const AMBIENT_CRYSTALS: CrystalMote[] = [
+  { id: 1, kind: 'gold-crystal', xPercent: 18, yPercent: 28, dx: -14, dy: -22, size: 11, rotateStart: 0, rotateEnd: 38, delay: 0.3, duration: 4.8 },
+  { id: 2, kind: 'violet-mote', xPercent: 82, yPercent: 24, dx: 16, dy: -18, size: 9, rotateStart: 12, rotateEnd: -28, delay: 0.7, duration: 5.1 },
+  { id: 3, kind: 'gold-crystal', xPercent: 14, yPercent: 72, dx: -18, dy: -14, size: 10, rotateStart: 20, rotateEnd: 65, delay: 1.0, duration: 4.9 },
+  { id: 4, kind: 'gold-crystal', xPercent: 86, yPercent: 68, dx: 18, dy: -24, size: 12, rotateStart: -15, rotateEnd: 30, delay: 0.5, duration: 5.2 },
+  { id: 5, kind: 'burgundy-petal', xPercent: 26, yPercent: 16, dx: -22, dy: -16, size: 14, rotateStart: -10, rotateEnd: 24, delay: 1.2, duration: 4.6 },
+  { id: 6, kind: 'gold-crystal', xPercent: 74, yPercent: 18, dx: 12, dy: -26, size: 9, rotateStart: 5, rotateEnd: -40, delay: 1.5, duration: 4.4 },
+  { id: 7, kind: 'violet-mote', xPercent: 24, yPercent: 82, dx: -10, dy: -20, size: 8, rotateStart: 0, rotateEnd: 45, delay: 1.8, duration: 4.2 },
+  { id: 8, kind: 'gold-crystal', xPercent: 76, yPercent: 80, dx: 14, dy: -18, size: 11, rotateStart: -20, rotateEnd: 25, delay: 1.4, duration: 4.7 },
 ];
 
-function renderParticleShape(kind: InaugurationParticle['kind']) {
-  if (kind === 'gold-sparkle') {
+const SEAL_CRYSTAL_RELEASE: Array<{
+  id: number;
+  kind: 'gold-crystal' | 'violet-mote' | 'burgundy-petal';
+  angleDeg: number;
+  distance: number;
+  size: number;
+  delay: number;
+}> = [
+  { id: 1, kind: 'gold-crystal', angleDeg: -148, distance: 86, size: 11, delay: 0.02 },
+  { id: 2, kind: 'violet-mote', angleDeg: -118, distance: 98, size: 9, delay: 0.06 },
+  { id: 3, kind: 'gold-crystal', angleDeg: -88, distance: 82, size: 12, delay: 0.04 },
+  { id: 4, kind: 'burgundy-petal', angleDeg: -52, distance: 102, size: 14, delay: 0.08 },
+  { id: 5, kind: 'gold-crystal', angleDeg: -22, distance: 88, size: 10, delay: 0.1 },
+  { id: 6, kind: 'gold-crystal', angleDeg: 24, distance: 94, size: 11, delay: 0.05 },
+  { id: 7, kind: 'violet-mote', angleDeg: 132, distance: 92, size: 9, delay: 0.09 },
+  { id: 8, kind: 'burgundy-petal', angleDeg: 162, distance: 96, size: 14, delay: 0.07 },
+];
+
+function renderGemOrPetal(kind: CrystalMote['kind']) {
+  if (kind === 'gold-crystal') {
     return (
-      <svg viewBox="0 0 24 24" className="h-full w-full" fill="none">
-        <path
-          d="M12 1L14.3 9.7L23 12L14.3 14.3L12 23L9.7 14.3L1 12L9.7 9.7L12 1Z"
-          fill="#D6BD8A"
-          stroke="#B89458"
-          strokeWidth="0.85"
-        />
+      <svg viewBox="0 0 24 24" className="h-full w-full drop-shadow-[0_0_4px_rgba(228,201,130,0.45)]" fill="none">
+        {/* Multi-faceted diamond crystal */}
+        <polygon points="12,1.5 20.5,12 12,22.5 3.5,12" fill="#E4C982" stroke="#C6A052" strokeWidth="0.9" />
+        <polygon points="12,1.5 16.2,12 12,22.5 7.8,12" fill="#FFF8E9" fillOpacity="0.45" />
+        <line x1="3.5" y1="12" x2="20.5" y2="12" stroke="#FFF8E9" strokeWidth="0.65" strokeOpacity="0.65" />
       </svg>
     );
   }
-  const fillColor = kind === 'petal-burgundy' ? '#8C262E' : '#F3BDCB';
-  const strokeColor = kind === 'petal-burgundy' ? '#5E161C' : '#BE6B80';
+  if (kind === 'violet-mote') {
+    return (
+      <svg viewBox="0 0 24 24" className="h-full w-full" fill="none">
+        <polygon points="12,2 19,12 12,22 5,12" fill="#9C78A9" fillOpacity="0.85" stroke="#E4C982" strokeWidth="0.7" strokeOpacity="0.7" />
+      </svg>
+    );
+  }
   return (
     <svg viewBox="0 0 24 24" className="h-full w-full" fill="none">
       <path
-        d="M12 3C16.8 5.2 19.2 10.6 17.5 16.2C15.9 20.3 11.4 21.5 8.1 19.2C5.2 17.1 4.6 11.2 8.2 6.8C9.6 5.1 10.9 3.7 12 3Z"
-        fill={fillColor}
-        fillOpacity="0.9"
-        stroke={strokeColor}
-        strokeWidth="0.9"
+        d="M12 3C16.5 5.2 18.8 10.6 17.2 16C15.6 20 11.4 21.2 8.2 18.9C5.4 16.9 4.8 11.2 8.3 6.8C9.7 5.1 10.9 3.7 12 3Z"
+        fill="#64213F"
+        fillOpacity="0.92"
+        stroke="#C6A052"
+        strokeWidth="0.75"
+        strokeOpacity="0.55"
       />
     </svg>
   );
 }
 
 /**
- * Full-screen choreographed inauguration sequence ("The Birth of a New Letter")
- * shown ONLY after save-before-reset has succeeded and the real blank draft is ready.
- * Uses GPU transform & opacity animations cleanly within a fixed overlay.
+ * Rich multi-layered burgundy-plum wax seal with prominent heart engraving and antique-gold rim.
+ */
+const HeartWaxSealGraphic: React.FC<{ uid: string; cracked?: boolean }> = ({
+  uid,
+  cracked = false,
+}) => (
+  <svg
+    viewBox="0 0 120 120"
+    className="h-[62px] w-[62px] sm:h-[72px] sm:w-[72px] drop-shadow-[0_6px_14px_rgba(38,13,50,0.5)]"
+    aria-hidden="true"
+  >
+    <defs>
+      <radialGradient id={`${uid}-seal-outer`} cx="32%" cy="26%" r="74%">
+        <stop offset="0%" stopColor="#9A315A" />
+        <stop offset="48%" stopColor="#64213F" />
+        <stop offset="100%" stopColor="#320C21" />
+      </radialGradient>
+      <radialGradient id={`${uid}-seal-well`} cx="36%" cy="30%" r="68%">
+        <stop offset="0%" stopColor="#7C264C" />
+        <stop offset="70%" stopColor="#521633" />
+        <stop offset="100%" stopColor="#2E091E" />
+      </radialGradient>
+      <linearGradient id={`${uid}-seal-gold`} x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stopColor="#FFF8E9" />
+        <stop offset="45%" stopColor="#E4C982" />
+        <stop offset="100%" stopColor="#9A7632" />
+      </linearGradient>
+    </defs>
+
+    {/* Sculpted organic burgundy-plum melted wax contour */}
+    <path
+      d="M60 5C70 5 79 9 87 13C95 17 104 23 109 32C114 41 115 51 114 61C114 71 111 81 105 90C99 99 90 106 80 110C70 114 59 115 48 113C37 112 27 108 20 100C12 92 7 81 5 70C3 59 5 48 9 38C13 28 20 19 29 13C38 7 49 5 60 5Z"
+      fill={`url(#${uid}-seal-outer)`}
+      stroke="#260D32"
+      strokeWidth="2.2"
+    />
+    {/* Subtle outer metallic-gold highlight rim */}
+    <circle
+      cx="60"
+      cy="60"
+      r="46"
+      fill="none"
+      stroke={`url(#${uid}-seal-gold)`}
+      strokeOpacity="0.45"
+      strokeWidth="1.2"
+    />
+    {/* Recessed wax press basin */}
+    <circle
+      cx="60"
+      cy="60"
+      r="39"
+      fill={`url(#${uid}-seal-well)`}
+      stroke="#29091B"
+      strokeWidth="2"
+    />
+    <circle
+      cx="60"
+      cy="60"
+      r="33.5"
+      fill="none"
+      stroke={`url(#${uid}-seal-gold)`}
+      strokeWidth="1.4"
+      strokeOpacity="0.92"
+    />
+    {/* Engraved antique-gold heart center */}
+    <path
+      d="M60 80.5C60 80.5 39.5 67 39.5 52.8C39.5 45.8 44.8 40.5 51.3 40.5C55.2 40.5 58.3 42.6 60 45.8C61.7 42.6 64.8 40.5 68.7 40.5C75.2 40.5 80.5 45.8 80.5 52.8C80.5 67 60 80.5 60 80.5Z"
+      fill="#762445"
+      stroke={`url(#${uid}-seal-gold)`}
+      strokeWidth="1.9"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M46 51C46.5 47 49.5 44.5 53 44.5"
+      fill="none"
+      stroke="rgba(255, 248, 233, 0.45)"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+    />
+
+    {cracked && (
+      <path
+        d="M43 32 L57 52 L53 67 L74 88"
+        fill="none"
+        stroke="#E4C982"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    )}
+  </svg>
+);
+
+const STAGE_SUBTITLES: Record<InaugurationStage, string> = {
+  arrival: 'Something beautiful is about to begin...',
+  seal: 'Breaking the wax seal...',
+  'seal-break': 'Breaking the wax seal...',
+  opening: 'Unfolding your fresh parchment...',
+  emerging: 'Unfolding your fresh parchment...',
+  reveal: 'A gentle promise written on fresh paper...',
+  completion: 'Your new LoveLet is ready.',
+};
+
+/**
+ * 5-stage Royal Plum & Gold cinematic inauguration ceremony ("The Birth of a New Letter").
+ * Uses a single fixed centered coordinate system so envelope, wax seal, emerging sheet,
+ * and final foreground parchment card align cleanly across all viewports.
  */
 const NewLetterInaugurationOverlay: React.FC<NewLetterInaugurationOverlayProps> = ({
   isOpen,
@@ -77,22 +215,64 @@ const NewLetterInaugurationOverlay: React.FC<NewLetterInaugurationOverlayProps> 
   onComplete,
 }) => {
   const prefersReducedMotion = useReducedMotion();
+  const uid = React.useId().replace(/:/g, '-');
+  const [stage, setStage] = React.useState<InaugurationStage>('arrival');
   const onCompleteRef = React.useRef(onComplete);
+  const timersRef = React.useRef<number[]>([]);
 
   React.useEffect(() => {
     onCompleteRef.current = onComplete;
   }, [onComplete]);
 
   React.useEffect(() => {
-    if (!isOpen || inaugurationKey === 0) return undefined;
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
 
-    const totalMs = prefersReducedMotion ? 420 : 3500;
-    const timer = window.setTimeout(() => {
+    if (!isOpen || inaugurationKey === 0) {
+      setStage('arrival');
+      return undefined;
+    }
+
+    if (prefersReducedMotion) {
+      setStage('completion');
+      const doneTimer = window.setTimeout(() => {
+        onCompleteRef.current();
+      }, 480);
+      timersRef.current.push(doneTimer);
+      return () => {
+        timersRef.current.forEach((id) => window.clearTimeout(id));
+        timersRef.current = [];
+      };
+    }
+
+    setStage('arrival');
+
+    const schedule = (next: InaugurationStage, ms: number) => {
+      const id = window.setTimeout(() => setStage(next), ms);
+      timersRef.current.push(id);
+    };
+
+    // Unhurried ~8.2s 5-stage ceremony:
+    // Stage 1 (0 - 1.55s): Arrival + "Something beautiful is about to begin..."
+    // Stage 2 (1.55 - 3.1s): Wax seal focus, shimmer, fracture & crystal release + "Breaking the wax seal..."
+    // Stage 3 (3.1 - 5.05s): 3D flap hinges backwards + parchment slides upward out of pocket
+    // Stage 4 (5.05 - 7.05s): Perfectly centered parchment card unveils "A New Chapter Begins"
+    // Stage 5 (7.05 - 8.2s): "Your new LoveLet is ready." + soft gold dissolve into live editor
+    schedule('seal', 1550);
+    schedule('seal-break', 2450);
+    schedule('opening', 3100);
+    schedule('emerging', 3750);
+    schedule('reveal', 5050);
+    schedule('completion', 7050);
+
+    const completeTimer = window.setTimeout(() => {
       onCompleteRef.current();
-    }, totalMs);
+    }, 8200);
+    timersRef.current.push(completeTimer);
 
     return () => {
-      window.clearTimeout(timer);
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
     };
   }, [isOpen, inaugurationKey, prefersReducedMotion]);
 
@@ -100,241 +280,516 @@ const NewLetterInaugurationOverlay: React.FC<NewLetterInaugurationOverlayProps> 
     return null;
   }
 
+  const isSealIntact = stage === 'arrival' || stage === 'seal';
+  const isSealBrokenOrLater =
+    stage === 'seal-break' ||
+    stage === 'opening' ||
+    stage === 'emerging' ||
+    stage === 'reveal' ||
+    stage === 'completion';
+  const isFlapOpen =
+    stage === 'opening' ||
+    stage === 'emerging' ||
+    stage === 'reveal' ||
+    stage === 'completion';
+  const isSheetSlidingOut = stage === 'emerging';
+  const isForegroundReveal = stage === 'reveal' || stage === 'completion';
+  const isCompletion = stage === 'completion';
+
+  let charIndex = 0;
+
   return (
     <motion.div
       key={`inauguration-${inaugurationKey}`}
       id="new-letter-inauguration-overlay"
       data-testid="new-letter-inauguration"
+      data-stage={stage}
+      data-flap-open={isFlapOpen ? 'true' : 'false'}
       data-reduced-motion={prefersReducedMotion ? 'true' : 'false'}
       role="status"
       aria-live="polite"
       aria-label="Inaugurating a new blank letter"
       initial={{ opacity: 0 }}
-      animate={
-        prefersReducedMotion
-          ? { opacity: [0, 1, 1, 0] }
-          : { opacity: [0, 1, 1, 1, 0] }
-      }
-      transition={
-        prefersReducedMotion
-          ? { duration: 0.42, times: [0, 0.25, 0.75, 1] }
-          : { duration: 3.5, times: [0, 0.1, 0.84, 0.92, 1], ease: EASE_OUT }
-      }
-      className="fixed inset-0 z-[45] flex items-center justify-center bg-[#2A1517]/62 backdrop-blur-[2px] p-4 select-none"
+      animate={{ opacity: 1 }}
+      transition={{ duration: prefersReducedMotion ? 0.16 : 0.75, ease: EASE_OUT }}
+      className="fixed inset-0 z-[45] flex flex-col items-center justify-center bg-[radial-gradient(circle_at_50%_45%,rgba(64,20,73,0.84)_0%,rgba(38,13,50,0.92)_64%,rgba(22,7,30,0.96)_100%)] backdrop-blur-[5px] p-4 sm:p-8 select-none overflow-hidden"
     >
       {prefersReducedMotion ? (
-        <div className="parchment-letter-sheet relative w-full max-w-sm rounded-2xl border border-[#C9A86A]/85 bg-[#F7EBD5] px-6 py-8 text-center shadow-[0_24px_60px_rgba(42,21,23,0.45)]">
+        <motion.div
+          initial={{ opacity: 0.75 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.2 }}
+          className="parchment-letter-sheet relative w-full max-w-sm rounded-2xl border border-[#C6A052]/90 bg-[#FFF8E9] px-7 py-8 text-center shadow-[0_24px_60px_rgba(38,13,50,0.55)]"
+        >
           <div
-            className="pointer-events-none absolute inset-[6px] rounded-[13px] border border-[#D6BD8A]/85"
+            className="pointer-events-none absolute inset-[6px] rounded-[13px] border border-[#E4C982]/85"
             aria-hidden="true"
           />
-          <p className="font-cormorant italic text-2xl font-medium text-[#76242B]">
-            A fresh letter awaits
+          <p className="font-cormorant italic text-2xl font-semibold text-[#64213F]">
+            {CHAPTER_HEADLINE}
           </p>
-          <p className="mt-1 font-label text-xs text-[#493126]/80">
-            Preparing your clean parchment sheet...
+          <p className="mt-2 font-label text-xs font-medium text-[#260D32]">
+            Your new LoveLet is ready.
           </p>
-        </div>
+        </motion.div>
       ) : (
-        <div className="relative flex flex-col items-center justify-center w-full max-w-[440px]">
-          {/* Stage 1 (0-0.4s): Golden Ambient Halo Glow */}
+        <div className="relative flex flex-col items-center justify-center w-full max-w-[540px]">
+          {/* Warm Champagne-Gold Ambient Halo Behind Stage Center */}
           <motion.div
             aria-hidden="true"
-            initial={{ opacity: 0, scale: 0.65 }}
-            animate={{ opacity: [0, 0.85, 0.75, 0.35, 0], scale: [0.65, 1.08, 1.15, 1.22, 1.28] }}
-            transition={{ duration: 3.4, times: [0, 0.14, 0.48, 0.82, 1], ease: EASE_OUT }}
+            initial={{ opacity: 0, scale: 0.72 }}
+            animate={{
+              opacity: isForegroundReveal ? 0.62 : 0.78,
+              scale: isForegroundReveal ? 1.15 : 1,
+            }}
+            transition={{ duration: 1.1, ease: EASE_OUT }}
             style={{ willChange: 'transform, opacity' }}
-            className="pointer-events-none absolute -inset-16 rounded-full bg-[radial-gradient(circle,rgba(255,244,210,0.68)_0%,rgba(201,168,106,0.34)_44%,transparent_72%)]"
+            className="pointer-events-none absolute inset-0 m-auto h-[340px] w-[340px] sm:h-[460px] sm:w-[460px] rounded-full bg-[radial-gradient(circle,rgba(228,201,130,0.34)_0%,rgba(198,160,82,0.16)_46%,transparent_72%)]"
           />
 
-          {/* Stage 3 (1.0-2.6s): Petals & Golden Sparkles along Curved Paths */}
+          {/* Subtle Faceted Golden Crystals & Royal Plum/Lavender Motes */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-visible"
+            className="pointer-events-none absolute inset-0 overflow-visible"
           >
-            {INAUGURATION_PARTICLES.map((particle) => {
-              const rad = (particle.angleDeg * Math.PI) / 180;
-              const midDist = particle.distance * 0.56;
-              const curveOffset = particle.id % 2 === 0 ? 18 : -18;
-              const endX = Math.cos(rad) * particle.distance;
-              const endY = Math.sin(rad) * particle.distance;
-              const midX = Math.cos(rad) * midDist + curveOffset;
-              const midY = Math.sin(rad) * midDist - Math.abs(curveOffset) * 0.6;
-
-              return (
-                <motion.span
-                  key={particle.id}
-                  initial={{ opacity: 0, x: 0, y: 0, scale: 0.4, rotate: 0 }}
-                  animate={{
-                    opacity: [0, 0.96, 0.88, 0],
-                    x: [0, midX, endX],
-                    y: [0, midY, endY],
-                    scale: [0.4, 1.08, 0.85],
-                    rotate: [0, curveOffset * 1.4, curveOffset * 2.5],
-                  }}
-                  transition={{
-                    duration: particle.duration,
-                    delay: particle.delay,
-                    ease: EASE_OUT,
-                    times: [0, 0.35, 1],
-                  }}
-                  style={{
-                    width: particle.size,
-                    height: particle.size,
-                    willChange: 'transform, opacity',
-                  }}
-                  className="absolute"
-                >
-                  {renderParticleShape(particle.kind)}
-                </motion.span>
-              );
-            })}
+            {AMBIENT_CRYSTALS.map((mote) => (
+              <motion.span
+                key={mote.id}
+                initial={{ opacity: 0, x: 0, y: 0, rotate: mote.rotateStart, scale: 0.6 }}
+                animate={{
+                  opacity: [0, 0.85, 0.65, 0],
+                  x: [0, mote.dx * 0.5, mote.dx],
+                  y: [0, mote.dy * 0.5, mote.dy],
+                  rotate: [mote.rotateStart, mote.rotateEnd],
+                  scale: [0.6, 1.05, 0.75],
+                }}
+                transition={{
+                  duration: mote.duration,
+                  delay: mote.delay,
+                  repeat: Infinity,
+                  repeatType: 'mirror',
+                  ease: 'easeInOut',
+                }}
+                style={{
+                  left: `${mote.xPercent}%`,
+                  top: `${mote.yPercent}%`,
+                  width: mote.size,
+                  height: mote.size,
+                  willChange: 'transform, opacity',
+                }}
+                className="absolute"
+              >
+                {renderGemOrPetal(mote.kind)}
+              </motion.span>
+            ))}
           </div>
 
-          {/* Stage 2-5: Vintage Parchment Envelope Opening into Emerging Blank Sheet */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.78, y: 30 }}
-            animate={{
-              opacity: [0, 1, 1, 1, 0],
-              scale: [0.78, 1, 1, 0.96, 0.9],
-              y: [30, 0, 0, 26, 44],
-            }}
-            transition={{
-              duration: 3.1,
-              delay: 0.35,
-              times: [0, 0.2, 0.66, 0.86, 1],
-              ease: EASE_OUT,
-            }}
-            style={{ willChange: 'transform, opacity', perspective: '900px' }}
-            className="relative w-[290px] sm:w-[360px] h-[196px] sm:h-[236px]"
+          {/* Single Stable Centered Stage Box (Envelope & Card Share Identical Horizontal + Vertical Origin) */}
+          <div
+            className="relative w-[308px] sm:w-[432px] h-[252px] sm:h-[316px] flex items-center justify-center"
+            style={{ perspective: '1200px' }}
           >
-            {/* Emerging Fresh Blank Letter Sheet sliding upward out of Envelope */}
+            {/* ENVELOPE LAYER (Centered via absolute inset-0 m-auto) */}
             <motion.div
-              data-testid="inauguration-emerging-sheet"
-              initial={{ opacity: 0, y: 42, scale: 0.82 }}
+              data-testid="inauguration-envelope"
+              initial={{ opacity: 0, scale: 0.82, y: 28, rotateX: 11, rotateY: -3 }}
               animate={{
-                opacity: [0, 0, 1, 1, 0.96],
-                y: [42, 42, -52, -32, -8],
-                scale: [0.82, 0.82, 0.96, 1.08, 1.18],
+                opacity: isForegroundReveal ? 0 : 1,
+                scale: isForegroundReveal ? 0.92 : stage === 'seal' ? 1.02 : 1,
+                y: isForegroundReveal ? 36 : isSheetSlidingOut ? 18 : 0,
+                rotateX: 0,
+                rotateY: 0,
               }}
               transition={{
-                duration: 3.2,
-                delay: 0.35,
-                times: [0, 0.42, 0.68, 0.86, 1],
-                ease: EASE_OUT,
-              }}
-              style={{ willChange: 'transform, opacity' }}
-              className="parchment-letter-sheet relative z-20 mx-auto w-[250px] sm:w-[310px] h-[178px] sm:h-[214px] rounded-xl border border-[#C9A86A]/85 bg-[#FFFDF8] px-6 py-6 shadow-[0_18px_42px_rgba(45,14,18,0.28)] overflow-hidden"
-            >
-              <div
-                className="pointer-events-none absolute inset-[6px] rounded-[9px] border border-[#D6BD8A]/80"
-                aria-hidden="true"
-              />
-              {/* Botanical miniature accent at corner of new blank sheet */}
-              <svg
-                viewBox="0 0 60 40"
-                className="pointer-events-none absolute top-3 right-3 h-7 w-10 opacity-75"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path d="M12 30C24 22 36 16 50 10" stroke="#7A1C24" strokeWidth="0.9" strokeOpacity="0.6" />
-                <ellipse cx="32" cy="18" rx="6" ry="2.8" transform="rotate(-24 32 18)" fill="#BCCBA9" stroke="#647452" strokeWidth="0.6" />
-                <circle cx="44" cy="12" r="3" fill="#F3BDCB" stroke="#7A1C24" strokeWidth="0.6" />
-              </svg>
-
-              {/* Fresh sheet lines symbolizing blank page ready for writing */}
-              <div className="mt-4 flex flex-col items-center text-center">
-                <span className="font-cormorant italic text-lg sm:text-xl font-medium text-[#76242B]">
-                  A New Letter Begins
-                </span>
-                <div className="mt-2.5 flex items-center gap-2 w-28">
-                  <span className="h-px flex-1 bg-[#C9A86A]/65" />
-                  <span className="text-[10px] text-[#B89458]">✦</span>
-                  <span className="h-px flex-1 bg-[#C9A86A]/65" />
-                </div>
-                <div className="mt-4 w-full space-y-2.5 opacity-40">
-                  <div className="h-px w-full bg-[#C9A86A]" />
-                  <div className="h-px w-5/6 mx-auto bg-[#C9A86A]" />
-                  <div className="h-px w-4/6 mx-auto bg-[#C9A86A]" />
-                </div>
-              </div>
-
-              {/* Stage 6 (3.15-3.45s): Final Golden Shimmer Sweep Across Paper */}
-              <motion.div
-                aria-hidden="true"
-                initial={{ x: '-130%', opacity: 0 }}
-                animate={{ x: ['-130%', '140%'], opacity: [0, 0.72, 0] }}
-                transition={{ duration: 0.72, delay: 2.75, ease: EASE_OUT }}
-                style={{ willChange: 'transform, opacity' }}
-                className="pointer-events-none absolute inset-y-0 w-2/3 -skew-x-12 bg-[linear-gradient(90deg,transparent_0%,rgba(255,248,220,0.75)_50%,transparent_100%)]"
-              />
-            </motion.div>
-
-            {/* Back Pocket & Parchment Frame of Vintage Envelope */}
-            <div className="absolute inset-0 z-10 rounded-xl border border-[#B89458]/85 bg-[#F5E9D5] shadow-[0_24px_60px_rgba(32,12,15,0.45)] overflow-hidden">
-              <div
-                className="pointer-events-none absolute inset-[6px] rounded-[9px] border border-[#D6BD8A]/85"
-                aria-hidden="true"
-              />
-              {/* Bottom Diagonal Envelope Pocket */}
-              <div
-                className="absolute inset-x-0 bottom-0 h-[56%] border-t border-[#C9A86A]/55 bg-[linear-gradient(180deg,#F2E1C4_0%,#EAD2AF_100%)]"
-                style={{ clipPath: 'polygon(0 28%, 50% 0%, 100% 28%, 100% 100%, 0% 100%)' }}
-              />
-            </div>
-
-            {/* Stage 4: Top Triangular Envelope Flap opening smoothly */}
-            <motion.div
-              initial={{ rotateX: 0 }}
-              animate={{ rotateX: [0, 0, -170, -170] }}
-              transition={{
-                duration: 2.3,
-                delay: 0.35,
-                times: [0, 0.56, 0.82, 1],
+                duration: isForegroundReveal ? 0.75 : 1.05,
                 ease: EASE_OUT,
               }}
               style={{
-                transformOrigin: 'top center',
-                backfaceVisibility: 'hidden',
-                willChange: 'transform',
-                clipPath: 'polygon(0 0, 100% 0, 50% 100%)',
+                willChange: 'transform, opacity',
+                transformStyle: 'preserve-3d',
               }}
-              className="absolute inset-x-0 top-0 z-30 h-[56%] rounded-t-xl border-t border-[#B89458]/80 bg-[linear-gradient(180deg,#F9EFDB_0%,#EAD2AF_100%)] shadow-[0_6px_14px_rgba(73,49,38,0.18)]"
-            />
-
-            {/* Stage 3: Burgundy Heart Wax Seal illuminating & dissolving into sparkles */}
-            <motion.div
-              aria-hidden="true"
-              initial={{ opacity: 0, scale: 0.7 }}
-              animate={{
-                opacity: [0, 1, 1, 1, 0],
-                scale: [0.7, 1, 1.14, 1.2, 0.25],
-              }}
-              transition={{
-                duration: 1.55,
-                delay: 0.45,
-                times: [0, 0.22, 0.6, 0.78, 1],
-                ease: EASE_OUT,
-              }}
-              style={{ willChange: 'transform, opacity' }}
-              className="absolute left-1/2 top-[48%] -translate-x-1/2 -translate-y-1/2 z-40"
+              className="absolute inset-0 m-auto w-[300px] sm:w-[410px] h-[196px] sm:h-[268px] overflow-visible"
             >
-              <div className="wax-seal-rose relative flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#5E1920] ring-2 ring-[#C9A86A]/70 shadow-[0_8px_20px_rgba(74,18,22,0.42)]">
-                <div className="absolute inset-[4px] rounded-full border border-[#D6BD8A]/65" />
-                <Heart className="h-5 w-5 text-[#FFF4E2] fill-[#FFF4E2]/20" strokeWidth={1.8} />
+              {/* 1. Envelope Inner Ivory-Parchment Chamber Lining (z-1) */}
+              <div
+                className="absolute inset-0 z-[1] rounded-2xl border border-[#C6A052]/90 bg-[linear-gradient(180deg,#EDE0C8_0%,#FBF2E1_100%)] shadow-[0_26px_64px_rgba(38,13,50,0.62)]"
+                aria-hidden="true"
+              >
+                <div className="pointer-events-none absolute inset-[6px] rounded-[12px] border border-[#E4C982]/70" />
               </div>
-            </motion.div>
-          </motion.div>
 
-          {/* Subtle Editorial Caption beneath Envelope */}
-          <motion.p
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: [0, 1, 1, 0], y: [8, 0, 0, -4] }}
-            transition={{ duration: 3.0, delay: 0.4, times: [0, 0.16, 0.8, 1] }}
-            className="mt-7 font-cormorant italic text-xl sm:text-2xl font-medium text-[#FFF4E2] tracking-wide drop-shadow-[0_2px_8px_rgba(20,6,8,0.65)]"
-          >
-            Unsealing a fresh LoveLet sheet...
-          </motion.p>
+              {/* 2. Physically Hinged Top Parchment Envelope Flap */}
+              {/* Apex sits mathematically at (205, 136) => 50% horizontal, 50.75% vertical */}
+              <motion.div
+                aria-hidden="true"
+                initial={{ rotateX: 0 }}
+                animate={{ rotateX: isFlapOpen ? -175 : 0 }}
+                transition={{ duration: 0.85, ease: EASE_OUT }}
+                style={{
+                  transformOrigin: 'top center',
+                  zIndex: isFlapOpen ? 3 : 26,
+                  willChange: 'transform',
+                }}
+                className="pointer-events-none absolute left-0 right-0 top-0 h-[55.5%]"
+              >
+                <svg
+                  viewBox="0 0 410 149"
+                  className="w-full h-full overflow-visible"
+                  preserveAspectRatio="none"
+                >
+                  <defs>
+                    <linearGradient id={`${uid}-top-flap`} x1="0.5" y1="0" x2="0.5" y2="1">
+                      <stop offset="0%" stopColor="#FFF8E9" />
+                      <stop offset="68%" stopColor="#F5E5C8" />
+                      <stop offset="100%" stopColor="#E6CE9E" />
+                    </linearGradient>
+                    <filter id={`${uid}-flap-shadow`} x="-10%" y="-10%" width="120%" height="135%">
+                      <feDropShadow
+                        dx="0"
+                        dy="4"
+                        stdDeviation="4.5"
+                        floodColor="#260D32"
+                        floodOpacity="0.28"
+                      />
+                    </filter>
+                  </defs>
+                  <path
+                    d="M 10 0 L 400 0 Q 410 0 407 8 L 222 130 Q 205 141 188 130 L 3 8 Q 0 0 10 0 Z"
+                    fill={`url(#${uid}-top-flap)`}
+                    filter={isFlapOpen ? undefined : `url(#${uid}-flap-shadow)`}
+                    stroke="#C6A052"
+                    strokeOpacity="0.88"
+                    strokeWidth="1.25"
+                  />
+                  <path
+                    d="M 24 7 L 194 120 Q 205 127 216 120 L 386 7"
+                    fill="none"
+                    stroke="#E4C982"
+                    strokeOpacity="0.65"
+                    strokeWidth="0.95"
+                  />
+                </svg>
+              </motion.div>
+
+              {/* 3. Front Folded Ivory-Parchment Envelope Pocket (Left, Right & Curved Bottom Intersection at 50%, 50.75%) */}
+              <div className="pointer-events-none absolute inset-0 z-[20] rounded-2xl overflow-hidden">
+                <svg
+                  viewBox="0 0 410 268"
+                  className="w-full h-full"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient id={`${uid}-side-left`} x1="0" y1="0" x2="1" y2="0.8">
+                      <stop offset="0%" stopColor="#FAF0DC" />
+                      <stop offset="100%" stopColor="#EAD6B4" />
+                    </linearGradient>
+                    <linearGradient id={`${uid}-side-right`} x1="1" y1="0" x2="0" y2="0.8">
+                      <stop offset="0%" stopColor="#F8ECDA" />
+                      <stop offset="100%" stopColor="#E6CFA9" />
+                    </linearGradient>
+                    <linearGradient id={`${uid}-bottom-pocket`} x1="0.5" y1="0" x2="0.5" y2="1">
+                      <stop offset="0%" stopColor="#FFF8E9" />
+                      <stop offset="65%" stopColor="#F4E3C5" />
+                      <stop offset="100%" stopColor="#E7CFA3" />
+                    </linearGradient>
+                    <filter id={`${uid}-pocket-shadow`} x="-10%" y="-15%" width="120%" height="135%">
+                      <feDropShadow
+                        dx="0"
+                        dy="-2.5"
+                        stdDeviation="3.5"
+                        floodColor="#260D32"
+                        floodOpacity="0.2"
+                      />
+                    </filter>
+                  </defs>
+
+                  <polygon
+                    points="0,4 205,138 0,264"
+                    fill={`url(#${uid}-side-left)`}
+                    stroke="#C6A052"
+                    strokeOpacity="0.55"
+                    strokeWidth="1"
+                  />
+                  <polygon
+                    points="410,4 205,138 410,264"
+                    fill={`url(#${uid}-side-right)`}
+                    stroke="#C6A052"
+                    strokeOpacity="0.55"
+                    strokeWidth="1"
+                  />
+                  <path
+                    d="M 0 268 L 185 128 Q 205 113 225 128 L 410 268 Z"
+                    fill={`url(#${uid}-bottom-pocket)`}
+                    filter={`url(#${uid}-pocket-shadow)`}
+                    stroke="#C6A052"
+                    strokeOpacity="0.78"
+                    strokeWidth="1.2"
+                  />
+
+                  {/* Subtle Gold Edge Filigree */}
+                  <g stroke="#C6A052" strokeOpacity="0.65" fill="none" strokeWidth="1.05">
+                    <path d="M 18 250 L 18 222 M 18 250 L 46 250" />
+                    <path d="M 392 250 L 392 222 M 392 250 L 364 250" />
+                  </g>
+                </svg>
+              </div>
+
+              {/* 4. Exact Relative Center Seal Mount — Static Flex Anchor Prevents Framer Transform from Overwriting CSS Translate */}
+              <div
+                data-testid="inauguration-wax-seal-anchor"
+                className="pointer-events-none absolute inset-x-0 z-[32] flex justify-center"
+                style={{ top: '50.75%' }}
+              >
+                <div className="-translate-y-1/2 relative flex items-center justify-center">
+                  {isSealIntact && (
+                    <motion.div
+                      data-testid="inauguration-wax-seal"
+                      initial={{ scale: 0.85, opacity: 0 }}
+                      animate={{
+                        scale: stage === 'seal' ? 1.07 : 1,
+                        opacity: 1,
+                      }}
+                      transition={{ duration: 0.55, ease: EASE_OUT }}
+                      style={{ willChange: 'transform, opacity' }}
+                      className="relative flex items-center justify-center"
+                    >
+                      {stage === 'seal' && (
+                        <motion.span
+                          initial={{ opacity: 0, scale: 0.9 }}
+                          animate={{ opacity: [0.3, 0.92, 0.45], scale: [0.92, 1.28, 1.38] }}
+                          transition={{ duration: 0.9, ease: EASE_OUT }}
+                          className="absolute h-20 w-20 rounded-full bg-[radial-gradient(circle,rgba(228,201,130,0.62)_0%,transparent_72%)]"
+                        />
+                      )}
+                      <div className="relative overflow-hidden rounded-full">
+                        <HeartWaxSealGraphic uid={uid} />
+                        {stage === 'seal' && (
+                          <motion.span
+                            initial={{ x: '-120%', opacity: 0 }}
+                            animate={{ x: '130%', opacity: [0, 0.88, 0] }}
+                            transition={{ duration: 0.72, ease: EASE_OUT }}
+                            style={{ willChange: 'transform, opacity' }}
+                            className="pointer-events-none absolute inset-0 -skew-x-12 bg-[linear-gradient(90deg,transparent_0%,rgba(255,248,233,0.72)_50%,transparent_100%)]"
+                          />
+                        )}
+                      </div>
+                    </motion.div>
+                  )}
+
+                  {isSealBrokenOrLater && (
+                    <div className="relative flex items-center justify-center">
+                      {stage === 'seal-break' && (
+                        <motion.div
+                          initial={{ opacity: 1, scale: 1.07 }}
+                          animate={{ opacity: 0, scale: 0.4 }}
+                          transition={{ duration: 0.48, ease: EASE_OUT }}
+                          style={{ willChange: 'transform, opacity' }}
+                        >
+                          <HeartWaxSealGraphic uid={`${uid}-crack`} cracked />
+                        </motion.div>
+                      )}
+
+                      {SEAL_CRYSTAL_RELEASE.map((crystal) => {
+                        const rad = (crystal.angleDeg * Math.PI) / 180;
+                        const dx = Math.cos(rad) * crystal.distance;
+                        const dy = Math.sin(rad) * crystal.distance;
+                        return (
+                          <motion.span
+                            key={crystal.id}
+                            initial={{ opacity: 0, x: 0, y: 0, scale: 0.35 }}
+                            animate={{
+                              opacity: [0, 0.96, 0.8, 0],
+                              x: [0, dx * 0.55, dx],
+                              y: [0, dy * 0.55, dy],
+                              scale: [0.35, 1.05, 0.75],
+                              rotate: [0, 40],
+                            }}
+                            transition={{
+                              duration: 1.45,
+                              delay: crystal.delay,
+                              ease: EASE_OUT,
+                            }}
+                            style={{
+                              width: crystal.size,
+                              height: crystal.size,
+                              willChange: 'transform, opacity',
+                            }}
+                            className="absolute"
+                          >
+                            {renderGemOrPetal(crystal.kind)}
+                          </motion.span>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* 5. Initial Parchment Sheet Sliding Upward Out of Open Inner Chamber (z-14 between lining & front pocket) */}
+              {isSheetSlidingOut && (
+                <motion.div
+                  data-testid="inauguration-emerging-sheet"
+                  initial={{ opacity: 0, y: 66, scale: 0.85 }}
+                  animate={{ opacity: 1, y: -58, scale: 0.96 }}
+                  transition={{ duration: 0.95, ease: EASE_OUT }}
+                  style={{ willChange: 'transform, opacity' }}
+                  className="parchment-letter-sheet pointer-events-none absolute inset-x-5 sm:inset-x-6 top-2 z-[14] h-[176px] sm:h-[228px] rounded-xl border border-[#C6A052]/95 bg-[#FFF8E9] px-6 py-5 shadow-[0_18px_40px_rgba(38,13,50,0.4)]"
+                >
+                  <div
+                    className="pointer-events-none absolute inset-[6px] rounded-[9px] border border-[#E4C982]/85"
+                    aria-hidden="true"
+                  />
+                  <div className="mt-4 flex flex-col items-center opacity-60">
+                    <span className="h-px w-20 bg-[#C6A052]" />
+                    <span className="my-2 text-xs text-[#64213F]">♡</span>
+                    <span className="h-px w-28 bg-[#C6A052]/75" />
+                  </div>
+                </motion.div>
+              )}
+            </motion.div>
+
+            {/* 6. FOREGROUND REVEAL CARD — Perfectly Centered at Stage Geometric Origin (inset-0 m-auto) */}
+            {isForegroundReveal && (
+              <div className="absolute inset-0 z-[40] flex items-center justify-center">
+                <motion.div
+                  data-testid="inauguration-emerging-sheet"
+                  initial={{ opacity: 0.9, y: -14, scale: 0.9 }}
+                  animate={{
+                    opacity: isCompletion ? 0.96 : 1,
+                    y: 0,
+                    scale: 1,
+                  }}
+                  transition={{ duration: 0.85, ease: EASE_OUT }}
+                  style={{ willChange: 'transform, opacity' }}
+                  className="parchment-letter-sheet relative w-[304px] sm:w-[432px] rounded-2xl border border-[#C6A052]/95 bg-[#FFF8E9] px-6 sm:px-10 py-10 sm:py-12 shadow-[0_28px_72px_rgba(38,13,50,0.62)] overflow-hidden text-center"
+                >
+                  {/* Double Antique & Champagne Gold Paper Border */}
+                  <div
+                    className="pointer-events-none absolute inset-[7px] rounded-[12px] border border-[#E4C982]/90"
+                    aria-hidden="true"
+                  />
+                  <div
+                    className="pointer-events-none absolute inset-[11px] rounded-[9px] border border-[#C6A052]/28"
+                    aria-hidden="true"
+                  />
+
+                  {/* Delicate Restrained Botanical Accents on Diagonal Corners */}
+                  <motion.svg
+                    viewBox="0 0 80 60"
+                    initial={{ opacity: 0, scale: 0.86 }}
+                    animate={{ opacity: 0.88, scale: 1 }}
+                    transition={{ duration: 0.65, delay: 0.2, ease: EASE_OUT }}
+                    className="pointer-events-none absolute top-2.5 right-3 h-10 w-12 sm:h-12 sm:w-14"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path d="M16 44C30 34 46 22 66 12" stroke="#64213F" strokeWidth="1" strokeOpacity="0.65" />
+                    <ellipse cx="38" cy="28" rx="6.5" ry="2.8" transform="rotate(-24 38 28)" fill="#BCCBA9" stroke="#647452" strokeWidth="0.7" />
+                    <ellipse cx="52" cy="20" rx="5.5" ry="2.4" transform="rotate(-12 52 20)" fill="#C9D7BE" stroke="#647452" strokeWidth="0.7" />
+                    <circle cx="62" cy="14" r="3" fill="#9C78A9" stroke="#64213F" strokeWidth="0.7" />
+                  </motion.svg>
+
+                  <motion.svg
+                    viewBox="0 0 80 60"
+                    initial={{ opacity: 0, scale: 0.86 }}
+                    animate={{ opacity: 0.88, scale: 1 }}
+                    transition={{ duration: 0.65, delay: 0.28, ease: EASE_OUT }}
+                    className="pointer-events-none absolute bottom-2.5 left-3 h-10 w-12 sm:h-12 sm:w-14 rotate-180"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path d="M16 44C30 34 46 22 66 12" stroke="#64213F" strokeWidth="1" strokeOpacity="0.65" />
+                    <ellipse cx="38" cy="28" rx="6.5" ry="2.8" transform="rotate(-24 38 28)" fill="#BCCBA9" stroke="#647452" strokeWidth="0.7" />
+                    <circle cx="62" cy="14" r="3" fill="#9C78A9" stroke="#64213F" strokeWidth="0.7" />
+                  </motion.svg>
+
+                  {/* Soft Warm Golden Light Sweep Across Foreground Parchment */}
+                  <motion.div
+                    aria-hidden="true"
+                    initial={{ x: '-130%', opacity: 0 }}
+                    animate={{ x: ['-130%', '140%'], opacity: [0, 0.72, 0] }}
+                    transition={{ duration: 1.15, delay: 0.28, ease: EASE_OUT }}
+                    style={{ willChange: 'transform, opacity' }}
+                    className="pointer-events-none absolute inset-y-0 w-2/3 -skew-x-12 bg-[linear-gradient(90deg,transparent_0%,rgba(228,201,130,0.52)_50%,transparent_100%)]"
+                  />
+
+                  {/* Deep Royal-Plum Burgundy Headline Revealed Gradually Character by Character */}
+                  <p
+                    aria-label={CHAPTER_HEADLINE}
+                    className="relative z-10 font-cormorant italic font-semibold text-[27px] sm:text-[36px] leading-snug text-[#401449] tracking-[0.015em]"
+                  >
+                    {CHAPTER_WORDS.map((word, wIdx) => (
+                      <React.Fragment key={`${word}-${wIdx}`}>
+                        <span className="inline-block whitespace-nowrap" aria-hidden="true">
+                          {Array.from(word).map((ch, cIdx) => {
+                            const idx = charIndex++;
+                            return (
+                              <motion.span
+                                key={`${wIdx}-${cIdx}`}
+                                initial={{ opacity: 0, y: 6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{
+                                  duration: 0.34,
+                                  delay: 0.22 + idx * 0.042,
+                                  ease: EASE_OUT,
+                                }}
+                                className="inline-block"
+                              >
+                                {ch}
+                              </motion.span>
+                            );
+                          })}
+                        </span>
+                        {wIdx < CHAPTER_WORDS.length - 1 ? ' ' : null}
+                      </React.Fragment>
+                    ))}
+                  </p>
+
+                  {/* Antique-Gold Engraved Heart Motif Underneath */}
+                  <motion.div
+                    initial={{ opacity: 0, scaleX: 0.7 }}
+                    animate={{ opacity: 1, scaleX: 1 }}
+                    transition={{ duration: 0.55, delay: 0.95, ease: EASE_OUT }}
+                    className="relative z-10 mx-auto mt-4 flex items-center justify-center gap-3 max-w-[170px]"
+                    aria-hidden="true"
+                  >
+                    <span className="h-px flex-1 bg-[#C6A052]/80" />
+                    <svg viewBox="0 0 24 24" className="h-4 w-4 text-[#C6A052]" fill="currentColor">
+                      <path d="M12 20.6C12 20.6 4 15 4 9.2C4 6.5 6.1 4.5 8.6 4.5C10.1 4.5 11.4 5.3 12 6.5C12.6 5.3 13.9 4.5 15.4 4.5C17.9 4.5 20 6.5 20 9.2C20 15 12 20.6 12 20.6Z" />
+                    </svg>
+                    <span className="h-px flex-1 bg-[#C6A052]/80" />
+                  </motion.div>
+
+                  {/* Final Gentle Gold Shimmer Flourish on Completion */}
+                  {isCompletion && (
+                    <motion.p
+                      initial={{ opacity: 0, y: 5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.45, ease: EASE_OUT }}
+                      className="relative z-10 mt-4 font-headline text-sm sm:text-base font-medium text-[#64213F]"
+                    >
+                      Crafted with care on LoveLet ✦
+                    </motion.p>
+                  )}
+                </motion.div>
+              </div>
+            )}
+          </div>
+
+          {/* High-Contrast Champagne-Ivory Stage Subtitle with Subtle Deep-Plum Vignette Backdrop */}
+          <div className="mt-6 sm:mt-8 min-h-[56px] flex items-center justify-center px-2">
+            <motion.p
+              key={STAGE_SUBTITLES[stage]}
+              data-testid="inauguration-subtitle"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, ease: EASE_OUT }}
+              className="rounded-full border border-[#C6A052]/35 bg-[#260D32]/72 px-6 py-2 text-center font-cormorant italic font-medium text-[20px] sm:text-[24px] leading-snug text-[#FFF8E9] tracking-wide shadow-[0_8px_24px_rgba(14,4,20,0.65)]"
+            >
+              {STAGE_SUBTITLES[stage]}
+            </motion.p>
+          </div>
         </div>
       )}
     </motion.div>
