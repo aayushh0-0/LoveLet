@@ -115,22 +115,22 @@ const Header = React.memo(() => {
     <header className="relative z-30 w-full px-3 sm:px-6 pt-3 pb-2 bg-transparent">
       <nav
         aria-label="LoveLet primary navigation"
-        className="lovelet-parchment-surface lovelet-letterhead-frame relative mx-auto w-full max-w-[1380px] rounded-[20px] sm:rounded-[24px] border border-[#B89458]/80 px-4 sm:px-6 lg:px-8 py-1.5 sm:py-2 overflow-visible"
+        className="lovelet-parchment-surface lovelet-letterhead-frame relative mx-auto w-full max-w-[1440px] rounded-[22px] sm:rounded-[28px] border border-[#B89458]/80 px-4 sm:px-7 lg:px-9 py-2 sm:py-2.5 lg:py-3 overflow-visible"
       >
-        {/* Fine Double Antique & Champagne Gold Borders */}
+        {/* Fine Double Antique & Champagne Gold Borders (Stitch Parchment Letterhead Aesthetic) */}
         <div
-          className="pointer-events-none absolute inset-[4px] rounded-[16px] sm:rounded-[20px] border border-[#D6BD8A]/85"
+          className="pointer-events-none absolute inset-[5px] rounded-[17px] sm:rounded-[23px] border border-[#D6BD8A]/85"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute inset-[7px] rounded-[13px] sm:rounded-[17px] border border-[#A67C52]/20"
+          className="pointer-events-none absolute inset-[8px] rounded-[14px] sm:rounded-[20px] border border-[#A67C52]/20"
           aria-hidden="true"
         />
 
         {/* Delicate Botanical Corner Sprig (Left Edge) */}
         <svg
           viewBox="0 0 140 240"
-          className="pointer-events-none hidden sm:block absolute -left-5 top-1/2 -translate-y-1/2 h-[76px] w-[42px] lg:h-[88px] lg:w-[48px] z-20 opacity-90"
+          className="pointer-events-none hidden sm:block absolute -left-6 top-1/2 -translate-y-1/2 h-[92px] w-[50px] lg:h-[112px] lg:w-[60px] z-20 opacity-90"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
@@ -149,7 +149,7 @@ const Header = React.memo(() => {
         {/* Subtle Champagne-Gold Ornamental Corner Flourish (Top Right) */}
         <svg
           viewBox="0 0 64 64"
-          className="pointer-events-none hidden sm:block absolute top-1.5 right-2 h-6 w-6 opacity-75"
+          className="pointer-events-none hidden sm:block absolute top-2 right-2.5 h-7 w-7 lg:h-8 lg:w-8 opacity-75"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
@@ -162,7 +162,7 @@ const Header = React.memo(() => {
         {/* Subtle Champagne-Gold Ornamental Corner Flourish (Bottom Right) */}
         <svg
           viewBox="0 0 64 64"
-          className="pointer-events-none hidden sm:block absolute bottom-1.5 right-2 h-6 w-6 opacity-75"
+          className="pointer-events-none hidden sm:block absolute bottom-2 right-2.5 h-7 w-7 lg:h-8 lg:w-8 opacity-75"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
@@ -172,36 +172,36 @@ const Header = React.memo(() => {
           <circle cx="48" cy="50" r="1.75" fill="#D6BD8A" stroke="#B89458" strokeWidth="0.6" />
         </svg>
 
-        {/* Single-Row Three-Section Header: Brand Left | Navigation Center | Account Controls Right */}
-        <div className="relative z-10 flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] gap-2 lg:gap-4">
-          {/* 1. LEFT — Brand Logo + Optional Compact Tagline */}
+        {/* Single-Row Three-Section Header: Prominent Brand Left | Centered Navigation | Account Controls Right */}
+        <div className="relative z-10 flex items-center justify-between md:grid md:grid-cols-[minmax(0,1.2fr)_auto_minmax(0,1fr)] gap-3 lg:gap-5">
+          {/* 1. LEFT — Prominent LoveLet Logo + Divider + Readable Serif Tagline */}
           <div className="md:justify-self-start flex items-center shrink-0 min-w-0">
             <Link
               to="/"
               onClick={() => setIsMenuOpen(false)}
               aria-label="LoveLet - Home"
-              className="flex items-center gap-2.5 sm:gap-3 shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A86A] rounded-xl pr-1"
+              className="flex items-center gap-3 sm:gap-3.5 lg:gap-4 shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A86A] rounded-xl pr-1"
             >
               <img
                 src={LOVELET_LOGO_SRC}
                 alt="LoveLet"
-                className="h-[44px] sm:h-[50px] lg:h-[56px] w-auto max-w-none object-contain select-none drop-shadow-[0_2px_4px_rgba(100,44,50,0.06)] transition-transform duration-200 group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                className="h-[54px] sm:h-[66px] md:h-[72px] lg:h-[84px] w-auto max-w-none object-contain select-none -my-1 sm:-my-1.5 drop-shadow-[0_2px_4px_rgba(100,44,50,0.08)] transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
               />
 
-              {/* Thin Vertical Antique-Gold Divider */}
+              {/* Intentional Vertical Antique-Gold Divider */}
               <span
-                className="hidden xl:inline-block h-8 w-px bg-gradient-to-b from-transparent via-[#B89458]/85 to-transparent shrink-0"
+                className="hidden xl:inline-block h-11 lg:h-12 w-px bg-gradient-to-b from-transparent via-[#B89458]/90 to-transparent shrink-0"
                 aria-hidden="true"
               />
 
-              {/* Subtle Brand Tagline beside Logo on Wide Desktop */}
-              <span className="hidden xl:inline-flex items-center gap-1.5 shrink-0">
-                <span className="font-cormorant italic font-medium text-[16px] 2xl:text-[18px] leading-tight text-[#642C32] tracking-[0.015em] whitespace-nowrap">
+              {/* Cohesive Tagline Beside Logo on Desktop */}
+              <span className="hidden xl:inline-flex items-center gap-2 shrink-0">
+                <span className="font-cormorant italic font-medium text-[19px] 2xl:text-[22px] leading-tight text-[#642C32] tracking-[0.015em] whitespace-nowrap">
                   A little love, in every letter.
                 </span>
                 <svg
                   viewBox="0 0 24 24"
-                  className="h-3 w-3 text-[#B89458] shrink-0 opacity-90"
+                  className="h-3.5 w-3.5 text-[#B89458] shrink-0 opacity-95"
                   fill="currentColor"
                   aria-hidden="true"
                 >
@@ -245,7 +245,7 @@ const Header = React.memo(() => {
             })}
           </div>
 
-          {/* 3. RIGHT — Desktop Account Controls (rendered in third grid column) */}
+          {/* 3. RIGHT — Desktop Account Controls */}
           {/* Desktop / Tablet Account Controls */}
           <div className="hidden md:flex md:justify-self-end items-center gap-2 shrink-0">
             {isAuthenticated ? (

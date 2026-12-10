@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CloudLetter } from '@letters/shared';
 import Layout from '../components/layout/Layout';
-import { lettersApi } from '../lib/api';
+import { ApiRequestError, lettersApi } from '../lib/api';
 import CreatePage from '../pages/Create';
 import GalleryPage from '../pages/Gallery';
 import HomePage from '../pages/Home';
@@ -133,6 +133,14 @@ describe('LoveLet Stitch Navbar, New Page Animation & New Letter Reset', () => {
     expect(nav).toContainElement(homeBrandLink);
     expect(homeBrandLink).toContainElement(logoImg);
     expect(logoImg.getAttribute('src')).toBe('/assets/brand/lovelet-logo.png');
+    expect(logoImg.className).toContain('lg:h-[84px]');
+    expect(logoImg.className).toContain('w-auto');
+    expect(logoImg.className).toContain('object-contain');
+
+    const taglineEl = screen.getByText('A little love, in every letter.');
+    expect(taglineEl.className).toContain('font-cormorant');
+    expect(taglineEl.className).toContain('italic');
+    expect(taglineEl.className).toContain('text-[19px]');
     expect(nav).toHaveTextContent('A little love, in every letter.');
 
     expect(screen.getByRole('link', { name: /^Home$/i })).toHaveAttribute('href', '/');
@@ -303,17 +311,23 @@ describe('LoveLet Stitch Navbar, New Page Animation & New Letter Reset', () => {
     expect(useEditorStore.getState().recipientName).toBe('Eleanor Updated');
     expect(useEditorStore.getState().cloudLetterId).toBe(existingLetter.id);
 
-    // Confirm Start New Letter -> flushes pending cloud save before resetting
+    // Confirm Start New Letter -> flushes pending cloud save before resetting & starting inauguration
     fireEvent.click(document.getElementById('btn-new-letter')!);
     fireEvent.click(document.getElementById('btn-confirm-new-letter')!);
 
-    // Resolve the flushed save
+    // Animation must NOT start while cloud save is still pending
     expect(updateSpy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('new-letter-inauguration')).not.toBeInTheDocument();
+
+    // Resolve the flushed save -> resets blank draft cleanly and starts inauguration
     await act(async () => {
       delayedSaveResolvers.shift()?.(existingLetter);
       await Promise.resolve();
       await Promise.resolve();
     });
+
+    expect(screen.getByTestId('new-letter-inauguration')).toBeInTheDocument();
+    expect(document.getElementById('btn-new-letter')).toBeDisabled();
 
     const resetState = useEditorStore.getState();
     expect(resetState.draftSessionId).not.toBe(originalSessionId);
@@ -333,5 +347,100 @@ describe('LoveLet Stitch Navbar, New Page Animation & New Letter Reset', () => {
     } finally {
       useAuthStore.setState({ initialize: originalInitialize });
     }
+  });
+
+  it('aborts reset and does not play inauguration animation if cloud save fails before switching', async () => {
+    const existingLetter = makeCloudLetter();
+    const originalInitialize = useAuthStore.getState().initialize;
+
+    useAuthStore.setState({
+      user: {
+        id: 'user-1',
+        email: 'clara@example.com',
+        fullName: 'Clara Vance',
+        avatarUrl: null,
+      },
+      session: { access_token: 'mock-token' } as never,
+      status: 'authenticated',
+      isConfigured: true,
+      initialize: () => () => {},
+    });
+
+    try {
+      vi.spyOn(lettersApi, 'list').mockResolvedValue([existingLetter]);
+      vi.spyOn(lettersApi, 'get').mockResolvedValue(existingLetter);
+      vi.spyOn(lettersApi, 'update').mockRejectedValue(
+        new ApiRequestError(500, 'INTERNAL_ERROR', 'Cloud server error')
+      );
+
+      renderApp('/create?letterId=11111111-1111-4111-8111-111111111111');
+      await waitFor(() => {
+        expect((document.getElementById('input-recipient') as HTMLInputElement).value).toBe('Eleanor');
+      });
+
+      fireEvent.change(document.getElementById('input-recipient')!, {
+        target: { value: 'Unsaved Important Name' },
+      });
+
+      fireEvent.click(document.getElementById('btn-new-letter')!);
+      fireEvent.click(document.getElementById('btn-confirm-new-letter')!);
+
+      await waitFor(() => {
+        expect(screen.getByRole('alert')).toBeInTheDocument();
+      });
+
+      expect(screen.queryByTestId('new-letter-inauguration')).not.toBeInTheDocument();
+      expect(useEditorStore.getState().cloudLetterId).toBe(existingLetter.id);
+      expect(useEditorStore.getState().recipientName).toBe('Unsaved Important Name');
+    } finally {
+      useAuthStore.setState({ initialize: originalInitialize });
+    }
+  });
+
+  it('completes inauguration sequence, cleans up overlay, focuses cursor, and respects prefers-reduced-motion', () => {
+    vi.useFakeTimers();
+    renderApp('/create');
+
+    fireEvent.change(document.getElementById('input-body')!, {
+      target: { value: 'Old content before reset.' },
+    });
+
+    fireEvent.click(document.getElementById('btn-new-letter')!);
+    fireEvent.click(document.getElementById('btn-confirm-new-letter')!);
+
+    const inauguration = screen.getByTestId('new-letter-inauguration');
+    expect(inauguration).toHaveAttribute('data-reduced-motion', 'false');
+    expect(screen.getByTestId('inauguration-emerging-sheet')).toBeInTheDocument();
+    expect(document.getElementById('btn-new-letter')).toBeDisabled();
+
+    act(() => {
+      vi.advanceTimersByTime(3600);
+    });
+
+    expect(screen.queryByTestId('new-letter-inauguration')).not.toBeInTheDocument();
+    expect(document.getElementById('btn-new-letter')).not.toBeDisabled();
+    expect((document.getElementById('input-body') as HTMLTextAreaElement).value).toBe('');
+
+    // Editor works immediately after inauguration completes
+    fireEvent.change(document.getElementById('input-body')!, {
+      target: { value: 'First sentence of the newly inaugurated letter.' },
+    });
+    expect(document.getElementById('preview-body')).toHaveTextContent(
+      'First sentence of the newly inaugurated letter.'
+    );
+
+    // Reduced motion triggers concise calm transition without elaborate envelope theater
+    useUIStore.getState().setReducedMotion(true);
+    fireEvent.click(document.getElementById('btn-new-letter')!);
+    fireEvent.click(document.getElementById('btn-confirm-new-letter')!);
+
+    const reducedInauguration = screen.getByTestId('new-letter-inauguration');
+    expect(reducedInauguration).toHaveAttribute('data-reduced-motion', 'true');
+    expect(screen.queryByTestId('inauguration-emerging-sheet')).not.toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.queryByTestId('new-letter-inauguration')).not.toBeInTheDocument();
   });
 });

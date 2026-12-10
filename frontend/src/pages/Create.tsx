@@ -15,6 +15,7 @@ import CreateGuestWarningModal from '../components/editor/CreateGuestWarningModa
 import DraftRecoveryBanner from '../components/editor/DraftRecoveryBanner';
 import EnvelopeModal from '../components/editor/EnvelopeModal';
 import LetterPreviewDesk from '../components/editor/LetterPreviewDesk';
+import NewLetterInaugurationOverlay from '../components/editor/NewLetterInaugurationOverlay';
 import { StickerArtworkLayer } from '../components/editor/StickerCanvasLayer';
 import type { DecorativeElementAsset } from '../components/editor/elementsCatalog';
 import {
@@ -74,6 +75,8 @@ const CreatePage = React.memo(() => {
   const [isResettingLetter, setIsResettingLetter] = React.useState(false);
   const [newLetterError, setNewLetterError] = React.useState<string | null>(null);
   const [newLetterTabResetNonce, setNewLetterTabResetNonce] = React.useState(0);
+  const [inaugurationKey, setInaugurationKey] = React.useState(0);
+  const [isInauguratingNewLetter, setIsInauguratingNewLetter] = React.useState(false);
   const [decorToggles, setDecorToggles] = React.useState<EditorDecorToggles>({
     showStamp: true,
     showFloral: true,
@@ -669,9 +672,10 @@ const CreatePage = React.memo(() => {
   };
 
   const handleRequestNewLetter = React.useCallback(() => {
+    if (isResettingLetter || isInauguratingNewLetter) return;
     setNewLetterError(null);
     setIsNewLetterConfirmOpen(true);
-  }, []);
+  }, [isResettingLetter, isInauguratingNewLetter]);
 
   const handleCancelNewLetter = React.useCallback(() => {
     if (isResettingLetter) return;
@@ -679,8 +683,20 @@ const CreatePage = React.memo(() => {
     setIsNewLetterConfirmOpen(false);
   }, [isResettingLetter]);
 
+  const handleInaugurationComplete = React.useCallback(() => {
+    setIsInauguratingNewLetter(false);
+    setCloudNotice(
+      isAuthenticated
+        ? 'Started a fresh letter. Your previous letter remains saved in My Letters.'
+        : 'Started a fresh blank letter.'
+    );
+    window.requestAnimationFrame(() => {
+      messageInputRef.current?.focus({ preventScroll: true });
+    });
+  }, [isAuthenticated]);
+
   const handleConfirmNewLetter = async () => {
-    if (isResettingLetter) return;
+    if (isResettingLetter || isInauguratingNewLetter) return;
     setIsResettingLetter(true);
     setNewLetterError(null);
 
@@ -694,7 +710,7 @@ const CreatePage = React.memo(() => {
       if (shouldFlushCloud) {
         const saved = await saveNow();
         const postSaveState = useEditorStore.getState();
-        if (!saved && (postSaveState.cloudSaveStatus === 'error' || postSaveState.cloudSaveStatus === 'conflict')) {
+        if (!saved || postSaveState.cloudSaveStatus === 'error' || postSaveState.cloudSaveStatus === 'conflict') {
           setNewLetterError(
             postSaveState.cloudSaveError ||
               'Unable to save your current letter before switching. Please retry saving first.'
@@ -729,16 +745,14 @@ const CreatePage = React.memo(() => {
       });
       setNewLetterTabResetNonce((prev) => prev + 1);
       setIsNewLetterConfirmOpen(false);
+      setCloudNotice(null);
 
       if (location.search) {
         navigate('/create', { replace: true });
       }
 
-      setCloudNotice(
-        isAuthenticated
-          ? 'Started a fresh letter. Your previous letter remains saved in My Letters.'
-          : 'Started a fresh blank letter.'
-      );
+      setInaugurationKey((prev) => prev + 1);
+      setIsInauguratingNewLetter(true);
     } finally {
       setIsResettingLetter(false);
     }
@@ -1039,6 +1053,7 @@ const CreatePage = React.memo(() => {
                 onContinueToEnvelope={handleOpenEnvelope}
                 onPublishLetter={handlePublishClick}
                 onNewLetter={handleRequestNewLetter}
+                isNewLetterBusy={isResettingLetter || isInauguratingNewLetter}
                 resetTabNonce={newLetterTabResetNonce}
               />
             </aside>
@@ -1237,6 +1252,12 @@ const CreatePage = React.memo(() => {
         instantExit={isAuthModalOpen}
         onSignIn={handleWarningSignIn}
         onContinueLocally={handleWarningContinueLocally}
+      />
+
+      <NewLetterInaugurationOverlay
+        isOpen={isInauguratingNewLetter}
+        inaugurationKey={inaugurationKey}
+        onComplete={handleInaugurationComplete}
       />
 
       <ConfirmActionModal

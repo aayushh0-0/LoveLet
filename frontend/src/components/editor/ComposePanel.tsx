@@ -95,6 +95,7 @@ interface ComposePanelProps {
   onContinueToEnvelope: () => void;
   onPublishLetter: () => void;
   onNewLetter?: () => void;
+  isNewLetterBusy?: boolean;
   resetTabNonce?: number;
 }
 
@@ -165,6 +166,7 @@ const ComposePanel: React.FC<ComposePanelProps> = React.memo(({
   onContinueToEnvelope,
   onPublishLetter,
   onNewLetter,
+  isNewLetterBusy = false,
   resetTabNonce = 0,
 }) => {
   const [activeTab, setActiveTab] = React.useState<EditorTabId>('details');
@@ -274,8 +276,9 @@ const ComposePanel: React.FC<ComposePanelProps> = React.memo(({
             <button
               type="button"
               id="btn-new-letter"
+              disabled={isNewLetterBusy}
               onClick={onNewLetter}
-              className="btn-vintage-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-[12.5px] whitespace-nowrap shrink-0"
+              className="btn-vintage-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-[12.5px] whitespace-nowrap shrink-0 disabled:opacity-60"
             >
               <FilePlus2 className="h-3.5 w-3.5 text-[#D6BD8A]" aria-hidden="true" />
               <span>New Letter</span>
