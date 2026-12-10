@@ -89,7 +89,7 @@ const FeatureStrip: React.FC = () => {
   return (
     <div
       ref={containerRef}
-      aria-label="Aesthetic Letters highlights"
+      aria-label="LoveLet highlights"
       className="w-full max-w-[740px] mx-auto mt-10 sm:mt-12"
     >
       <div className="grid grid-cols-2 sm:grid-cols-4 items-center gap-y-4 sm:gap-y-0">

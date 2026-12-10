@@ -1,0 +1,183 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LoveLet — Vintage Brand Header</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'butter-cream': '#FFF6D0',
+        'parchment': '#F5E9D5',
+        'forest-green': '#2D5A27',
+        'hot-pink': '#FF3EA5',
+        'antique-gold': '#C9A86A',
+        'sage': '#D8E3D1',
+        'primary': '#2D5A27',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D8E3D1',
+        'on-primary-container': '#0A3909',
+        'secondary': '#C9A86A',
+        'on-secondary': '#261900',
+        'secondary-container': '#FFEFD6',
+        'on-secondary-container': '#412D00',
+        'tertiary': '#FF3EA5',
+        'on-tertiary': '#3D0022',
+        'tertiary-container': '#FFD9E5',
+        'on-tertiary-container': '#3D0022',
+        'surface': '#FFF6D0',
+        'surface-parchment': '#F5E9D5',
+        'surface-container-low': '#FBEFDB',
+        'surface-container': '#EDE1CD',
+        'surface-container-highest': '#FFFBFF',
+        'on-surface': '#201B0F',
+        'on-surface-variant': '#4D4637',
+        'outline': '#7F7666',
+        'outline-variant': '#D0C5B2',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"EB Garamond"', 'sans-serif'],
+        'script': ['"Dancing Script"', 'sans-serif'],
+        'headline': ['"EB Garamond"', 'sans-serif'],
+        'title': ['"Quicksand"', 'sans-serif'],
+        'body': ['"EB Garamond"', 'sans-serif'],
+        'label': ['"Quicksand"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['42px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '500' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'script-lg': ['36px', { lineHeight: '44px', letterSpacing: '0px', fontWeight: '600' }],
+        'script-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '600' }],
+        'script-md': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'page-turn': '300ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'page-turn': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'page-turn': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500;1,600&amp;family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&amp;display=swap" rel="stylesheet">
+  <style>
+    /* Continuous Warm Parchment Canvas */
+    .lovelet-parchment-surface {
+      background-color: #F7EBD5;
+      background-image:
+        radial-gradient(ellipse at 28% 20%, rgba(255, 250, 240, 0.55) 0%, transparent 62%),
+        radial-gradient(ellipse at 82% 85%, rgba(214, 189, 138, 0.12) 0%, transparent 58%),
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.76' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='0.032'/%3E%3C/svg%3E");
+    }
+
+    /* Subtle Ambient Paper Depth for the Letterhead */
+    .lovelet-letterhead-frame {
+      box-shadow:
+        0 6px 20px -10px rgba(100, 44, 50, 0.10),
+        inset 0 1px 0 rgba(255, 251, 244, 0.72);
+    }
+
+    .font-cormorant {
+      font-family: 'Cormorant Garamond', 'EB Garamond', Georgia, serif;
+    }
+  </style>
+</head>
+<body class="lovelet-parchment-surface px-12 py-10 antialiased">
+  <header aria-label="LoveLet brand header" class="lovelet-letterhead-frame relative mx-auto w-full max-w-[1184px] h-[240px] rounded-[34px] border border-[#B89458]/80 px-10 overflow-visible flex items-center">
+    <!-- Delicate Double-Line Antique & Champagne Gold Borders -->
+    <div class="pointer-events-none absolute inset-[6px] rounded-[28px] border border-[#D6BD8A]/85"></div>
+    <div class="pointer-events-none absolute inset-[9px] rounded-[25px] border border-[#A67C52]/20"></div>
+
+    <!-- Delicate Botanical Corner Sprig (Left Edge) -->
+    <svg viewBox="0 0 140 240" class="pointer-events-none absolute -left-7 top-2 h-[236px] w-[128px] z-20 opacity-90" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M18 232C26 196 34 162 42 126C48 96 58 68 74 44" stroke="#A67C52" stroke-width="1.1" stroke-linecap="round" stroke-opacity="0.75"></path>
+      <path d="M40 132C28 118 20 106 16 92" stroke="#A67C52" stroke-width="0.95" stroke-linecap="round" stroke-opacity="0.7"></path>
+      <circle cx="16" cy="146" r="13" fill="#B94B4E" fill-opacity="0.82" stroke="#642C32" stroke-width="0.85" stroke-opacity="0.7"></circle>
+      <path d="M10 142C14 138 20 139 23 144" stroke="#642C32" stroke-width="0.75" stroke-opacity="0.5"></path>
+      <path d="M48 116C44 96 52 78 66 68C68 88 60 106 48 116Z" fill="#BCCBA9" fill-opacity="0.86" stroke="#6E7C5B" stroke-width="0.85" stroke-opacity="0.8"></path>
+      <path d="M48 116L61 78" stroke="#6E7C5B" stroke-width="0.65" stroke-opacity="0.6"></path>
+      <path d="M62 84C64 66 74 52 90 44C88 62 78 76 62 84Z" fill="#C7D5B6" fill-opacity="0.88" stroke="#6E7C5B" stroke-width="0.85" stroke-opacity="0.8"></path>
+      <path d="M62 84L82 52" stroke="#6E7C5B" stroke-width="0.65" stroke-opacity="0.6"></path>
+      <path d="M36 188C28 176 26 162 34 152C42 164 42 178 36 188Z" fill="#BCCBA9" fill-opacity="0.82" stroke="#6E7C5B" stroke-width="0.8" stroke-opacity="0.75"></path>
+    </svg>
+
+    <!-- Subtle Champagne-Gold Ornamental Corner Flourish (Top Right) -->
+    <svg viewBox="0 0 64 64" class="pointer-events-none absolute top-3.5 right-4 h-11 w-11 opacity-75" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M52 10C40 10 30 10 20 10" stroke="#B89458" stroke-width="0.9" stroke-linecap="round"></path>
+      <path d="M52 10C52 20 52 30 52 42" stroke="#B89458" stroke-width="0.9" stroke-linecap="round"></path>
+      <circle cx="48" cy="14" r="1.75" fill="#D6BD8A" stroke="#B89458" stroke-width="0.6"></circle>
+    </svg>
+
+    <!-- Subtle Champagne-Gold Ornamental Corner Flourish (Bottom Right) -->
+    <svg viewBox="0 0 64 64" class="pointer-events-none absolute bottom-3.5 right-4 h-11 w-11 opacity-75" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M52 54C40 54 30 54 20 54" stroke="#B89458" stroke-width="0.9" stroke-linecap="round"></path>
+      <path d="M52 54C52 44 52 34 52 22" stroke="#B89458" stroke-width="0.9" stroke-linecap="round"></path>
+      <circle cx="48" cy="50" r="1.75" fill="#D6BD8A" stroke="#B89458" stroke-width="0.6"></circle>
+    </svg>
+
+    <!-- Main Two-Section Horizontal Composition -->
+    <div class="relative z-10 flex w-full items-center">
+
+      <!-- LEFT SECTION (33%): Seamless Transparent Official LoveLet Logo -->
+      <div class="w-[33%] shrink-0 flex items-center justify-center pr-6">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrAMSTF0lFcFibzxpVwFAtZAN0vQ17wS2Q9yoKHfe5T5_gjaIvY7lbnANSXF62tACDb64uMUm8Xd9XRmHZSR_FgPXKSUyK5A0jO8SqY3VEcWjCktwKiEx_eTUWc9ikDukdFbcy7OKfcIKT_tLCYRsL505YMiqW0z_Ax4xlkTnI7UBiTTtTY9ZusN69pMyTFFC8eR9C0ZKQQZNA72WlFCkp4SdA55tM7hfYBBCte81rPI7ZmdVrShevRnO3zam-OFST1gCQ" alt="LoveLet official brand logo" class="h-[282px] w-auto max-w-none object-contain select-none -my-6 drop-shadow-[0_2px_4px_rgba(100,44,50,0.06)]">
+      </div>
+
+      <!-- Thin Vertical Antique-Gold Divider -->
+      <div class="h-[144px] w-px bg-gradient-to-b from-transparent via-[#B89458]/85 to-transparent shrink-0" aria-hidden="true"></div>
+
+      <!-- RIGHT SECTION (67%): Brand Tagline in Deep Warm Burgundy & Gold Sparkle -->
+      <div class="flex-1 flex items-center justify-center px-12">
+        <div class="inline-flex items-center gap-4">
+          <p data-design-text-token="display-lg" class="font-cormorant italic font-medium text-[42px] leading-[1.2] text-[#642C32] tracking-[0.015em] whitespace-nowrap">
+            A little love, in every letter.
+          </p>
+          <!-- Subtle Antique & Champagne Gold Four-Pointed Sparkle -->
+          <svg viewBox="0 0 24 24" class="h-5 w-5 text-[#B89458] shrink-0 opacity-90" fill="currentColor" aria-hidden="true">
+            <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z"></path>
+          </svg>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+
+</body></html>

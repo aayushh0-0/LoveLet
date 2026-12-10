@@ -57,10 +57,11 @@ describe('Navbar & Template Gallery Integration', () => {
     renderWithLayout('/gallery');
 
     const nav = screen.getByRole('navigation', {
-      name: /Aesthetic Letters primary navigation/i,
+      name: /LoveLet primary navigation/i,
     });
     expect(nav).toBeInTheDocument();
-    expect(screen.getByText('Heirloom Digital Stationery Studio')).toBeInTheDocument();
+    expect(screen.getByAltText('LoveLet')).toBeInTheDocument();
+    expect(screen.getAllByText('A little love, in every letter.').length).toBeGreaterThanOrEqual(1);
 
     const homeLink = screen.getByRole('link', { name: /^Home$/i });
     const galleryLink = screen.getByRole('link', { name: /^Gallery$/i });
@@ -232,7 +233,7 @@ describe('Navbar & Template Gallery Integration', () => {
     const { rerender } = renderWithLayout('/');
 
     const heroSeal = screen.getByRole('button', {
-      name: /Aesthetic Letters burgundy wax seal emblem/i,
+      name: /LoveLet burgundy wax seal emblem/i,
     });
     expect(heroSeal).toHaveClass('wax-seal-idle');
     fireEvent.click(heroSeal);
@@ -254,7 +255,7 @@ describe('Navbar & Template Gallery Integration', () => {
       );
 
       expect(
-        screen.getByRole('button', { name: /Aesthetic Letters burgundy wax seal emblem/i })
+        screen.getByRole('button', { name: /LoveLet burgundy wax seal emblem/i })
       ).not.toHaveClass('wax-seal-idle');
       expect(screen.getByRole('button', { name: /Browse Templates/i })).toBeEnabled();
     } finally {

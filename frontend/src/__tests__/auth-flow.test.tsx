@@ -216,7 +216,7 @@ describe('Phase 2 Frontend Auth & Guest Editing Flows', () => {
     );
 
     expect(
-      screen.getByRole('navigation', { name: /Aesthetic Letters primary navigation/i })
+      screen.getByRole('navigation', { name: /LoveLet primary navigation/i })
     ).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: /Sign In to Your Keepsake Box/i })

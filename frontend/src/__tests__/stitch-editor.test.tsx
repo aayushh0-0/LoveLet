@@ -114,6 +114,7 @@ describe('Stitch Studio Editor Integration', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: /Add Page/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Create New Page/i }));
     expect(document.getElementById('page-badge-panel')).toHaveTextContent('Page 2 of 2');
     expect(document.getElementById('sheet-page-number')).toHaveTextContent('Sheet II');
 

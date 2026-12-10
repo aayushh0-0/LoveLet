@@ -52,7 +52,7 @@ const SignInLetterContent: React.FC<SignInLetterContentProps> = ({
         <div className="flex items-center justify-center gap-3 w-full max-w-[270px] mb-2">
           <span className="h-px flex-1 bg-[#C9A86A]/80" aria-hidden="true" />
           <span className="font-label text-[10px] sm:text-[10.5px] font-bold tracking-[0.26em] text-[#3C3325]/90 uppercase whitespace-nowrap">
-            Aesthetic Letters
+            LoveLet
           </span>
           <span className="h-px flex-1 bg-[#C9A86A]/80" aria-hidden="true" />
         </div>

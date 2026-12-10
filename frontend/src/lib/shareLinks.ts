@@ -84,7 +84,7 @@ export function buildWhatsAppShareUrl(
 ): string {
   const recipientPart = recipientName?.trim() ? ` for ${recipientName.trim()}` : '';
   const titlePart = letterTitle?.trim() ? ` — "${letterTitle.trim()}"` : '';
-  const text = `I crafted a handwritten digital keepsake${recipientPart}${titlePart} on Aesthetic Letters. Break the wax seal to open it here: ${shareUrl}`;
+  const text = `I crafted a handwritten digital keepsake${recipientPart}${titlePart} on LoveLet. Break the wax seal to open it here: ${shareUrl}`;
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 

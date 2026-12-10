@@ -154,7 +154,7 @@ const Heartseal: React.FC<HeartsealProps> = React.memo(({
                     isApology ? 'text-[#495639]' : 'text-[#76242B]'
                   }`}
                 >
-                  <span>AESTHETIC LETTERS</span>
+                  <span>LOVELET</span>
                   <span>ONE HEART</span>
                 </div>
 
@@ -221,7 +221,7 @@ const Heartseal: React.FC<HeartsealProps> = React.memo(({
                         fontWeight="bold"
                         opacity="0.85"
                       >
-                        AESTHETIC
+                        LOVELET
                       </text>
                       <text
                         x="58"
@@ -317,7 +317,7 @@ const Heartseal: React.FC<HeartsealProps> = React.memo(({
                 <div className="h-px w-24 bg-[#C9A86A]/70 my-0.5" />
 
                 <p className="font-label text-[9px] font-bold tracking-[0.18em] text-[#3C3325]/75 uppercase">
-                  AESTHETIC LETTERS · MADE WITH LOVE
+                  LOVELET · MADE WITH LOVE
                 </p>
               </div>
             </div>

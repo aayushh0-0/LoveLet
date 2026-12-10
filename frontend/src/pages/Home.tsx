@@ -328,7 +328,7 @@ const HomePage = React.memo(() => {
             <button
               type="button"
               onClick={handleSealPress}
-              aria-label="Aesthetic Letters burgundy wax seal emblem"
+              aria-label="LoveLet burgundy wax seal emblem"
               className={`wax-seal-rose relative z-10 flex h-16 w-16 sm:h-[72px] sm:w-[72px] items-center justify-center overflow-hidden rounded-full border-2 border-[#5E1920] ring-2 ring-[#C9A86A]/45 shadow-[0_10px_22px_rgba(73,49,38,0.28)] cursor-pointer transition-all duration-300 hover:-translate-y-0.5 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A86A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7E8CF] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100 ${
                 prefersReducedMotion ? '' : 'wax-seal-idle'
               } ${isSealPressed ? 'scale-[0.93]' : ''}`.trim()}

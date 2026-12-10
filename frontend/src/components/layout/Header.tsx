@@ -34,6 +34,8 @@ interface NavLinkItem {
   Icon: LucideIcon;
 }
 
+const LOVELET_LOGO_SRC = '/assets/brand/lovelet-logo.png';
+
 const NAV_LINKS: NavLinkItem[] = [
   { to: '/', label: 'Home', Icon: HomeIcon },
   { to: '/gallery', label: 'Gallery', Icon: Layers },
@@ -112,215 +114,105 @@ const Header = React.memo(() => {
   return (
     <header className="relative z-30 w-full px-3 sm:px-6 pt-3 pb-2 bg-transparent">
       <nav
-        aria-label="Aesthetic Letters primary navigation"
-        className="navbar-parchment relative mx-auto w-full max-w-[1380px] rounded-[18px] border-[1.5px] border-[#C9A86A] px-3 sm:px-4 lg:px-5 py-2 sm:py-2.5 overflow-visible"
+        aria-label="LoveLet primary navigation"
+        className="lovelet-parchment-surface lovelet-letterhead-frame relative mx-auto w-full max-w-[1380px] rounded-[20px] sm:rounded-[24px] border border-[#B89458]/80 px-4 sm:px-6 lg:px-8 py-1.5 sm:py-2 overflow-visible"
       >
-        {/* Fine Antique-Gold Inner Double Border */}
+        {/* Fine Double Antique & Champagne Gold Borders */}
         <div
-          className="pointer-events-none absolute inset-[4px] rounded-[16px] border border-[#C9A86A]/45"
+          className="pointer-events-none absolute inset-[4px] rounded-[16px] sm:rounded-[20px] border border-[#D6BD8A]/85"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute inset-[7px] rounded-[13px] sm:rounded-[17px] border border-[#A67C52]/20"
           aria-hidden="true"
         />
 
-        {/* Top-Left Botanical Corner Illustration */}
+        {/* Delicate Botanical Corner Sprig (Left Edge) */}
         <svg
-          viewBox="0 0 180 84"
-          className="pointer-events-none absolute top-0 left-0 w-24 h-12 sm:w-40 sm:h-20 opacity-85"
+          viewBox="0 0 140 240"
+          className="pointer-events-none hidden sm:block absolute -left-5 top-1/2 -translate-y-1/2 h-[76px] w-[42px] lg:h-[88px] lg:w-[48px] z-20 opacity-90"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
         >
-          <path d="M-4 6C26 12 52 16 84 8" stroke="#8F733A" strokeWidth="1" strokeOpacity="0.5" />
-          <path d="M8 2C24 22 22 46 10 66" stroke="#8F733A" strokeWidth="1" strokeOpacity="0.45" />
-          <ellipse
-            cx="26"
-            cy="14"
-            rx="10"
-            ry="4.5"
-            transform="rotate(-18 26 14)"
-            fill="#D8E3D1"
-            stroke="#6C9D62"
-            strokeWidth="0.6"
-          />
-          <ellipse
-            cx="48"
-            cy="13"
-            rx="9"
-            ry="4"
-            transform="rotate(14 48 13)"
-            fill="#D8E3D1"
-            stroke="#6C9D62"
-            strokeWidth="0.6"
-          />
-          <ellipse
-            cx="70"
-            cy="10"
-            rx="8"
-            ry="3.5"
-            transform="rotate(-12 70 10)"
-            fill="#E8C9B5"
-            stroke="#C9A86A"
-            strokeWidth="0.6"
-          />
-          <ellipse
-            cx="16"
-            cy="30"
-            rx="9"
-            ry="4"
-            transform="rotate(-58 16 30)"
-            fill="#D8E3D1"
-            stroke="#6C9D62"
-            strokeWidth="0.6"
-          />
-          <ellipse
-            cx="13"
-            cy="50"
-            rx="8"
-            ry="3.5"
-            transform="rotate(-76 13 50)"
-            fill="#C9D7BE"
-            stroke="#6C9D62"
-            strokeWidth="0.6"
-          />
-          <circle cx="38" cy="8" r="3" fill="#FFD9E5" stroke="#C9A86A" strokeWidth="0.5" />
+          <path d="M18 232C26 196 34 162 42 126C48 96 58 68 74 44" stroke="#A67C52" strokeWidth="1.1" strokeLinecap="round" strokeOpacity="0.75" />
+          <path d="M40 132C28 118 20 106 16 92" stroke="#A67C52" strokeWidth="0.95" strokeLinecap="round" strokeOpacity="0.7" />
+          <circle cx="16" cy="146" r="13" fill="#B94B4E" fillOpacity="0.82" stroke="#642C32" strokeWidth="0.85" strokeOpacity="0.7" />
+          <path d="M10 142C14 138 20 139 23 144" stroke="#642C32" strokeWidth="0.75" strokeOpacity="0.5" />
+          <path d="M48 116C44 96 52 78 66 68C68 88 60 106 48 116Z" fill="#BCCBA9" fillOpacity="0.86" stroke="#6E7C5B" strokeWidth="0.85" strokeOpacity="0.8" />
+          <path d="M48 116L61 78" stroke="#6E7C5B" strokeWidth="0.65" strokeOpacity="0.6" />
+          <path d="M62 84C64 66 74 52 90 44C88 62 78 76 62 84Z" fill="#C7D5B6" fillOpacity="0.88" stroke="#6E7C5B" strokeWidth="0.85" strokeOpacity="0.8" />
+          <path d="M62 84L82 52" stroke="#6E7C5B" strokeWidth="0.65" strokeOpacity="0.6" />
+          <path d="M36 188C28 176 26 162 34 152C42 164 42 178 36 188Z" fill="#BCCBA9" fillOpacity="0.82" stroke="#6E7C5B" strokeWidth="0.8" strokeOpacity="0.75" />
         </svg>
 
-        {/* Top-Right Botanical Corner Illustration */}
+        {/* Subtle Champagne-Gold Ornamental Corner Flourish (Top Right) */}
         <svg
-          viewBox="0 0 180 84"
-          className="pointer-events-none absolute top-0 right-0 w-24 h-12 sm:w-40 sm:h-20 opacity-85"
+          viewBox="0 0 64 64"
+          className="pointer-events-none hidden sm:block absolute top-1.5 right-2 h-6 w-6 opacity-75"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
         >
-          <path d="M184 6C154 12 128 16 96 8" stroke="#8F733A" strokeWidth="1" strokeOpacity="0.5" />
-          <path d="M172 2C156 22 158 46 170 66" stroke="#8F733A" strokeWidth="1" strokeOpacity="0.45" />
-          <ellipse
-            cx="154"
-            cy="14"
-            rx="10"
-            ry="4.5"
-            transform="rotate(18 154 14)"
-            fill="#D8E3D1"
-            stroke="#6C9D62"
-            strokeWidth="0.6"
-          />
-          <ellipse
-            cx="132"
-            cy="13"
-            rx="9"
-            ry="4"
-            transform="rotate(-14 132 13)"
-            fill="#D8E3D1"
-            stroke="#6C9D62"
-            strokeWidth="0.6"
-          />
-          <ellipse
-            cx="110"
-            cy="10"
-            rx="8"
-            ry="3.5"
-            transform="rotate(12 110 10)"
-            fill="#E8C9B5"
-            stroke="#C9A86A"
-            strokeWidth="0.6"
-          />
-          <ellipse
-            cx="164"
-            cy="30"
-            rx="9"
-            ry="4"
-            transform="rotate(58 164 30)"
-            fill="#D8E3D1"
-            stroke="#6C9D62"
-            strokeWidth="0.6"
-          />
-          <ellipse
-            cx="167"
-            cy="50"
-            rx="8"
-            ry="3.5"
-            transform="rotate(76 167 50)"
-            fill="#C9D7BE"
-            stroke="#6C9D62"
-            strokeWidth="0.6"
-          />
-          <circle cx="142" cy="8" r="3" fill="#FFD9E5" stroke="#C9A86A" strokeWidth="0.5" />
+          <path d="M52 10C40 10 30 10 20 10" stroke="#B89458" strokeWidth="0.9" strokeLinecap="round" />
+          <path d="M52 10C52 20 52 30 52 42" stroke="#B89458" strokeWidth="0.9" strokeLinecap="round" />
+          <circle cx="48" cy="14" r="1.75" fill="#D6BD8A" stroke="#B89458" strokeWidth="0.6" />
         </svg>
 
-        {/* Main Left-to-Right Content Row */}
-        <div className="relative z-10 flex items-center justify-between gap-2 lg:gap-4">
-          {/* 1. Circular Burgundy Wax Seal Logo + Brand Identity */}
-          <Link
-            to="/"
-            onClick={() => setIsMenuOpen(false)}
-            aria-label="Aesthetic Letters - Home"
-            className="flex items-center gap-2.5 sm:gap-3.5 shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A86A] rounded-xl pr-1"
-          >
-            {/* Deep Burgundy Circular Wax Seal with Gold Ribbon Tails */}
-            <div className="relative flex items-center justify-center shrink-0">
-              <svg
-                viewBox="0 0 36 18"
-                className="pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 w-7 sm:w-8 h-3.5 sm:h-4"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
+        {/* Subtle Champagne-Gold Ornamental Corner Flourish (Bottom Right) */}
+        <svg
+          viewBox="0 0 64 64"
+          className="pointer-events-none hidden sm:block absolute bottom-1.5 right-2 h-6 w-6 opacity-75"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <path d="M52 54C40 54 30 54 20 54" stroke="#B89458" strokeWidth="0.9" strokeLinecap="round" />
+          <path d="M52 54C52 44 52 34 52 22" stroke="#B89458" strokeWidth="0.9" strokeLinecap="round" />
+          <circle cx="48" cy="50" r="1.75" fill="#D6BD8A" stroke="#B89458" strokeWidth="0.6" />
+        </svg>
+
+        {/* Single-Row Three-Section Header: Brand Left | Navigation Center | Account Controls Right */}
+        <div className="relative z-10 flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] gap-2 lg:gap-4">
+          {/* 1. LEFT — Brand Logo + Optional Compact Tagline */}
+          <div className="md:justify-self-start flex items-center shrink-0 min-w-0">
+            <Link
+              to="/"
+              onClick={() => setIsMenuOpen(false)}
+              aria-label="LoveLet - Home"
+              className="flex items-center gap-2.5 sm:gap-3 shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A86A] rounded-xl pr-1"
+            >
+              <img
+                src={LOVELET_LOGO_SRC}
+                alt="LoveLet"
+                className="h-[44px] sm:h-[50px] lg:h-[56px] w-auto max-w-none object-contain select-none drop-shadow-[0_2px_4px_rgba(100,44,50,0.06)] transition-transform duration-200 group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+              />
+
+              {/* Thin Vertical Antique-Gold Divider */}
+              <span
+                className="hidden xl:inline-block h-8 w-px bg-gradient-to-b from-transparent via-[#B89458]/85 to-transparent shrink-0"
                 aria-hidden="true"
-              >
-                <path d="M14 0C12 6 8 12 5 16" stroke="#C9A86A" strokeWidth="2" strokeLinecap="round" />
-                <path d="M22 0C23 7 25 12 27 16" stroke="#B59150" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-              <div className="wax-seal-rose relative flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full border-2 border-[#5E1920]/85 ring-2 ring-[#C9A86A]/45 transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
-                <div className="absolute inset-[4px] rounded-full border border-[#C9A86A]/50" />
-                <svg
-                  viewBox="0 0 24 24"
-                  className="h-5 w-5 relative z-10"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  aria-hidden="true"
-                >
-                  <path d="M12 19V6" stroke="#E5C281" strokeWidth="1.3" strokeLinecap="round" />
-                  <path
-                    d="M12 14C9.2 13.5 7.5 11.8 7.5 9.8C9.6 9.8 11.4 11.4 12 14Z"
-                    fill="#E5C281"
-                    fillOpacity="0.85"
-                  />
-                  <path
-                    d="M12 12C14.8 11.5 16.5 9.8 16.5 7.8C14.4 7.8 12.6 9.4 12 12Z"
-                    fill="#E5C281"
-                    fillOpacity="0.85"
-                  />
-                  <path
-                    d="M12 8.5C10.5 7.5 10.2 5.8 11.2 4.5C12.5 5.4 12.8 7 12 8.5Z"
-                    fill="#E5C281"
-                    fillOpacity="0.9"
-                  />
-                </svg>
-              </div>
-            </div>
+              />
 
-            <div className="hidden sm:block md:hidden lg:block h-8 w-px bg-[#C9A86A]/50" aria-hidden="true" />
-
-            <div className="flex flex-col">
-              <div className="flex items-center gap-1.5">
-                <span className="font-script text-[20px] sm:text-[24px] lg:text-[27px] leading-none font-bold text-[#3C3325] tracking-tight transition-colors group-hover:text-[#76242B]">
-                  Aesthetic Letters
+              {/* Subtle Brand Tagline beside Logo on Wide Desktop */}
+              <span className="hidden xl:inline-flex items-center gap-1.5 shrink-0">
+                <span className="font-cormorant italic font-medium text-[16px] 2xl:text-[18px] leading-tight text-[#642C32] tracking-[0.015em] whitespace-nowrap">
+                  A little love, in every letter.
                 </span>
                 <svg
-                  viewBox="0 0 16 16"
-                  className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#C9A86A] shrink-0"
+                  viewBox="0 0 24 24"
+                  className="h-3 w-3 text-[#B89458] shrink-0 opacity-90"
                   fill="currentColor"
                   aria-hidden="true"
                 >
-                  <path d="M8 0L9.8 6.2L16 8L9.8 9.8L8 16L6.2 9.8L0 8L6.2 6.2L8 0Z" />
+                  <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z" />
                 </svg>
-              </div>
-              <span className="hidden sm:block md:hidden lg:block font-headline text-[11px] lg:text-[12px] text-[#3C3325]/80 tracking-wide mt-0.5">
-                Heirloom Digital Stationery Studio
               </span>
-            </div>
-          </Link>
+            </Link>
+          </div>
 
-          {/* 2. Desktop / Tablet Navigation Links */}
-          <div className="hidden md:flex items-center gap-1 rounded-xl border border-[#C9A86A]/50 bg-[#EFE1C8]/55 px-1.5 py-1 shadow-[inset_0_1px_2px_rgba(73,49,38,0.08)]">
+          {/* 2. CENTER — Navigation Links */}
+          <div className="hidden md:flex md:justify-self-center items-center gap-1 rounded-xl border border-[#C9A86A]/55 bg-[#EFE1C8]/55 px-1.5 py-1 shadow-[inset_0_1px_2px_rgba(73,49,38,0.08)]">
             {NAV_LINKS.map(({ to, label, Icon }, idx) => {
               const isActive = isRouteActive(to);
               const isCreateLink = to === '/create';
@@ -353,8 +245,9 @@ const Header = React.memo(() => {
             })}
           </div>
 
-          {/* 3. Desktop / Tablet User Profile Dropdown, Notifications & Auth Actions */}
-          <div className="hidden md:flex items-center gap-2 shrink-0">
+          {/* 3. RIGHT — Desktop Account Controls (rendered in third grid column) */}
+          {/* Desktop / Tablet Account Controls */}
+          <div className="hidden md:flex md:justify-self-end items-center gap-2 shrink-0">
             {isAuthenticated ? (
               <>
                 <div ref={profileMenuRef} className="relative">
@@ -523,7 +416,7 @@ const Header = React.memo(() => {
             </div>
           </div>
 
-          {/* Mobile Menu Toggle Button */}
+          {/* Mobile Menu Toggle Button (Right) */}
           <button
             type="button"
             className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#C9A86A]/75 bg-[#FFFDF4]/90 text-[#3C3325] hover:bg-[#EFE0C2] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#76242B]/45"
@@ -556,6 +449,19 @@ const Header = React.memo(() => {
                 aria-hidden="true"
               />
               <div className="relative z-10 flex flex-col gap-1.5">
+                <div className="flex items-center justify-center gap-1.5 pb-1.5 mb-1 border-b border-[#B89458]/35">
+                  <span className="font-cormorant italic font-medium text-[16px] text-[#642C32]">
+                    A little love, in every letter.
+                  </span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-3 w-3 text-[#B89458] shrink-0"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z" />
+                  </svg>
+                </div>
                 {NAV_LINKS.map(({ to, label, Icon }) => {
                   const isActive = isRouteActive(to);
                   return (

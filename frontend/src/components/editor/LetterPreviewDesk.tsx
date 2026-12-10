@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlignCenter,
   AlignLeft,
@@ -35,6 +35,8 @@ import { useReducedMotion } from '../../hooks/useMedia';
 import FallingParticles from '../FallingParticles';
 import WaxSeal from '../ui/WaxSeal';
 import type { EditorDecorToggles } from './ComposePanel';
+import ConfirmActionModal from './ConfirmActionModal';
+import NewPageRevealOverlay from './NewPageRevealOverlay';
 import {
   resolveFontOption,
   resolvePaperLabel,
@@ -208,10 +210,61 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = React.memo(({
   const [linkLabel, setLinkLabel] = React.useState('');
   const [linkUrl, setLinkUrl] = React.useState('');
   const [linkError, setLinkError] = React.useState<string | null>(null);
+  const [isAddPageConfirmOpen, setIsAddPageConfirmOpen] = React.useState(false);
+  const [revealNonce, setRevealNonce] = React.useState(0);
+  const [revealPageId, setRevealPageId] = React.useState<string | null>(null);
+  const [isRevealingNewPage, setIsRevealingNewPage] = React.useState(false);
 
   const headingMenuRef = React.useRef<HTMLDivElement | null>(null);
   const linkPopoverRef = React.useRef<HTMLDivElement | null>(null);
   const letterSheetRef = React.useRef<HTMLElement | null>(null);
+  const prevPageCountRef = React.useRef(pages.length);
+  const pendingNewPageRevealRef = React.useRef(false);
+
+  React.useEffect(() => {
+    const prevCount = prevPageCountRef.current;
+    prevPageCountRef.current = pages.length;
+
+    if (pendingNewPageRevealRef.current && pages.length > prevCount) {
+      pendingNewPageRevealRef.current = false;
+      setRevealPageId(activePage.id);
+      setIsRevealingNewPage(true);
+      setRevealNonce((prev) => prev + 1);
+      window.requestAnimationFrame(() => {
+        onFocusBodyInput?.();
+      });
+    } else if (pages.length <= prevCount) {
+      pendingNewPageRevealRef.current = false;
+    }
+  }, [pages.length, activePage.id, onFocusBodyInput]);
+
+  React.useEffect(() => {
+    if (!isRevealingNewPage || revealNonce === 0) return undefined;
+    const durationMs = prefersReducedMotion ? 160 : 1850;
+    const timer = window.setTimeout(() => {
+      setIsRevealingNewPage(false);
+      setRevealPageId(null);
+    }, durationMs);
+    return () => window.clearTimeout(timer);
+  }, [isRevealingNewPage, revealNonce, prefersReducedMotion]);
+
+  const handleOpenAddPageConfirm = () => {
+    if (isRevealingNewPage) return;
+    setIsAddPageConfirmOpen(true);
+  };
+
+  const handleCancelAddPageConfirm = () => {
+    setIsAddPageConfirmOpen(false);
+  };
+
+  const handleConfirmAddPage = () => {
+    if (isRevealingNewPage) return;
+    pendingNewPageRevealRef.current = true;
+    setIsAddPageConfirmOpen(false);
+    onAddPage();
+  };
+
+  const isAnimatingCurrentSheet = isRevealingNewPage && revealPageId === activePage.id;
 
   const {
     liveOverride,
@@ -710,26 +763,72 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = React.memo(({
         </div>
       </div>
 
-      {/* Centerpiece: Large Realistic Parchment Sheet (overflow-visible outer holds Layer 6 handles; inner clips clip Layer 1-5 at page bounds) */}
+      {/* Centerpiece: Large Realistic Parchment Sheet (overflow-visible outer holds Layer 6 handles; inner clips Layer 1-5 at page bounds) */}
       <div className="flex-1 flex items-center justify-center py-0.5">
-        <article
-          ref={letterSheetRef}
-          id="letter-sheet"
-          data-template-theme={templateId}
-          onPointerDown={handleSheetPointerDown}
-          className={`parchment-letter-sheet relative w-full ${
+        <div
+          className={`relative w-full ${
             isFullscreenPreview ? 'max-w-[760px]' : 'max-w-[680px]'
-          } mx-auto rounded-lg border border-[#C9A86A]/75 px-6 sm:px-14 md:px-16 pt-14 sm:pt-20 pb-10 sm:pb-14 min-h-[540px] sm:min-h-[680px] flex flex-col justify-between overflow-visible transition-colors duration-300 ${
-            activePage.backgroundConfig.texture === 'paper-dots' ? 'paper-texture' : ''
-          }`}
-          style={{
-            backgroundColor: sheetColor,
-            backgroundImage: `url("${sheetImageUrl}")`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center top',
-            backgroundRepeat: 'no-repeat',
-          }}
+          } mx-auto`}
         >
+          <NewPageRevealOverlay
+            revealKey={isAnimatingCurrentSheet ? revealNonce : 0}
+            prefersReducedMotion={prefersReducedMotion}
+          />
+
+          <motion.article
+            ref={letterSheetRef}
+            id="letter-sheet"
+            data-template-theme={templateId}
+            data-revealing-new-page={isAnimatingCurrentSheet ? 'true' : undefined}
+            onPointerDown={handleSheetPointerDown}
+            initial={false}
+            animate={
+              isAnimatingCurrentSheet
+                ? prefersReducedMotion
+                  ? { opacity: [0.84, 1], scale: 1, y: 0 }
+                  : { opacity: [0.06, 1], scale: [0.955, 1], y: [20, 0] }
+                : { opacity: 1, scale: 1, y: 0 }
+            }
+            transition={
+              isAnimatingCurrentSheet
+                ? prefersReducedMotion
+                  ? { duration: 0.14 }
+                  : { duration: 0.72, delay: 0.14, ease: [0.22, 1, 0.36, 1] }
+                : { duration: 0.18 }
+            }
+            className={`parchment-letter-sheet relative w-full rounded-lg border border-[#C9A86A]/75 px-6 sm:px-14 md:px-16 pt-14 sm:pt-20 pb-10 sm:pb-14 min-h-[540px] sm:min-h-[680px] flex flex-col justify-between overflow-visible transition-colors duration-300 ${
+              activePage.backgroundConfig.texture === 'paper-dots' ? 'paper-texture' : ''
+            }`}
+            style={{
+              backgroundColor: sheetColor,
+              backgroundImage: `url("${sheetImageUrl}")`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center top',
+              backgroundRepeat: 'no-repeat',
+            }}
+          >
+            {/* Subtle Warm Gold Paper Light Sweep during Cinematic Reveal */}
+            <AnimatePresence>
+              {isAnimatingCurrentSheet && !prefersReducedMotion && (
+                <motion.div
+                  key={`sheet-sweep-${revealNonce}`}
+                  aria-hidden="true"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: [0, 0.45, 0] }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 1.25, ease: [0.22, 1, 0.36, 1] }}
+                  className="pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-lg"
+                >
+                  <motion.div
+                    initial={{ x: '-115%' }}
+                    animate={{ x: '135%' }}
+                    transition={{ duration: 1.15, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+                    style={{ willChange: 'transform' }}
+                    className="h-full w-2/3 -skew-x-12 bg-[linear-gradient(90deg,transparent_0%,rgba(255,248,225,0.62)_50%,transparent_100%)]"
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
           {/* Ornamental Inner Gold Double Border & Corner Flourishes */}
           <div
             className="pointer-events-none absolute inset-2.5 sm:inset-3.5 rounded-md border border-[#C9A86A]/55"
@@ -916,7 +1015,7 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = React.memo(({
                 {closingSignature.trim() || 'With love'}
               </p>
               <p className="font-label text-[9.5px] font-bold tracking-wider text-[#5A4234]/85 uppercase mt-1">
-                WRITTEN ON AESTHETIC LETTERS
+                WRITTEN ON LOVELET
               </p>
             </div>
 
@@ -953,7 +1052,8 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = React.memo(({
             onToggleLockElement={onToggleLockElement}
             onDeleteElement={onDeleteElement}
           />
-        </article>
+          </motion.article>
+        </div>
       </div>
 
       {/* Bottom Action Bar (Pagination + Add Page + Preview + Save Draft + Continue to Envelope) */}
@@ -999,8 +1099,9 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = React.memo(({
           <button
             type="button"
             id="btn-add-page"
-            onClick={onAddPage}
-            className="btn-vintage-secondary inline-flex items-center gap-1 px-2.5 py-1.5 font-label text-[12px] font-semibold whitespace-nowrap shrink-0"
+            disabled={isRevealingNewPage}
+            onClick={handleOpenAddPageConfirm}
+            className="btn-vintage-secondary inline-flex items-center gap-1 px-2.5 py-1.5 font-label text-[12px] font-semibold whitespace-nowrap shrink-0 disabled:opacity-60"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Add Page</span>
@@ -1040,6 +1141,20 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = React.memo(({
           </button>
         </div>
       </div>
+
+      <ConfirmActionModal
+        id="modal-confirm-new-page"
+        isOpen={isAddPageConfirmOpen}
+        eyebrow="Fresh Stationery"
+        title="Add a Fresh Letter Page?"
+        description={`A new parchment sheet will be unveiled after Page ${pages.length}. Your existing pages, text, and decorations will remain untouched.`}
+        confirmLabel="Create New Page"
+        cancelLabel="Cancel"
+        confirmButtonId="btn-confirm-new-page"
+        cancelButtonId="btn-cancel-new-page"
+        onCancel={handleCancelAddPageConfirm}
+        onConfirm={handleConfirmAddPage}
+      />
     </section>
   );
 });

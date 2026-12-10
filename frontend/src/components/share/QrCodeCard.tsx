@@ -41,7 +41,7 @@ const QrCodeCard: React.FC<QrCodeCardProps> = React.memo(
       const blobUrl = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = blobUrl;
-      anchor.download = 'aesthetic-letter-qr.svg';
+      anchor.download = 'lovelet-qr.svg';
       document.body.appendChild(anchor);
       anchor.click();
       document.body.removeChild(anchor);

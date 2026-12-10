@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Feather,
   FilePenLine,
+  FilePlus2,
   Flower2,
   Heart,
   Leaf,
@@ -93,6 +94,8 @@ interface ComposePanelProps {
   onEffectChange: (effect: EnvironmentalEffect) => void;
   onContinueToEnvelope: () => void;
   onPublishLetter: () => void;
+  onNewLetter?: () => void;
+  resetTabNonce?: number;
 }
 
 const RAIL_TABS: Array<{ id: EditorTabId; label: string; Icon: LucideIcon }> = [
@@ -161,12 +164,20 @@ const ComposePanel: React.FC<ComposePanelProps> = React.memo(({
   onEffectChange,
   onContinueToEnvelope,
   onPublishLetter,
+  onNewLetter,
+  resetTabNonce = 0,
 }) => {
   const [activeTab, setActiveTab] = React.useState<EditorTabId>('details');
   const [selectedAidToneId, setSelectedAidToneId] = React.useState<string>(
     WRITING_AID_TONES[0].id
   );
   const promptCycleRef = React.useRef(0);
+
+  React.useEffect(() => {
+    if (resetTabNonce > 0) {
+      setActiveTab('details');
+    }
+  }, [resetTabNonce]);
 
   const botanicalTrimEnabled = activeBackground.botanicalTrim !== false;
   const activePresetId = resolveStationeryPresetId(activeBackground.color, templateId);
@@ -252,6 +263,26 @@ const ComposePanel: React.FC<ComposePanelProps> = React.memo(({
 
       {/* Scrollable Editor Content Column */}
       <div className="flex-1 p-4 sm:p-5 overflow-y-auto editor-scroll">
+        {onNewLetter && (
+          <div className="mb-3.5 pb-3 border-b border-[#C9A86A]/45 flex items-center justify-between gap-2">
+            <div className="min-w-0 flex items-center gap-1.5">
+              <Feather className="h-3.5 w-3.5 text-[#76242B] shrink-0" aria-hidden="true" />
+              <span className="font-label text-[11px] font-bold tracking-[0.12em] uppercase text-[#5A4234]/85 truncate">
+                LoveLet Studio
+              </span>
+            </div>
+            <button
+              type="button"
+              id="btn-new-letter"
+              onClick={onNewLetter}
+              className="btn-vintage-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-[12.5px] whitespace-nowrap shrink-0"
+            >
+              <FilePlus2 className="h-3.5 w-3.5 text-[#D6BD8A]" aria-hidden="true" />
+              <span>New Letter</span>
+            </button>
+          </div>
+        )}
+
         {/* 1. DETAILS PANEL */}
         <div
           role="tabpanel"

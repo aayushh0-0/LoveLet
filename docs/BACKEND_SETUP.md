@@ -19,27 +19,34 @@ implemented in this phase.
 
 ## Configure environment
 
-Copy `backend/.env.example` to `backend/.env` and set:
+Create `backend/.env` locally (never commit `.env` files or secrets) and set:
 
 | Variable | Purpose |
 | --- | --- |
 | `NODE_ENV` | `development`, `test`, or `production` |
 | `PORT` | Express listening port (default `3000`) |
-| `FRONTEND_URL` | Exact browser origin allowed by CORS |
+| `LOG_LEVEL` | `debug`, `info`, `warn`, or `error` |
+| `FRONTEND_URL` | Exact browser origin allowed by CORS (e.g. `http://localhost:5173`) |
+| `CORS_ALLOWED_ORIGINS` | Optional comma-separated list of additional allowed origins |
 | `SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_PUBLISHABLE_KEY` | Publishable key used for Auth verification and RLS-scoped requests |
-| `SUPABASE_SECRET_KEY` | Optional server-only secret key; not needed by Phase 1 |
-| `LOG_LEVEL` | `debug`, `info`, `warn`, or `error` |
+| `SUPABASE_SECRET_KEY` | Optional server-only secret key; used for protected server operations |
 
 Never put `SUPABASE_SECRET_KEY` or `SUPABASE_SERVICE_ROLE_KEY` in a `VITE_*`
 variable or frontend environment file. Legacy `SUPABASE_ANON_KEY` and
 `SUPABASE_SERVICE_ROLE_KEY` names remain supported by the backend. No real
-credentials or project IDs are included in the sample.
+credentials or project IDs should be committed to the repository.
 
-The existing frontend separately reads `VITE_SUPABASE_URL`,
-`VITE_SUPABASE_PUBLISHABLE_KEY` (or legacy `VITE_SUPABASE_ANON_KEY`), and
-`VITE_API_BASE_URL`. Vite rejects secret/service-role variables with a `VITE_`
-prefix.
+Separately create `frontend/.env` locally for the Vite client:
+
+| Variable | Purpose |
+| --- | --- |
+| `VITE_API_BASE_URL` | Backend API base URL (e.g. `http://localhost:3000/api`) |
+| `VITE_PUBLIC_APP_URL` | Public origin used when building share links |
+| `VITE_SUPABASE_URL` | Supabase project URL |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase client publishable key (or legacy `VITE_SUPABASE_ANON_KEY`) |
+
+Vite rejects secret/service-role variables with a `VITE_` prefix.
 
 ## Supabase Dashboard and Google Cloud setup
 

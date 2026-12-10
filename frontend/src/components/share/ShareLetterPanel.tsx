@@ -98,7 +98,7 @@ const ShareLetterPanel: React.FC<ShareLetterPanelProps> = ({
     if (!shareUrl || !canNativeShare) return;
     try {
       await navigator.share({
-        title: letterTitle || 'Aesthetic Letters Keepsake',
+        title: letterTitle || 'LoveLet Keepsake',
         text: recipientName
           ? `A handwritten digital keepsake for ${recipientName}.`
           : 'A handwritten digital keepsake waiting to be unsealed.',

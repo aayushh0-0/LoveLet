@@ -325,7 +325,7 @@ const RecipientLetterPage: React.FC = () => {
           className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-[#C9A86A]/55 bg-[#FFF6D0]/85 px-3.5 sm:px-4 py-1.5 shadow-sm hover:bg-[#FFFDF7] transition-colors"
         >
           <span className="font-script text-lg sm:text-xl text-[#76242B] font-semibold">
-            Aesthetic Letters
+            LoveLet
           </span>
           <Sparkles className="h-3.5 w-3.5 text-[#C9A86A]" aria-hidden="true" />
         </Link>
@@ -392,7 +392,7 @@ const RecipientLetterPage: React.FC = () => {
                 to="/"
                 className="btn-forest-primary mt-6 inline-flex items-center gap-2 rounded-full px-6 py-2.5 font-label text-xs sm:text-sm font-bold"
               >
-                Explore Aesthetic Letters
+                Explore LoveLet
               </Link>
             </div>
           </motion.div>
@@ -722,7 +722,7 @@ const RecipientLetterPage: React.FC = () => {
                         {letter.closingSignature?.trim() || 'With love'}
                       </p>
                       <p className="font-label text-[11px] font-medium text-[#493126]/70 mt-1">
-                        Written on Aesthetic Letters
+                        Written on LoveLet
                       </p>
                     </div>
 
@@ -751,7 +751,7 @@ const RecipientLetterPage: React.FC = () => {
         <p className="font-lora text-xs italic text-[#7B6947]">
           Crafted with care on{' '}
           <Link to="/" className="underline hover:text-[#76242B]">
-            Aesthetic Letters
+            LoveLet
           </Link>
         </p>
       </footer>

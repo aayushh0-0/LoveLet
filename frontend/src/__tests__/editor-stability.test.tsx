@@ -455,8 +455,9 @@ describe('Editor Stability & Data Integrity Audit Suite', () => {
     expect(butterflyDomAfterResize.style.left).toBe(`${committedButterfly.styleConfig.x}%`);
     expect(butterflyDomAfterResize.style.top).toBe(`${committedButterfly.styleConfig.y}%`);
 
-    // Switch pages -> add Page 2, edit Page 2, switch back to Page 1 -> edits & positions preserved
+    // Switch pages -> add Page 2 (confirm dialog), edit Page 2, switch back to Page 1 -> edits & positions preserved
     fireEvent.click(document.getElementById('btn-add-page')!);
+    fireEvent.click(document.getElementById('btn-confirm-new-page')!);
     fireEvent.change(document.getElementById('input-body')!, {
       target: { value: 'Page two memory.' },
     });

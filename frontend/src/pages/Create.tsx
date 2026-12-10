@@ -10,6 +10,7 @@ import type {
 } from '@letters/shared';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import ComposePanel, { type EditorDecorToggles } from '../components/editor/ComposePanel';
+import ConfirmActionModal from '../components/editor/ConfirmActionModal';
 import CreateGuestWarningModal from '../components/editor/CreateGuestWarningModal';
 import DraftRecoveryBanner from '../components/editor/DraftRecoveryBanner';
 import EnvelopeModal from '../components/editor/EnvelopeModal';
@@ -69,6 +70,10 @@ const CreatePage = React.memo(() => {
   const [isResolvingAction, setIsResolvingAction] = React.useState(false);
   const [showGuestWarning, setShowGuestWarning] = React.useState(false);
   const [recentlyAddedAssetId, setRecentlyAddedAssetId] = React.useState<string | null>(null);
+  const [isNewLetterConfirmOpen, setIsNewLetterConfirmOpen] = React.useState(false);
+  const [isResettingLetter, setIsResettingLetter] = React.useState(false);
+  const [newLetterError, setNewLetterError] = React.useState<string | null>(null);
+  const [newLetterTabResetNonce, setNewLetterTabResetNonce] = React.useState(0);
   const [decorToggles, setDecorToggles] = React.useState<EditorDecorToggles>({
     showStamp: true,
     showFloral: true,
@@ -119,6 +124,7 @@ const CreatePage = React.memo(() => {
   const switchTemplate = useEditorStore((state) => state.switchTemplate);
   const applyStationeryPreset = useEditorStore((state) => state.applyStationeryPreset);
   const resetDraft = useEditorStore((state) => state.resetDraft);
+  const clearCloudBinding = useEditorStore((state) => state.clearCloudBinding);
   const addPage = useEditorStore((state) => state.addPage);
   const removePage = useEditorStore((state) => state.removePage);
   const setActivePage = useEditorStore((state) => state.setActivePage);
@@ -662,6 +668,82 @@ const CreatePage = React.memo(() => {
     }
   };
 
+  const handleRequestNewLetter = React.useCallback(() => {
+    setNewLetterError(null);
+    setIsNewLetterConfirmOpen(true);
+  }, []);
+
+  const handleCancelNewLetter = React.useCallback(() => {
+    if (isResettingLetter) return;
+    setNewLetterError(null);
+    setIsNewLetterConfirmOpen(false);
+  }, [isResettingLetter]);
+
+  const handleConfirmNewLetter = async () => {
+    if (isResettingLetter) return;
+    setIsResettingLetter(true);
+    setNewLetterError(null);
+
+    try {
+      const currentState = useEditorStore.getState();
+      const shouldFlushCloud =
+        isAuthenticated &&
+        (Boolean(currentState.cloudLetterId && currentState.cloudDirty) ||
+          (!currentState.cloudLetterId && hasMeaningfulDraftContent(currentState)));
+
+      if (shouldFlushCloud) {
+        const saved = await saveNow();
+        const postSaveState = useEditorStore.getState();
+        if (!saved && (postSaveState.cloudSaveStatus === 'error' || postSaveState.cloudSaveStatus === 'conflict')) {
+          setNewLetterError(
+            postSaveState.cloudSaveError ||
+              'Unable to save your current letter before switching. Please retry saving first.'
+          );
+          return;
+        }
+      }
+
+      if (isAuthenticated) {
+        void queryClient.invalidateQueries({ queryKey: ['letters'] });
+      }
+
+      clearDraftFromStorage();
+      clearCloudBinding();
+      resetDraft('birthday');
+      loadedCloudIdRef.current = null;
+      internalUrlSyncLetterIdRef.current = null;
+      hydratedRef.current = true;
+      setRecoveryDismissed(true);
+      setIsPreviewModalOpen(false);
+      setIsFullscreenPreview(false);
+      setIsEnvelopeOpen(false);
+      setOpenEnvelopeWithPublish(false);
+      setPublishError(null);
+      setRecentlyAddedAssetId(null);
+      setDecorToggles({
+        showStamp: true,
+        showFloral: true,
+        showTornCorner: true,
+        showRibbon: true,
+        showWaxNote: true,
+      });
+      setNewLetterTabResetNonce((prev) => prev + 1);
+      setIsNewLetterConfirmOpen(false);
+
+      if (location.search) {
+        navigate('/create', { replace: true });
+      }
+
+      setCloudNotice(
+        isAuthenticated
+          ? 'Started a fresh letter. Your previous letter remains saved in My Letters.'
+          : 'Started a fresh blank letter.'
+      );
+    } finally {
+      setIsResettingLetter(false);
+    }
+  };
+
   const handleFontChange = React.useCallback(
     (fontFamily: FontFamilyToken) => {
       if (!primaryTextElement) return;
@@ -956,6 +1038,8 @@ const CreatePage = React.memo(() => {
                 onEffectChange={setEnvironmentalEffect}
                 onContinueToEnvelope={handleOpenEnvelope}
                 onPublishLetter={handlePublishClick}
+                onNewLetter={handleRequestNewLetter}
+                resetTabNonce={newLetterTabResetNonce}
               />
             </aside>
           )}
@@ -1153,6 +1237,23 @@ const CreatePage = React.memo(() => {
         instantExit={isAuthModalOpen}
         onSignIn={handleWarningSignIn}
         onContinueLocally={handleWarningContinueLocally}
+      />
+
+      <ConfirmActionModal
+        id="modal-confirm-new-letter"
+        isOpen={isNewLetterConfirmOpen}
+        eyebrow="New Draft"
+        title="Start a New Letter?"
+        description="A fresh, blank letter will be started in the studio. Your current letter should be saved first—if you are signed in, LoveLet will save any pending changes automatically before starting fresh."
+        confirmLabel="Start New Letter"
+        cancelLabel="Cancel"
+        confirmButtonId="btn-confirm-new-letter"
+        cancelButtonId="btn-cancel-new-letter"
+        isBusy={isResettingLetter}
+        busyLabel="Saving & Starting New Letter..."
+        errorMessage={newLetterError}
+        onCancel={handleCancelNewLetter}
+        onConfirm={() => void handleConfirmNewLetter()}
       />
 
       <EnvelopeModal

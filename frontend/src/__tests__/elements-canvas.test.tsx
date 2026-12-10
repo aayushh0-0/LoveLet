@@ -290,8 +290,9 @@ describe('Drag-and-Drop Decorative Elements Studio', () => {
       useEditorStore.getState().pages[0].elements.filter((e) => e.type === 'sticker')
     ).toHaveLength(1);
 
-    // Add Page 2 -> Page 2 starts empty; switch back to Page 1 -> sticker still present
+    // Add Page 2 (confirm dialog) -> Page 2 starts empty; switch back to Page 1 -> sticker still present
     fireEvent.click(screen.getByRole('button', { name: /Add Page/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Create New Page/i }));
     expect(
       useEditorStore.getState().pages[1].elements.filter((e) => e.type === 'sticker')
     ).toHaveLength(0);

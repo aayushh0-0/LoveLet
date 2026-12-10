@@ -113,10 +113,27 @@
     clip-path: polygon(0 0, 50% 58%, 100% 0);
   }
 
-  /* Stitch Refined Navbar utilities */
+  /* Stitch LoveLet Vintage Brand Header & Parchment Surfaces */
+  .lovelet-parchment-surface,
   .navbar-parchment {
-    background: linear-gradient(180deg, #FFF6D0 0%, #F5E9D5 100%);
-    box-shadow: 0 8px 24px rgba(60, 51, 37, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    background-color: #F7EBD5;
+    background-image:
+      radial-gradient(ellipse at 28% 20%, rgba(255, 250, 240, 0.55) 0%, transparent 62%),
+      radial-gradient(ellipse at 82% 85%, rgba(214, 189, 138, 0.12) 0%, transparent 58%),
+      url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.76' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='0.032'/%3E%3C/svg%3E");
+    box-shadow:
+      0 8px 24px rgba(60, 51, 37, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  }
+
+  .lovelet-letterhead-frame {
+    box-shadow:
+      0 6px 20px -10px rgba(100, 44, 50, 0.12),
+      inset 0 1px 0 rgba(255, 251, 244, 0.72);
+  }
+
+  .font-cormorant {
+    font-family: 'Cormorant Garamond', 'EB Garamond', Georgia, serif;
   }
 
   .wax-seal-rose {
