@@ -115,14 +115,21 @@ interface LetterPreviewDeskProps {
   onSelectElement?: (elementId: string | null) => void;
   onCommitStickerTransform?: (
     elementId: string,
-    patch: { x?: number; y?: number; width?: number; height?: number; rotation?: number }
+    patch: {
+      x?: number;
+      y?: number;
+      width?: number;
+      height?: number;
+      rotation?: number;
+      containerAspectWH?: number;
+    }
   ) => void;
-  onDuplicateElement?: (elementId: string) => void;
+  onDuplicateElement?: (elementId: string, containerAspectWH?: number) => void;
   onDeleteElement?: (elementId: string) => void;
   onToggleLockElement?: (elementId: string) => void;
   onFlipElement?: (elementId: string, axis: 'x' | 'y') => void;
   onSetLayerPosition?: (elementId: string, layerPosition: ElementLayerPosition) => void;
-  onResetElementPosition?: (elementId: string) => void;
+  onResetElementPosition?: (elementId: string, containerAspectWH?: number) => void;
   onReorderLayer?: (
     elementId: string,
     direction: 'forward' | 'backward' | 'front' | 'back'
@@ -137,7 +144,7 @@ interface LetterPreviewDeskProps {
   onFocusBodyInput?: () => void;
 }
 
-const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = ({
+const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = React.memo(({
   pages,
   activePage,
   activePageIndex,
@@ -206,7 +213,13 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = ({
   const linkPopoverRef = React.useRef<HTMLDivElement | null>(null);
   const letterSheetRef = React.useRef<HTMLElement | null>(null);
 
-  const { liveOverride, startDrag, startResize, startRotate } = useStickerInteraction({
+  const {
+    liveOverride,
+    startDrag,
+    startResize,
+    startRotate,
+    getContainerAspectWH,
+  } = useStickerInteraction({
     readOnly: false,
     sheetRef: letterSheetRef,
     onCommitTransform: onCommitStickerTransform,
@@ -249,12 +262,35 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = ({
     return () => document.removeEventListener('mousedown', handleOutside);
   }, [isHeadingOpen, isLinkOpen]);
 
+  const restoreTextareaSelection = (
+    el: HTMLTextAreaElement | undefined | null,
+    selectionStart: number,
+    selectionEnd: number
+  ) => {
+    if (!el) return;
+    const apply = () => {
+      if (!el.isConnected) return;
+      if (document.activeElement !== el) {
+        el.focus?.({ preventScroll: true });
+      }
+      el.setSelectionRange?.(selectionStart, selectionEnd);
+    };
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(apply);
+    } else {
+      apply();
+    }
+  };
+
   // Helper to wrap or insert inline markdown around current textarea selection
   const wrapSelection = (marker: string, fallbackWord: string) => {
     const el = messageInputRef?.current;
     if (!el || el.selectionStart === undefined || el.selectionEnd === undefined) {
       const prefix = activeMessage.trim() ? `${activeMessage} ` : '';
-      onMessageChange(`${prefix}${marker}${fallbackWord}${marker}`);
+      const next = `${prefix}${marker}${fallbackWord}${marker}`;
+      onMessageChange(next);
+      const startPos = prefix.length + marker.length;
+      restoreTextareaSelection(el, startPos, startPos + fallbackWord.length);
       return;
     }
     const start = el.selectionStart;
@@ -263,35 +299,79 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = ({
     const wrapped = `${marker}${selected}${marker}`;
     const next = `${activeMessage.slice(0, start)}${wrapped}${activeMessage.slice(end)}`;
     onMessageChange(next);
+    const caretStart = start + marker.length;
+    const caretEnd = caretStart + selected.length;
+    restoreTextareaSelection(el, caretStart, caretEnd);
   };
 
   // Toggle line prefix (- bullet or > quote) on current selection line or end of text
   const toggleLinePrefix = (prefix: '- ' | '> ', placeholder: string) => {
     const el = messageInputRef?.current;
     if (!el || el.selectionStart === undefined) {
-      const next = activeMessage.trim()
-        ? `${activeMessage.trimEnd()}\n${prefix}${placeholder}`
-        : `${prefix}${placeholder}`;
+      const sep = activeMessage.trim() ? `${activeMessage.trimEnd()}\n` : '';
+      const next = `${sep}${prefix}${placeholder}`;
       onMessageChange(next);
+      const selStart = sep.length + prefix.length;
+      restoreTextareaSelection(el, selStart, selStart + placeholder.length);
       return;
     }
-    const pos = el.selectionStart;
-    const lineStart = activeMessage.lastIndexOf('\n', Math.max(0, pos - 1)) + 1;
-    const nextNewline = activeMessage.indexOf('\n', pos);
+    const start = el.selectionStart;
+    const end = el.selectionEnd ?? start;
+    const lineStart = activeMessage.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
+    const nextNewline = activeMessage.indexOf('\n', start);
     const lineEnd = nextNewline === -1 ? activeMessage.length : nextNewline;
     const currentLine = activeMessage.slice(lineStart, lineEnd);
 
     if (currentLine.startsWith(prefix)) {
       const updated = `${activeMessage.slice(0, lineStart)}${currentLine.slice(prefix.length)}${activeMessage.slice(lineEnd)}`;
       onMessageChange(updated);
+      const nextStart = start <= lineStart ? lineStart : Math.max(lineStart, start - prefix.length);
+      const nextEnd = end <= lineStart ? lineStart : Math.max(lineStart, end - prefix.length);
+      restoreTextareaSelection(el, nextStart, nextEnd);
     } else if (!currentLine.trim()) {
       const updated = `${activeMessage.slice(0, lineStart)}${prefix}${placeholder}${activeMessage.slice(lineEnd)}`;
       onMessageChange(updated);
+      const selStart = lineStart + prefix.length;
+      restoreTextareaSelection(el, selStart, selStart + placeholder.length);
     } else {
       const updated = `${activeMessage.slice(0, lineStart)}${prefix}${currentLine}${activeMessage.slice(lineEnd)}`;
       onMessageChange(updated);
+      restoreTextareaSelection(el, start + prefix.length, end + prefix.length);
     }
   };
+
+  const renderedFormattedMessage = React.useMemo(
+    () => renderFormattedLetterText(activeMessage),
+    [activeMessage]
+  );
+
+  const handleCommitRotation = React.useCallback(
+    (elementId: string, rotation: number) => {
+      onCommitStickerTransform?.(elementId, {
+        rotation,
+        containerAspectWH: getContainerAspectWH(),
+      });
+    },
+    [onCommitStickerTransform, getContainerAspectWH]
+  );
+
+  const handleDuplicateElement = React.useCallback(
+    (elementId: string) => {
+      onDuplicateElement?.(elementId, getContainerAspectWH());
+    },
+    [onDuplicateElement, getContainerAspectWH]
+  );
+
+  const handleResetElementPosition = React.useCallback(
+    (elementId: string) => {
+      onResetElementPosition?.(elementId, getContainerAspectWH());
+    },
+    [onResetElementPosition, getContainerAspectWH]
+  );
+
+  const handleSheetPointerDown = React.useCallback(() => {
+    onSelectElement?.(null);
+  }, [onSelectElement]);
 
   const handleCycleAlignment = () => {
     const order: Array<NonNullable<LetterElementStyle['textAlign']>> = ['left', 'center', 'right'];
@@ -636,10 +716,10 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = ({
           ref={letterSheetRef}
           id="letter-sheet"
           data-template-theme={templateId}
-          onPointerDown={() => onSelectElement?.(null)}
+          onPointerDown={handleSheetPointerDown}
           className={`parchment-letter-sheet relative w-full ${
             isFullscreenPreview ? 'max-w-[760px]' : 'max-w-[680px]'
-          } mx-auto rounded-lg border border-[#C9A86A]/75 px-6 sm:px-14 md:px-16 pt-14 sm:pt-20 pb-10 sm:pb-14 min-h-[540px] sm:min-h-[680px] flex flex-col justify-between overflow-visible transition-all duration-300 ${
+          } mx-auto rounded-lg border border-[#C9A86A]/75 px-6 sm:px-14 md:px-16 pt-14 sm:pt-20 pb-10 sm:pb-14 min-h-[540px] sm:min-h-[680px] flex flex-col justify-between overflow-visible transition-colors duration-300 ${
             activePage.backgroundConfig.texture === 'paper-dots' ? 'paper-texture' : ''
           }`}
           style={{
@@ -822,7 +902,7 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = ({
               } ${showFloral ? 'pr-0 sm:pr-24 pb-6 sm:pb-4' : ''}`}
               style={{ color: activeInkColor }}
             >
-              {renderFormattedLetterText(activeMessage)}
+              {renderedFormattedMessage}
             </div>
           </motion.div>
 
@@ -864,18 +944,14 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = ({
             onStartDrag={startDrag}
             onStartResize={startResize}
             onStartRotate={startRotate}
-            onCommitRotation={(elementId, rotation) =>
-              onCommitStickerTransform?.(elementId, { rotation })
-            }
-            onFlipElement={(elementId, axis) => onFlipElement?.(elementId, axis)}
-            onSetLayerPosition={(elementId, layerPosition) =>
-              onSetLayerPosition?.(elementId, layerPosition)
-            }
-            onReorderLayer={(elementId, direction) => onReorderLayer?.(elementId, direction)}
-            onDuplicateElement={(elementId) => onDuplicateElement?.(elementId)}
-            onResetPosition={(elementId) => onResetElementPosition?.(elementId)}
-            onToggleLockElement={(elementId) => onToggleLockElement?.(elementId)}
-            onDeleteElement={(elementId) => onDeleteElement?.(elementId)}
+            onCommitRotation={handleCommitRotation}
+            onFlipElement={onFlipElement}
+            onSetLayerPosition={onSetLayerPosition}
+            onReorderLayer={onReorderLayer}
+            onDuplicateElement={handleDuplicateElement}
+            onResetPosition={handleResetElementPosition}
+            onToggleLockElement={onToggleLockElement}
+            onDeleteElement={onDeleteElement}
           />
         </article>
       </div>
@@ -966,6 +1042,8 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = ({
       </div>
     </section>
   );
-};
+});
+
+LetterPreviewDesk.displayName = 'LetterPreviewDesk';
 
 export default LetterPreviewDesk;

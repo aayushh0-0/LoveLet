@@ -91,6 +91,7 @@ export interface EditorState extends EditorSnapshot {
   isDirty: boolean;
   cloudDirty: boolean;
   editSeq: number;
+  draftSessionId: number;
   lastSavedAt: string | null;
   cloudLetterId: string | null;
   cloudVersion: number | null;
@@ -126,15 +127,22 @@ export interface EditorState extends EditorSnapshot {
   updateElementStyle: (elementId: string, stylePatch: Partial<LetterElementStyle>) => void;
   addTextElement: (initialText?: string) => void;
   addStickerElement: (asset: DecorativeElementAsset) => void;
-  duplicateElement: (elementId: string) => void;
+  duplicateElement: (elementId: string, containerAspectWH?: number) => void;
   updateStickerTransform: (
     elementId: string,
-    patch: { x?: number; y?: number; width?: number; height?: number; rotation?: number }
+    patch: {
+      x?: number;
+      y?: number;
+      width?: number;
+      height?: number;
+      rotation?: number;
+      containerAspectWH?: number;
+    }
   ) => void;
   toggleLockElement: (elementId: string) => void;
   toggleFlipElement: (elementId: string, axis: 'x' | 'y') => void;
   setElementLayerPosition: (elementId: string, layerPosition: ElementLayerPosition) => void;
-  resetElementPosition: (elementId: string) => void;
+  resetElementPosition: (elementId: string, containerAspectWH?: number) => void;
   reorderStickerLayer: (
     elementId: string,
     direction: 'forward' | 'backward' | 'front' | 'back'
@@ -148,7 +156,7 @@ export interface EditorState extends EditorSnapshot {
   canRedo: () => boolean;
 
   // Local & Cloud persistence
-  saveDraftToStorage: () => boolean;
+  saveDraftToStorage: (options?: { preserveDirty?: boolean }) => boolean;
   hydrateDraftFromStorage: (requestedTemplateId?: string | null) => boolean;
   hydrateFromCloudLetter: (letter: CloudLetter) => void;
   setCloudSyncMeta: (
@@ -257,8 +265,8 @@ function cloneSnapshot(snapshot: EditorSnapshot): EditorSnapshot {
   };
 }
 
-function extractSnapshot(state: EditorSnapshot): EditorSnapshot {
-  return cloneSnapshot({
+function extractSnapshotRef(state: EditorSnapshot): EditorSnapshot {
+  return {
     title: state.title,
     templateId: state.templateId,
     recipientName: state.recipientName,
@@ -269,15 +277,11 @@ function extractSnapshot(state: EditorSnapshot): EditorSnapshot {
     pages: state.pages,
     activePageId: state.activePageId,
     selectedElementId: state.selectedElementId,
-  });
-}
-
-function snapshotsEqual(a: EditorSnapshot, b: EditorSnapshot): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+  };
 }
 
 function pushHistory(past: EditorSnapshot[], current: EditorSnapshot): EditorSnapshot[] {
-  const next = [...past, cloneSnapshot(current)];
+  const next = [...past, current];
   if (next.length > MAX_HISTORY_STEPS) {
     return next.slice(next.length - MAX_HISTORY_STEPS);
   }
@@ -627,18 +631,23 @@ function writeDraftToStorage(
   }
 }
 
-function applyMutation(
+function shallowEnvelopeEqual(a: EnvelopeConfig, b: EnvelopeConfig): boolean {
+  return (
+    a.envelopeColor === b.envelopeColor &&
+    a.waxSealColor === b.waxSealColor &&
+    a.waxSealType === b.waxSealType
+  );
+}
+
+function commitMutation(
   state: EditorState,
-  buildNext: (draft: EditorSnapshot) => EditorSnapshot
-): Partial<EditorState> | EditorState {
-  const current = extractSnapshot(state);
-  const next = buildNext(cloneSnapshot(current));
-  if (snapshotsEqual(current, next)) {
-    return state;
-  }
+  next: EditorSnapshot,
+  pagesChanged = next.pages !== state.pages
+): Partial<EditorState> {
+  const current = extractSnapshotRef(state);
   return {
     ...next,
-    elements: flattenElements(next.pages),
+    elements: pagesChanged ? flattenElements(next.pages) : state.elements,
     past: pushHistory(state.past, current),
     future: [],
     isDirty: true,
@@ -647,6 +656,30 @@ function applyMutation(
     cloudSaveStatus: state.cloudSaveStatus === 'conflict' ? 'conflict' : 'unsaved',
     cloudSaveError: null,
   };
+}
+
+function applyMutation(
+  state: EditorState,
+  buildNext: (draft: EditorSnapshot) => EditorSnapshot
+): Partial<EditorState> | EditorState {
+  const current = extractSnapshotRef(state);
+  const next = buildNext({ ...current });
+  const unchanged =
+    next.title === current.title &&
+    next.templateId === current.templateId &&
+    next.recipientName === current.recipientName &&
+    next.closingSignature === current.closingSignature &&
+    shallowEnvelopeEqual(next.envelopeConfig, current.envelopeConfig) &&
+    next.environmentalEffect === current.environmentalEffect &&
+    next.musicUrl === current.musicUrl &&
+    next.activePageId === current.activePageId &&
+    next.selectedElementId === current.selectedElementId &&
+    next.pages === current.pages;
+
+  if (unchanged) {
+    return state;
+  }
+  return commitMutation(state, next, next.pages !== current.pages);
 }
 
 function applyTemplateStyling(snapshot: EditorSnapshot, templateId: TemplateId): EditorSnapshot {
@@ -695,6 +728,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   isDirty: false,
   cloudDirty: false,
   editSeq: 0,
+  draftSessionId: 1,
   lastSavedAt: null,
   cloudLetterId: null,
   cloudVersion: null,
@@ -706,63 +740,69 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   future: [],
 
   setTitle: (title) =>
-    set((state) =>
-      applyMutation(state, (draft) => {
-        draft.title = title;
-        return draft;
-      })
-    ),
+    set((state) => {
+      if (state.title === title) return state;
+      return commitMutation(state, { ...extractSnapshotRef(state), title }, false);
+    }),
 
   setRecipientName: (recipientName) =>
-    set((state) =>
-      applyMutation(state, (draft) => {
-        draft.recipientName = recipientName;
-        return draft;
-      })
-    ),
+    set((state) => {
+      if (state.recipientName === recipientName) return state;
+      return commitMutation(state, { ...extractSnapshotRef(state), recipientName }, false);
+    }),
 
   setClosingSignature: (closingSignature) =>
-    set((state) =>
-      applyMutation(state, (draft) => {
-        draft.closingSignature = closingSignature;
-        return draft;
-      })
-    ),
+    set((state) => {
+      if (state.closingSignature === closingSignature) return state;
+      return commitMutation(state, { ...extractSnapshotRef(state), closingSignature }, false);
+    }),
 
   setEnvelopeConfig: (patch) =>
     set((state) =>
       applyMutation(state, (draft) => {
-        draft.envelopeConfig = { ...draft.envelopeConfig, ...patch };
+        const nextEnv = { ...draft.envelopeConfig, ...patch };
+        if (shallowEnvelopeEqual(draft.envelopeConfig, nextEnv)) return draft;
+        draft.envelopeConfig = nextEnv;
         return draft;
       })
     ),
 
   setEnvironmentalEffect: (environmentalEffect) =>
-    set((state) =>
-      applyMutation(state, (draft) => {
-        draft.environmentalEffect = environmentalEffect;
-        return draft;
-      })
-    ),
+    set((state) => {
+      if (state.environmentalEffect === environmentalEffect) return state;
+      return commitMutation(state, { ...extractSnapshotRef(state), environmentalEffect }, false);
+    }),
 
   setMusicUrl: (musicUrl) =>
-    set((state) =>
-      applyMutation(state, (draft) => {
-        draft.musicUrl = musicUrl;
-        return draft;
-      })
-    ),
+    set((state) => {
+      if (state.musicUrl === musicUrl) return state;
+      return commitMutation(state, { ...extractSnapshotRef(state), musicUrl }, false);
+    }),
 
   switchTemplate: (templateId) =>
-    set((state) =>
-      applyMutation(state, (draft) => applyTemplateStyling(draft, templateId))
-    ),
+    set((state) => {
+      if (state.templateId === templateId) return state;
+      return applyMutation(state, (draft) => applyTemplateStyling(draft, templateId));
+    }),
 
   applyStationeryPreset: (templateId, backgroundPatch) =>
     set((state) =>
       applyMutation(state, (draft) => {
         const updated =
           draft.templateId !== templateId ? applyTemplateStyling(draft, templateId) : draft;
+        const activePage = updated.pages.find((p) => p.id === updated.activePageId);
+        if (
+          activePage &&
+          (backgroundPatch.color === undefined ||
+            activePage.backgroundConfig.color === backgroundPatch.color) &&
+          (backgroundPatch.texture === undefined ||
+            activePage.backgroundConfig.texture === backgroundPatch.texture) &&
+          (backgroundPatch.botanicalTrim === undefined ||
+            activePage.backgroundConfig.botanicalTrim === backgroundPatch.botanicalTrim) &&
+          updated === draft
+        ) {
+          return draft;
+        }
         updated.pages = updated.pages.map((page) =>
           page.id === updated.activePageId
             ? { ...page, backgroundConfig: { ...page.backgroundConfig, ...backgroundPatch } }
@@ -780,6 +820,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       isDirty: false,
       cloudDirty: false,
       editSeq: get().editSeq + 1,
+      draftSessionId: get().draftSessionId + 1,
       lastSavedAt: null,
       cloudLetterId: null,
       cloudVersion: null,
@@ -796,7 +837,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((state) =>
       applyMutation(state, (draft) => {
         const newPage = createDefaultPage(draft.templateId, draft.pages.length);
-        draft.pages.push(newPage);
+        draft.pages = [...draft.pages, newPage];
         draft.activePageId = newPage.id;
         draft.selectedElementId = newPage.elements[0]?.id ?? null;
         return draft;
@@ -831,10 +872,18 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   updateActivePageBackground: (patch) =>
     set((state) =>
       applyMutation(state, (draft) => {
+        const target = draft.pages.find((p) => p.id === draft.activePageId);
+        if (!target) return draft;
+        const nextBg = { ...target.backgroundConfig, ...patch };
+        if (
+          nextBg.color === target.backgroundConfig.color &&
+          nextBg.texture === target.backgroundConfig.texture &&
+          nextBg.botanicalTrim === target.backgroundConfig.botanicalTrim
+        ) {
+          return draft;
+        }
         draft.pages = draft.pages.map((page) =>
-          page.id === draft.activePageId
-            ? { ...page, backgroundConfig: { ...page.backgroundConfig, ...patch } }
-            : page
+          page.id === draft.activePageId ? { ...page, backgroundConfig: nextBg } : page
         );
         return draft;
       })
@@ -847,69 +896,122 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     }),
 
   updatePrimaryMessage: (text) =>
-    set((state) =>
-      applyMutation(state, (draft) => {
-        const pageIndex = draft.pages.findIndex((p) => p.id === draft.activePageId);
-        const targetIndex = pageIndex >= 0 ? pageIndex : 0;
-        const targetPage = draft.pages[targetIndex];
-        const selectedText = targetPage.elements.find(
-          (el) => el.id === draft.selectedElementId && el.type === 'text'
-        );
-        const firstText = targetPage.elements.find((el) => el.type === 'text');
-        const targetElement = selectedText ?? firstText;
+    set((state) => {
+      const pageIndex = state.pages.findIndex((p) => p.id === state.activePageId);
+      const targetIndex = pageIndex >= 0 ? pageIndex : 0;
+      const targetPage = state.pages[targetIndex];
+      if (!targetPage) return state;
 
-        if (targetElement) {
-          targetElement.content = { ...targetElement.content, text };
-          draft.selectedElementId = targetElement.id;
-        } else {
-          const template = INITIAL_TEMPLATES[draft.templateId];
-          const newEl: LetterElement = {
-            id: createId('el'),
-            pageId: targetPage.id,
-            type: 'text',
-            content: { text },
-            styleConfig: {
-              fontFamily: template.defaultFontFamily,
-              fontSize: 'md',
-              textAlign: 'center',
-              color: '#3C3325',
-              italic: template.defaultItalic,
-            },
-            orderIndex: targetPage.elements.length,
-          };
-          targetPage.elements.push(newEl);
-          draft.selectedElementId = newEl.id;
+      const selectedText = targetPage.elements.find(
+        (el) => el.id === state.selectedElementId && el.type === 'text'
+      );
+      const firstText = targetPage.elements.find((el) => el.type === 'text');
+      const targetElement = selectedText ?? firstText;
+
+      if (targetElement) {
+        const currentText = targetElement.content.text ?? '';
+        if (currentText === text && state.selectedElementId === targetElement.id) {
+          return state;
         }
-        return draft;
-      })
-    ),
+        const nextPages = state.pages.map((page, idx) => {
+          if (idx !== targetIndex) return page;
+          return {
+            ...page,
+            elements: page.elements.map((el) =>
+              el.id === targetElement.id
+                ? { ...el, content: { ...el.content, text } }
+                : el
+            ),
+          };
+        });
+        return commitMutation(
+          state,
+          {
+            ...extractSnapshotRef(state),
+            pages: nextPages,
+            selectedElementId: targetElement.id,
+          },
+          true
+        );
+      }
+
+      const template = INITIAL_TEMPLATES[state.templateId];
+      const newEl: LetterElement = {
+        id: createId('el'),
+        pageId: targetPage.id,
+        type: 'text',
+        content: { text },
+        styleConfig: {
+          fontFamily: template.defaultFontFamily,
+          fontSize: 'md',
+          textAlign: 'center',
+          color: '#3C3325',
+          italic: template.defaultItalic,
+        },
+        orderIndex: targetPage.elements.length,
+      };
+      const nextPages = state.pages.map((page, idx) =>
+        idx === targetIndex ? { ...page, elements: [...page.elements, newEl] } : page
+      );
+      return commitMutation(
+        state,
+        {
+          ...extractSnapshotRef(state),
+          pages: nextPages,
+          selectedElementId: newEl.id,
+        },
+        true
+      );
+    }),
 
   updateElementContent: (elementId, contentPatch) =>
-    set((state) =>
-      applyMutation(state, (draft) => {
-        draft.pages = draft.pages.map((page) => ({
-          ...page,
-          elements: page.elements.map((el) =>
-            el.id === elementId
-              ? { ...el, content: { ...el.content, ...contentPatch } }
-              : el
-          ),
-        }));
-        return draft;
-      })
-    ),
+    set((state) => {
+      let changed = false;
+      const nextPages = state.pages.map((page) => {
+        let pageChanged = false;
+        const nextElements = page.elements.map((el) => {
+          if (el.id !== elementId) return el;
+          const nextContent = { ...el.content, ...contentPatch };
+          if (
+            nextContent.text === el.content.text &&
+            nextContent.url === el.content.url &&
+            nextContent.caption === el.content.caption &&
+            nextContent.stickerId === el.content.stickerId
+          ) {
+            return el;
+          }
+          pageChanged = true;
+          changed = true;
+          return { ...el, content: nextContent };
+        });
+        return pageChanged ? { ...page, elements: nextElements } : page;
+      });
+      if (!changed) return state;
+      return commitMutation(state, { ...extractSnapshotRef(state), pages: nextPages }, true);
+    }),
 
   updateElementStyle: (elementId, stylePatch) =>
     set((state) =>
       applyMutation(state, (draft) => {
-        draft.pages = draft.pages.map((page) => ({
-          ...page,
-          elements: page.elements.map((el) =>
-            el.id === elementId
-              ? { ...el, styleConfig: { ...el.styleConfig, ...stylePatch } }
-              : el
-          ),
-        }));
+        let changed = false;
+        const nextPages = draft.pages.map((page) => {
+          let pageChanged = false;
+          const nextElements = page.elements.map((el) => {
+            if (el.id !== elementId) return el;
+            const nextStyle = { ...el.styleConfig, ...stylePatch };
+            const keys = Object.keys(stylePatch) as Array<keyof LetterElementStyle>;
+            if (keys.every((k) => el.styleConfig[k] === nextStyle[k])) {
+              return el;
+            }
+            pageChanged = true;
+            changed = true;
+            return { ...el, styleConfig: nextStyle };
+          });
+          return pageChanged ? { ...page, elements: nextElements } : page;
+        });
+        if (changed) {
+          draft.pages = nextPages;
+        }
         return draft;
       })
     ),
@@ -934,7 +1036,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           },
           orderIndex: page.elements.length,
         };
-        page.elements.push(newEl);
+        draft.pages = draft.pages.map((p) =>
+          p.id === page.id ? { ...p, elements: [...p.elements, newEl] } : p
+        );
         draft.selectedElementId = newEl.id;
         return draft;
       })
@@ -985,13 +1089,15 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           orderIndex: page.elements.length,
         };
 
-        page.elements.push(newSticker);
+        draft.pages = draft.pages.map((p) =>
+          p.id === page.id ? { ...p, elements: [...p.elements, newSticker] } : p
+        );
         draft.selectedElementId = newSticker.id;
         return draft;
       })
     ),
 
-  duplicateElement: (elementId) =>
+  duplicateElement: (elementId, containerAspectWH) =>
     set((state) =>
       applyMutation(state, (draft) => {
         const page = draft.pages.find((p) => p.elements.some((el) => el.id === elementId));
@@ -1013,6 +1119,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           y: (source.styleConfig.y ?? 38) + 4,
           width: source.styleConfig.width ?? assetMeta?.defaultWidthPct ?? 20,
           aspectRatioHW,
+          containerAspectWH,
         });
 
         const copy: LetterElement = {
@@ -1032,48 +1139,77 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           orderIndex: page.elements.length,
         };
 
-        page.elements.push(copy);
+        draft.pages = draft.pages.map((p) =>
+          p.id === page.id ? { ...p, elements: [...p.elements, copy] } : p
+        );
         draft.selectedElementId = copy.id;
         return draft;
       })
     ),
 
   updateStickerTransform: (elementId, patch) =>
-    set((state) =>
-      applyMutation(state, (draft) => {
-        const page = draft.pages.find((p) => p.elements.some((el) => el.id === elementId));
-        if (!page) return draft;
-        const target = page.elements.find((el) => el.id === elementId);
-        if (!target || target.type !== 'sticker' || target.styleConfig.locked) {
-          return draft;
-        }
+    set((state) => {
+      const pageIndex = state.pages.findIndex((p) =>
+        p.elements.some((el) => el.id === elementId)
+      );
+      if (pageIndex === -1) return state;
+      const targetPage = state.pages[pageIndex];
+      const target = targetPage.elements.find((el) => el.id === elementId);
+      if (!target || target.type !== 'sticker' || target.styleConfig.locked) {
+        return state;
+      }
 
-        const assetMeta = findDecorativeAsset(target.content.stickerId, target.content.url);
-        const aspectRatioHW = assetMeta
-          ? assetMeta.naturalHeight / Math.max(1, assetMeta.naturalWidth)
-          : 1;
-        const nextBounds = clampStickerBounds({
-          x: patch.x ?? target.styleConfig.x ?? 38,
-          y: patch.y ?? target.styleConfig.y ?? 38,
-          width: patch.width ?? target.styleConfig.width ?? assetMeta?.defaultWidthPct ?? 20,
-          aspectRatioHW,
-        });
-        const nextRotation =
-          patch.rotation !== undefined
-            ? normalizeRotationDegrees(patch.rotation)
-            : target.styleConfig.rotation ?? 0;
+      const assetMeta = findDecorativeAsset(target.content.stickerId, target.content.url);
+      const aspectRatioHW = assetMeta
+        ? assetMeta.naturalHeight / Math.max(1, assetMeta.naturalWidth)
+        : 1;
+      const nextBounds = clampStickerBounds({
+        x: patch.x ?? target.styleConfig.x ?? 38,
+        y: patch.y ?? target.styleConfig.y ?? 38,
+        width: patch.width ?? target.styleConfig.width ?? assetMeta?.defaultWidthPct ?? 20,
+        aspectRatioHW,
+        containerAspectWH: patch.containerAspectWH,
+      });
+      const nextRotation =
+        patch.rotation !== undefined
+          ? normalizeRotationDegrees(patch.rotation)
+          : target.styleConfig.rotation ?? 0;
+      const nextHeight = patch.height ?? nextBounds.height;
 
-        target.styleConfig = {
-          ...target.styleConfig,
-          x: nextBounds.x,
-          y: nextBounds.y,
-          width: nextBounds.width,
-          height: patch.height ?? nextBounds.height,
-          rotation: nextRotation,
+      if (
+        target.styleConfig.x === nextBounds.x &&
+        target.styleConfig.y === nextBounds.y &&
+        target.styleConfig.width === nextBounds.width &&
+        target.styleConfig.height === nextHeight &&
+        (target.styleConfig.rotation ?? 0) === nextRotation
+      ) {
+        return state;
+      }
+
+      const nextPages = state.pages.map((page, idx) => {
+        if (idx !== pageIndex) return page;
+        return {
+          ...page,
+          elements: page.elements.map((el) =>
+            el.id === elementId
+              ? {
+                  ...el,
+                  styleConfig: {
+                    ...el.styleConfig,
+                    x: nextBounds.x,
+                    y: nextBounds.y,
+                    width: nextBounds.width,
+                    height: nextHeight,
+                    rotation: nextRotation,
+                  },
+                }
+              : el
+          ),
         };
-        return draft;
-      })
-    ),
+      });
+
+      return commitMutation(state, { ...extractSnapshotRef(state), pages: nextPages }, true);
+    }),
 
   toggleLockElement: (elementId) =>
     set((state) =>
@@ -1139,7 +1275,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       })
     ),
 
-  resetElementPosition: (elementId) =>
+  resetElementPosition: (elementId, containerAspectWH) =>
     set((state) =>
       applyMutation(state, (draft) => {
         draft.pages = draft.pages.map((page) => ({
@@ -1158,6 +1294,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
               y: 42,
               width,
               aspectRatioHW,
+              containerAspectWH,
             });
             return {
               ...el,
@@ -1201,12 +1338,23 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           reordered.splice(Math.max(0, idx - 1), 0, moved);
         }
 
+        const nextZById = new Map<string, number>();
         reordered.forEach((sticker, orderIdx) => {
-          const target = page.elements.find((el) => el.id === sticker.id);
-          if (target) {
-            target.styleConfig = { ...target.styleConfig, zIndex: orderIdx + 1 };
-          }
+          nextZById.set(sticker.id, orderIdx + 1);
         });
+        draft.pages = draft.pages.map((p) =>
+          p.id === page.id
+            ? {
+                ...p,
+                elements: p.elements.map((el) => {
+                  const nextZ = nextZById.get(el.id);
+                  return nextZ !== undefined
+                    ? { ...el, styleConfig: { ...el.styleConfig, zIndex: nextZ } }
+                    : el;
+                }),
+              }
+            : p
+        );
         return draft;
       })
     ),
@@ -1221,11 +1369,14 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         const textCount = page.elements.filter((el) => el.type === 'text').length;
         if (target.type === 'text' && textCount <= 1) return draft;
 
-        page.elements = page.elements
+        const nextElements = page.elements
           .filter((el) => el.id !== elementId)
           .map((el, idx) => ({ ...el, orderIndex: idx }));
+        draft.pages = draft.pages.map((p) =>
+          p.id === page.id ? { ...p, elements: nextElements } : p
+        );
         if (draft.selectedElementId === elementId) {
-          draft.selectedElementId = target.type === 'sticker' ? null : page.elements[0]?.id ?? null;
+          draft.selectedElementId = target.type === 'sticker' ? null : nextElements[0]?.id ?? null;
         }
         return draft;
       })
@@ -1235,10 +1386,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((state) => {
       if (state.past.length === 0) return state;
       const previous = state.past[state.past.length - 1];
-      const current = extractSnapshot(state);
+      const current = extractSnapshotRef(state);
       const nextPast = state.past.slice(0, -1);
       return {
-        ...cloneSnapshot(previous),
+        ...previous,
         elements: flattenElements(previous.pages),
         past: nextPast,
         future: [current, ...state.future].slice(0, MAX_HISTORY_STEPS),
@@ -1253,9 +1404,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((state) => {
       if (state.future.length === 0) return state;
       const [nextSnapshot, ...restFuture] = state.future;
-      const current = extractSnapshot(state);
+      const current = extractSnapshotRef(state);
       return {
-        ...cloneSnapshot(nextSnapshot),
+        ...nextSnapshot,
         elements: flattenElements(nextSnapshot.pages),
         past: pushHistory(state.past, current),
         future: restFuture,
@@ -1269,16 +1420,19 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   canUndo: () => get().past.length > 0,
   canRedo: () => get().future.length > 0,
 
-  saveDraftToStorage: () => {
+  saveDraftToStorage: (options) => {
     const state = get();
     const savedAt = new Date().toISOString();
-    const ok = writeDraftToStorage(extractSnapshot(state), savedAt, {
+    const ok = writeDraftToStorage(extractSnapshotRef(state), savedAt, {
       cloudLetterId: state.cloudLetterId,
       cloudVersion: state.cloudVersion,
       cloudUpdatedAt: state.cloudUpdatedAt,
     });
     if (ok) {
-      set({ isDirty: false, lastSavedAt: savedAt });
+      set({
+        isDirty: options?.preserveDirty ? state.isDirty : false,
+        lastSavedAt: savedAt,
+      });
     }
     return ok;
   },
@@ -1295,6 +1449,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         elements: flattenElements(restored.pages),
         isDirty: false,
         cloudDirty: false,
+        draftSessionId: get().draftSessionId + 1,
         lastSavedAt: persisted.savedAt,
         cloudLetterId: persisted.cloudLetterId,
         cloudVersion: persisted.cloudVersion,
@@ -1317,6 +1472,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       elements: flattenElements(fresh.pages),
       isDirty: false,
       cloudDirty: false,
+      draftSessionId: get().draftSessionId + 1,
       lastSavedAt: null,
       cloudLetterId: null,
       cloudVersion: null,
@@ -1363,6 +1519,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       isDirty: false,
       cloudDirty: false,
       editSeq: get().editSeq + 1,
+      draftSessionId: get().draftSessionId + 1,
       lastSavedAt: savedAt,
       cloudLetterId: letter.id,
       cloudVersion: letter.version,
@@ -1386,5 +1543,6 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       cloudSaveError: null,
       conflictLetter: null,
       cloudDirty: false,
+      draftSessionId: get().draftSessionId + 1,
     }),
 }));

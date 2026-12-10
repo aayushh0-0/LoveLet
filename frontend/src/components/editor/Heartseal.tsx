@@ -13,7 +13,7 @@ interface HeartsealProps {
   waxSealColor: string;
 }
 
-const Heartseal: React.FC<HeartsealProps> = ({
+const Heartseal: React.FC<HeartsealProps> = React.memo(({
   recipientName,
   templateId,
   templateName,
@@ -335,6 +335,8 @@ const Heartseal: React.FC<HeartsealProps> = ({
       </p>
     </div>
   );
-};
+});
+
+Heartseal.displayName = 'Heartseal';
 
 export default Heartseal;

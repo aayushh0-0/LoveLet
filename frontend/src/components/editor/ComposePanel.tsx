@@ -115,7 +115,7 @@ const ALIGN_OPTIONS: Array<{ value: LetterElementStyle['textAlign']; label: stri
   { value: 'right', label: 'Right' },
 ];
 
-const ComposePanel: React.FC<ComposePanelProps> = ({
+const ComposePanel: React.FC<ComposePanelProps> = React.memo(({
   activePageIndex,
   totalPages,
   templateId,
@@ -1019,6 +1019,8 @@ const ComposePanel: React.FC<ComposePanelProps> = ({
       </div>
     </section>
   );
-};
+});
+
+ComposePanel.displayName = 'ComposePanel';
 
 export default ComposePanel;

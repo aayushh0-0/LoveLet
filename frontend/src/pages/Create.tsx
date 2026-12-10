@@ -39,6 +39,21 @@ import {
   useEditorStore,
 } from '../stores/editor';
 
+const EDITOR_PARTICLE_TYPES: ('maple' | 'blossom')[] = ['maple', 'blossom'];
+
+const PREVIEW_FONT_SIZE_CLASSES: Record<NonNullable<LetterElementStyle['fontSize']>, string> = {
+  sm: '!text-[15px] sm:!text-[16px]',
+  md: '',
+  lg: '!text-[21px] sm:!text-[23px]',
+  xl: '!text-[25px] sm:!text-[27px]',
+};
+
+const PREVIEW_TEXT_ALIGN_CLASSES: Record<NonNullable<LetterElementStyle['textAlign']>, string> = {
+  left: 'text-left',
+  center: 'text-center',
+  right: 'text-right',
+};
+
 const CreatePage = React.memo(() => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -65,6 +80,8 @@ const CreatePage = React.memo(() => {
   const messageInputRef = React.useRef<HTMLTextAreaElement | null>(null);
   const hydratedRef = React.useRef(false);
   const loadedCloudIdRef = React.useRef<string | null>(null);
+  const prevLocationKeyRef = React.useRef<string | null>(null);
+  const internalUrlSyncLetterIdRef = React.useRef<string | null>(null);
   const handledIntentRef = React.useRef(false);
   const handledEntryWarningRef = React.useRef(false);
 
@@ -127,10 +144,18 @@ const CreatePage = React.memo(() => {
 
   useEditorShortcuts();
 
-  const urlParams = new URLSearchParams(location.search);
-  const urlTemplateParam = urlParams.get('template');
-  const urlLetterId = urlParams.get('letterId');
-  const isNewDraftParam = urlParams.get('new') === '1';
+  const {
+    urlTemplateParam,
+    urlLetterId,
+    isNewDraftParam,
+  } = React.useMemo(() => {
+    const params = new URLSearchParams(location.search);
+    return {
+      urlTemplateParam: params.get('template'),
+      urlLetterId: params.get('letterId'),
+      isNewDraftParam: params.get('new') === '1',
+    };
+  }, [location.search]);
 
   // Initial local hydration or ?new=1 fresh reset
   React.useEffect(() => {
@@ -185,6 +210,8 @@ const CreatePage = React.memo(() => {
     queryFn: () => lettersApi.get(urlLetterId!),
     enabled: isAuthenticated && Boolean(urlLetterId),
     retry: 1,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   // Check existing cloud letters when authenticated without an active cloudLetterId
@@ -192,13 +219,77 @@ const CreatePage = React.memo(() => {
     queryKey: ['letters'],
     queryFn: lettersApi.list,
     enabled: isAuthenticated && !urlLetterId && !cloudLetterId,
+    refetchOnWindowFocus: false,
   });
 
-  // Hydrate editor when fetched cloud letter arrives
+  // Reopening the same /create?letterId=<id> while mounted refetches latest cloud state
+  // unless active unsaved local edits exist or navigation was an internal URL sync.
+  const refetchCloudLetter = cloudLetterQuery.refetch;
+  React.useEffect(() => {
+    if (!urlLetterId) {
+      loadedCloudIdRef.current = null;
+      prevLocationKeyRef.current = location.key;
+      return;
+    }
+
+    if (prevLocationKeyRef.current === null) {
+      prevLocationKeyRef.current = location.key;
+      return;
+    }
+
+    if (prevLocationKeyRef.current === location.key) {
+      return;
+    }
+    prevLocationKeyRef.current = location.key;
+
+    if (internalUrlSyncLetterIdRef.current === urlLetterId) {
+      internalUrlSyncLetterIdRef.current = null;
+      return;
+    }
+
+    const currentState = useEditorStore.getState();
+    const hasActiveUnsavedEdits =
+      currentState.cloudLetterId === urlLetterId &&
+      (currentState.cloudDirty || currentState.isDirty);
+
+    if (hasActiveUnsavedEdits) {
+      return;
+    }
+
+    loadedCloudIdRef.current = null;
+    if (isAuthenticated) {
+      void refetchCloudLetter();
+    }
+  }, [isAuthenticated, urlLetterId, location.key, refetchCloudLetter]);
+
+  // Hydrate editor once per opened cloud letter ID; never overwrite active local/in-memory edits
   React.useEffect(() => {
     const fetched = cloudLetterQuery.data;
     if (!isAuthenticated || !urlLetterId || !fetched) return;
-    if (loadedCloudIdRef.current === `${fetched.id}:${fetched.version}`) return;
+    if (fetched.id !== urlLetterId) return;
+    if (cloudLetterQuery.isFetching) return;
+    if (loadedCloudIdRef.current === fetched.id) return;
+
+    const currentState = useEditorStore.getState();
+    const hasUnsavedInMemoryEdits =
+      currentState.cloudLetterId === fetched.id &&
+      (currentState.cloudDirty ||
+        currentState.isDirty ||
+        (currentState.cloudVersion !== null && currentState.cloudVersion > fetched.version));
+
+    if (hasUnsavedInMemoryEdits) {
+      loadedCloudIdRef.current = fetched.id;
+      return;
+    }
+
+    if (
+      currentState.cloudLetterId === fetched.id &&
+      currentState.cloudVersion === fetched.version &&
+      currentState.cloudUpdatedAt === fetched.updatedAt
+    ) {
+      loadedCloudIdRef.current = fetched.id;
+      return;
+    }
 
     const stored = readStoredDraftMeta();
     const hasNewerLocalEditsForSameLetter =
@@ -208,7 +299,7 @@ const CreatePage = React.memo(() => {
       Date.parse(stored!.savedAt!) > Date.parse(fetched.updatedAt) + 500 &&
       hasMeaningfulDraftContent(stored!.snapshot);
 
-    loadedCloudIdRef.current = `${fetched.id}:${fetched.version}`;
+    loadedCloudIdRef.current = fetched.id;
 
     if (hasNewerLocalEditsForSameLetter && stored) {
       hydrateDraftFromStorage(null);
@@ -227,6 +318,7 @@ const CreatePage = React.memo(() => {
     isAuthenticated,
     urlLetterId,
     cloudLetterQuery.data,
+    cloudLetterQuery.isFetching,
     hydrateFromCloudLetter,
     hydrateDraftFromStorage,
     setCloudSyncMeta,
@@ -255,7 +347,8 @@ const CreatePage = React.memo(() => {
 
   const handleLetterCreated = React.useCallback(
     (created: CloudLetter) => {
-      loadedCloudIdRef.current = `${created.id}:${created.version}`;
+      internalUrlSyncLetterIdRef.current = created.id;
+      loadedCloudIdRef.current = created.id;
       navigate(`/create?letterId=${encodeURIComponent(created.id)}`, { replace: true });
     },
     [navigate]
@@ -346,31 +439,35 @@ const CreatePage = React.memo(() => {
   const activeItalic = primaryTextElement?.styleConfig.italic ?? activeTemplate.defaultItalic;
   const activeInkColor = primaryTextElement?.styleConfig.color ?? '#493126';
 
-  const combinedLetterMessage = pages
-    .map((page) =>
-      page.elements
-        .filter((el) => el.type === 'text' && el.content.text?.trim())
-        .map((el) => el.content.text!.trim())
-        .join('\n\n')
-    )
-    .filter(Boolean)
-    .join('\n\n---\n\n');
+  const combinedLetterMessage = React.useMemo(
+    () =>
+      pages
+        .map((page) =>
+          page.elements
+            .filter((el) => el.type === 'text' && el.content.text?.trim())
+            .map((el) => el.content.text!.trim())
+            .join('\n\n')
+        )
+        .filter(Boolean)
+        .join('\n\n---\n\n'),
+    [pages]
+  );
 
   const hasAnyMessage = combinedLetterMessage.length > 0;
 
-  const handleSaveDraft = () => {
+  const handleSaveDraft = React.useCallback(() => {
     saveDraftToStorage();
     if (isAuthenticated && !shouldShowRecoveryBanner) {
       void saveNow();
     }
-  };
+  }, [saveDraftToStorage, isAuthenticated, shouldShowRecoveryBanner, saveNow]);
 
-  const handleOpenEnvelope = () => {
+  const handleOpenEnvelope = React.useCallback(() => {
     saveDraftToStorage();
     setPublishError(null);
     setOpenEnvelopeWithPublish(false);
     setIsEnvelopeOpen(true);
-  };
+  }, [saveDraftToStorage]);
 
   const publishMutation = useMutation({
     mutationFn: async () => {
@@ -388,7 +485,7 @@ const CreatePage = React.memo(() => {
     },
     onSuccess: (res) => {
       setPublishError(null);
-      loadedCloudIdRef.current = `${res.letter.id}:${res.letter.version}`;
+      loadedCloudIdRef.current = res.letter.id;
       setCloudSyncMeta({
         cloudLetterId: res.letter.id,
         cloudVersion: res.letter.version,
@@ -417,7 +514,7 @@ const CreatePage = React.memo(() => {
     },
     onSuccess: (res) => {
       setPublishError(null);
-      loadedCloudIdRef.current = `${res.letter.id}:${res.letter.version}`;
+      loadedCloudIdRef.current = res.letter.id;
       setCloudSyncMeta({
         cloudLetterId: res.letter.id,
         cloudVersion: res.letter.version,
@@ -436,37 +533,84 @@ const CreatePage = React.memo(() => {
     },
   });
 
-  const handleCloudAction = (action: 'cloud-save' | 'publish') => {
-    saveDraftToStorage();
-    if (authStatus !== 'authenticated') {
-      handledEntryWarningRef.current = true;
-      setShowGuestWarning(false);
-      const reason =
-        action === 'publish'
-          ? 'Sign in with Google to publish your letter and generate a shareable recipient link.'
-          : 'Sign in with Google to save your draft to the cloud across devices.';
-      openAuthModal(reason, {
-        action,
-        returnTo: `${location.pathname}${location.search}`,
-      });
-      return;
-    }
-
-    if (action === 'publish') {
-      void saveNow();
-      setPublishError(null);
-      setOpenEnvelopeWithPublish(true);
-      setIsEnvelopeOpen(true);
-      return;
-    }
-
-    setRecoveryDismissed(true);
-    void saveNow().then((saved) => {
-      if (saved) {
-        setCloudNotice('Saved to your cloud keepsake box.');
+  const handleCloudAction = React.useCallback(
+    (action: 'cloud-save' | 'publish') => {
+      saveDraftToStorage();
+      if (authStatus !== 'authenticated') {
+        handledEntryWarningRef.current = true;
+        setShowGuestWarning(false);
+        const reason =
+          action === 'publish'
+            ? 'Sign in with Google to publish your letter and generate a shareable recipient link.'
+            : 'Sign in with Google to save your draft to the cloud across devices.';
+        openAuthModal(reason, {
+          action,
+          returnTo: `${location.pathname}${location.search}`,
+        });
+        return;
       }
-    });
-  };
+
+      if (action === 'publish') {
+        void saveNow();
+        setPublishError(null);
+        setOpenEnvelopeWithPublish(true);
+        setIsEnvelopeOpen(true);
+        return;
+      }
+
+      setRecoveryDismissed(true);
+      void saveNow().then((saved) => {
+        if (saved) {
+          setCloudNotice('Saved to your cloud keepsake box.');
+        }
+      });
+    },
+    [saveDraftToStorage, authStatus, openAuthModal, location.pathname, location.search, saveNow]
+  );
+
+  const handleCloudSaveClick = React.useCallback(
+    () => handleCloudAction('cloud-save'),
+    [handleCloudAction]
+  );
+
+  const handlePublishClick = React.useCallback(
+    () => handleCloudAction('publish'),
+    [handleCloudAction]
+  );
+
+  const handleRetryCloudSave = React.useCallback(() => {
+    void retrySave();
+  }, [retrySave]);
+
+  const handleDecorToggleChange = React.useCallback(
+    (patch: Partial<EditorDecorToggles>) => {
+      setDecorToggles((prev) => ({ ...prev, ...patch }));
+    },
+    []
+  );
+
+  const handleWaxSealColorChange = React.useCallback(
+    (waxSealColor: string) => {
+      setEnvelopeConfig({ waxSealColor });
+    },
+    [setEnvelopeConfig]
+  );
+
+  const handleOpenFullPreview = React.useCallback(() => {
+    setIsPreviewModalOpen(true);
+  }, []);
+
+  const handleToggleFullscreen = React.useCallback(() => {
+    setIsFullscreenPreview((prev) => !prev);
+  }, []);
+
+  const handleFocusTitleInput = React.useCallback(() => {
+    document.getElementById('input-title')?.focus();
+  }, []);
+
+  const handleFocusBodyInput = React.useCallback(() => {
+    messageInputRef.current?.focus();
+  }, []);
 
   const handleSaveLocalAsNew = async () => {
     setIsResolvingAction(true);
@@ -496,7 +640,7 @@ const CreatePage = React.memo(() => {
     setIsResolvingAction(true);
     try {
       const latest = await lettersApi.get(targetId);
-      loadedCloudIdRef.current = `${latest.id}:${latest.version}`;
+      loadedCloudIdRef.current = latest.id;
       hydrateFromCloudLetter(latest);
       queryClient.setQueryData(['letter', latest.id], latest);
       setCloudNotice('Loaded the latest saved cloud version.');
@@ -518,38 +662,56 @@ const CreatePage = React.memo(() => {
     }
   };
 
-  const handleFontChange = (fontFamily: FontFamilyToken) => {
-    if (!primaryTextElement) return;
-    updateElementStyle(primaryTextElement.id, { fontFamily });
-  };
+  const handleFontChange = React.useCallback(
+    (fontFamily: FontFamilyToken) => {
+      if (!primaryTextElement) return;
+      updateElementStyle(primaryTextElement.id, { fontFamily });
+    },
+    [primaryTextElement, updateElementStyle]
+  );
 
-  const handleFontSizeChange = (fontSize: LetterElementStyle['fontSize']) => {
-    if (!primaryTextElement) return;
-    updateElementStyle(primaryTextElement.id, { fontSize });
-  };
+  const handleFontSizeChange = React.useCallback(
+    (fontSize: LetterElementStyle['fontSize']) => {
+      if (!primaryTextElement) return;
+      updateElementStyle(primaryTextElement.id, { fontSize });
+    },
+    [primaryTextElement, updateElementStyle]
+  );
 
-  const handleTextAlignChange = (textAlign: LetterElementStyle['textAlign']) => {
-    if (!primaryTextElement) return;
-    updateElementStyle(primaryTextElement.id, { textAlign });
-  };
+  const handleTextAlignChange = React.useCallback(
+    (textAlign: LetterElementStyle['textAlign']) => {
+      if (!primaryTextElement) return;
+      updateElementStyle(primaryTextElement.id, { textAlign });
+    },
+    [primaryTextElement, updateElementStyle]
+  );
 
-  const handleToggleItalic = () => {
+  const handleToggleItalic = React.useCallback(() => {
     if (!primaryTextElement) return;
     updateElementStyle(primaryTextElement.id, { italic: !activeItalic });
-  };
+  }, [primaryTextElement, activeItalic, updateElementStyle]);
 
-  const handleInkChange = (color: string) => {
-    if (!primaryTextElement) return;
-    updateElementStyle(primaryTextElement.id, { color });
-  };
+  const handleInkChange = React.useCallback(
+    (color: string) => {
+      if (!primaryTextElement) return;
+      updateElementStyle(primaryTextElement.id, { color });
+    },
+    [primaryTextElement, updateElementStyle]
+  );
 
-  const handlePaperChange = (config: PageBackgroundConfig) => {
-    updateActivePageBackground(config);
-  };
+  const handlePaperChange = React.useCallback(
+    (config: PageBackgroundConfig) => {
+      updateActivePageBackground(config);
+    },
+    [updateActivePageBackground]
+  );
 
-  const handleBotanicalTrimChange = (botanicalTrim: boolean) => {
-    updateActivePageBackground({ botanicalTrim });
-  };
+  const handleBotanicalTrimChange = React.useCallback(
+    (botanicalTrim: boolean) => {
+      updateActivePageBackground({ botanicalTrim });
+    },
+    [updateActivePageBackground]
+  );
 
   // Show guest sign-in warning on EVERY unauthenticated entry or Create navigation click
   // (never suppressed via session/local storage; never triggers on regular rerenders)
@@ -632,7 +794,7 @@ const CreatePage = React.memo(() => {
         className="pointer-events-none fixed inset-0 z-[1] overflow-hidden"
       >
         <FallingParticles
-          particleTypes={['maple', 'blossom']}
+          particleTypes={EDITOR_PARTICLE_TYPES}
           density={0.38}
           animationSpeed={0.8}
           includeSparkles
@@ -789,13 +951,11 @@ const CreatePage = React.memo(() => {
                 onInkChange={handleInkChange}
                 onPaperChange={handlePaperChange}
                 onBotanicalTrimChange={handleBotanicalTrimChange}
-                onDecorToggleChange={(patch) =>
-                  setDecorToggles((prev) => ({ ...prev, ...patch }))
-                }
-                onWaxSealColorChange={(waxSealColor) => setEnvelopeConfig({ waxSealColor })}
+                onDecorToggleChange={handleDecorToggleChange}
+                onWaxSealColorChange={handleWaxSealColorChange}
                 onEffectChange={setEnvironmentalEffect}
                 onContinueToEnvelope={handleOpenEnvelope}
-                onPublishLetter={() => handleCloudAction('publish')}
+                onPublishLetter={handlePublishClick}
               />
             </aside>
           )}
@@ -845,13 +1005,13 @@ const CreatePage = React.memo(() => {
               onResetElementPosition={resetElementPosition}
               onReorderLayer={reorderStickerLayer}
               onSaveDraft={handleSaveDraft}
-              onSaveToCloud={() => handleCloudAction('cloud-save')}
-              onRetryCloudSave={() => void retrySave()}
+              onSaveToCloud={handleCloudSaveClick}
+              onRetryCloudSave={handleRetryCloudSave}
               onContinueToEnvelope={handleOpenEnvelope}
-              onOpenFullPreview={() => setIsPreviewModalOpen(true)}
-              onToggleFullscreen={() => setIsFullscreenPreview((prev) => !prev)}
-              onFocusTitleInput={() => document.getElementById('input-title')?.focus()}
-              onFocusBodyInput={() => messageInputRef.current?.focus()}
+              onOpenFullPreview={handleOpenFullPreview}
+              onToggleFullscreen={handleToggleFullscreen}
+              onFocusTitleInput={handleFocusTitleInput}
+              onFocusBodyInput={handleFocusBodyInput}
             />
           </div>
         </div>
@@ -924,7 +1084,7 @@ const CreatePage = React.memo(() => {
             </div>
 
             <article
-              className="parchment-letter-sheet relative rounded-lg border border-[#C9A86A]/75 px-8 sm:px-14 pt-16 pb-12 min-h-[540px] flex flex-col justify-between overflow-hidden"
+              className="parchment-letter-sheet relative rounded-lg border border-[#C9A86A]/75 px-6 sm:px-14 md:px-16 pt-14 sm:pt-20 pb-10 sm:pb-14 min-h-[540px] sm:min-h-[680px] flex flex-col justify-between overflow-hidden"
               style={{
                 backgroundColor: activePage.backgroundConfig.color || '#FFF6D0',
                 backgroundImage: `url("${previewSheetUrl}")`,
@@ -965,7 +1125,7 @@ const CreatePage = React.memo(() => {
                   </>
                 )}
                 <div
-                  className={`${activeFontOption.sheetTextClass} leading-relaxed whitespace-pre-line ${
+                  className={`${activeFontOption.sheetTextClass} ${PREVIEW_FONT_SIZE_CLASSES[activeFontSize]} ${PREVIEW_TEXT_ALIGN_CLASSES[activeTextAlign]} leading-relaxed whitespace-pre-line ${
                     activeItalic ? 'italic' : ''
                   }`}
                   style={{ color: activeInkColor }}

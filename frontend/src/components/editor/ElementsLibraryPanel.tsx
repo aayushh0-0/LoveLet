@@ -12,7 +12,7 @@ interface ElementsLibraryPanelProps {
   onInsertElement: (asset: DecorativeElementAsset) => void;
 }
 
-const ElementsLibraryPanel: React.FC<ElementsLibraryPanelProps> = ({
+const ElementsLibraryPanel: React.FC<ElementsLibraryPanelProps> = React.memo(({
   recentlyAddedAssetId,
   onInsertElement,
 }) => {
@@ -166,6 +166,8 @@ const ElementsLibraryPanel: React.FC<ElementsLibraryPanelProps> = ({
       </div>
     </div>
   );
-};
+});
+
+ElementsLibraryPanel.displayName = 'ElementsLibraryPanel';
 
 export default ElementsLibraryPanel;

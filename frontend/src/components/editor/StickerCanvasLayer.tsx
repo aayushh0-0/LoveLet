@@ -30,6 +30,7 @@ export interface StickerTransformPatch {
   width?: number;
   height?: number;
   rotation?: number;
+  containerAspectWH?: number;
 }
 
 export interface LiveStickerOverride extends StickerTransformPatch {
@@ -40,6 +41,7 @@ type InteractionMode =
   | {
       kind: 'drag';
       elementId: string;
+      pointerId: number;
       startClientX: number;
       startClientY: number;
       startX: number;
@@ -54,6 +56,7 @@ type InteractionMode =
   | {
       kind: 'resize';
       elementId: string;
+      pointerId: number;
       centerX: number;
       centerY: number;
       startDist: number;
@@ -68,6 +71,7 @@ type InteractionMode =
   | {
       kind: 'rotate';
       elementId: string;
+      pointerId: number;
       centerX: number;
       centerY: number;
       startPointerAngle: number;
@@ -147,6 +151,11 @@ export function useStickerInteraction({
   const [liveOverride, setLiveOverride] = React.useState<LiveStickerOverride | null>(null);
   const liveOverrideRef = React.useRef<LiveStickerOverride | null>(null);
   const interactionRef = React.useRef<InteractionMode | null>(null);
+  const onCommitTransformRef = React.useRef(onCommitTransform);
+
+  React.useEffect(() => {
+    onCommitTransformRef.current = onCommitTransform;
+  }, [onCommitTransform]);
 
   const updateLive = React.useCallback((next: LiveStickerOverride | null) => {
     liveOverrideRef.current = next;
@@ -154,11 +163,24 @@ export function useStickerInteraction({
   }, []);
 
   React.useEffect(() => {
-    if (readOnly) return undefined;
+    if (readOnly) {
+      interactionRef.current = null;
+      if (liveOverrideRef.current !== null) {
+        updateLive(null);
+      }
+      return undefined;
+    }
 
     const handlePointerMove = (event: PointerEvent) => {
       const mode = interactionRef.current;
       if (!mode) return;
+      if (
+        mode.pointerId !== undefined &&
+        event.pointerId !== undefined &&
+        event.pointerId !== mode.pointerId
+      ) {
+        return;
+      }
       if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return;
 
       if (mode.kind === 'drag') {
@@ -179,6 +201,7 @@ export function useStickerInteraction({
           width: clamped.width,
           height: clamped.height,
           rotation: mode.rotation,
+          containerAspectWH,
         });
       } else if (mode.kind === 'resize') {
         const dx = event.clientX - mode.centerX;
@@ -205,6 +228,7 @@ export function useStickerInteraction({
           width: clamped.width,
           height: clamped.height,
           rotation: mode.rotation,
+          containerAspectWH,
         });
       } else if (mode.kind === 'rotate') {
         const currentAngle =
@@ -223,34 +247,49 @@ export function useStickerInteraction({
       }
     };
 
-    const finishInteraction = () => {
+    const finishInteraction = (event?: PointerEvent) => {
       const mode = interactionRef.current;
       if (!mode) return;
+      if (
+        event &&
+        mode.pointerId !== undefined &&
+        event.pointerId !== undefined &&
+        event.pointerId !== mode.pointerId
+      ) {
+        return;
+      }
       interactionRef.current = null;
       const latest = liveOverrideRef.current;
-      updateLive(null);
 
-      if (latest && latest.elementId === mode.elementId && onCommitTransform) {
-        onCommitTransform(mode.elementId, {
+      if (latest && latest.elementId === mode.elementId && onCommitTransformRef.current) {
+        onCommitTransformRef.current(mode.elementId, {
           x: latest.x,
           y: latest.y,
           width: latest.width,
           height: latest.height,
           rotation: latest.rotation,
+          containerAspectWH: latest.containerAspectWH,
         });
       }
+      updateLive(null);
     };
+
+    const handleWindowBlur = () => finishInteraction();
 
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', finishInteraction);
     window.addEventListener('pointercancel', finishInteraction);
+    window.addEventListener('blur', handleWindowBlur);
 
     return () => {
+      interactionRef.current = null;
+      liveOverrideRef.current = null;
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', finishInteraction);
       window.removeEventListener('pointercancel', finishInteraction);
+      window.removeEventListener('blur', handleWindowBlur);
     };
-  }, [readOnly, onCommitTransform, updateLive]);
+  }, [readOnly, updateLive]);
 
   const getSheetMetrics = React.useCallback(
     (anchorEl: HTMLElement | null) => {
@@ -259,7 +298,12 @@ export function useStickerInteraction({
       const sheetWidth = rect && rect.width > 0 ? rect.width : 680;
       const sheetHeight =
         rect && rect.height > 0 ? rect.height : sheetWidth / REFERENCE_SHEET_ASPECT;
-      return { sheetWidth, sheetHeight };
+      return {
+        sheetLeft: rect?.left ?? 0,
+        sheetTop: rect?.top ?? 0,
+        sheetWidth,
+        sheetHeight,
+      };
     },
     [sheetRef]
   );
@@ -267,6 +311,7 @@ export function useStickerInteraction({
   const startDrag = React.useCallback(
     (el: LetterElement, idx: number, event: React.PointerEvent<HTMLElement>) => {
       if (readOnly) return;
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
       const m = resolveStickerMetrics(el, idx, liveOverrideRef.current);
       if (m.isLocked) return;
       event.preventDefault();
@@ -274,6 +319,7 @@ export function useStickerInteraction({
       interactionRef.current = {
         kind: 'drag',
         elementId: el.id,
+        pointerId: event.pointerId ?? 0,
         startClientX: event.clientX,
         startClientY: event.clientY,
         startX: m.x,
@@ -292,6 +338,7 @@ export function useStickerInteraction({
   const startResize = React.useCallback(
     (el: LetterElement, idx: number, event: React.PointerEvent<HTMLElement>) => {
       if (readOnly) return;
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
       const m = resolveStickerMetrics(el, idx, liveOverrideRef.current);
       if (m.isLocked) return;
       event.stopPropagation();
@@ -299,6 +346,8 @@ export function useStickerInteraction({
 
       const box = event.currentTarget.closest('[data-selection-box]') as HTMLElement | null;
       const { sheetWidth, sheetHeight } = getSheetMetrics(box);
+      const containerAspectWH = sheetWidth / Math.max(1, sheetHeight);
+      const currentH = m.width * m.aspectRatioHW * containerAspectWH;
       const boxRect = box?.getBoundingClientRect();
       const centerX = boxRect ? boxRect.left + boxRect.width / 2 : event.clientX - 40;
       const centerY = boxRect ? boxRect.top + boxRect.height / 2 : event.clientY - 40;
@@ -306,12 +355,11 @@ export function useStickerInteraction({
         12,
         Math.hypot(event.clientX - centerX, event.clientY - centerY)
       );
-      const containerAspectWH = sheetWidth / Math.max(1, sheetHeight);
-      const currentH = m.width * m.aspectRatioHW * containerAspectWH;
 
       interactionRef.current = {
         kind: 'resize',
         elementId: el.id,
+        pointerId: event.pointerId ?? 0,
         centerX,
         centerY,
         startDist,
@@ -330,6 +378,7 @@ export function useStickerInteraction({
   const startRotate = React.useCallback(
     (el: LetterElement, idx: number, event: React.PointerEvent<HTMLElement>) => {
       if (readOnly) return;
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
       const m = resolveStickerMetrics(el, idx, liveOverrideRef.current);
       if (m.isLocked) return;
       event.stopPropagation();
@@ -345,6 +394,7 @@ export function useStickerInteraction({
       interactionRef.current = {
         kind: 'rotate',
         elementId: el.id,
+        pointerId: event.pointerId ?? 0,
         centerX,
         centerY,
         startPointerAngle,
@@ -355,14 +405,24 @@ export function useStickerInteraction({
         height: m.height,
       };
     },
-    [readOnly]
+    [readOnly, getSheetMetrics]
   );
+
+  const getContainerAspectWH = React.useCallback((): number | undefined => {
+    const sheetEl = sheetRef?.current ?? document.getElementById('letter-sheet');
+    const rect = sheetEl?.getBoundingClientRect();
+    if (rect && rect.width > 0 && rect.height > 0) {
+      return rect.width / rect.height;
+    }
+    return undefined;
+  }, [sheetRef]);
 
   return {
     liveOverride,
     startDrag,
     startResize,
     startRotate,
+    getContainerAspectWH,
   };
 }
 
@@ -379,7 +439,7 @@ interface StickerArtworkLayerProps {
  * Clipped decorative artwork layer rendered either behind text (z-[15]) or
  * in front of text (z-[25]), cleanly bounded by overflow-hidden at paper edges.
  */
-export const StickerArtworkLayer: React.FC<StickerArtworkLayerProps> = ({
+export const StickerArtworkLayer: React.FC<StickerArtworkLayerProps> = React.memo(({
   elements,
   layerFilter,
   readOnly = false,
@@ -431,6 +491,9 @@ export const StickerArtworkLayer: React.FC<StickerArtworkLayerProps> = ({
               left: `${m.x}%`,
               top: `${m.y}%`,
               width: `${m.width}%`,
+              aspectRatio: m.assetMeta
+                ? `${m.assetMeta.naturalWidth} / ${m.assetMeta.naturalHeight}`
+                : undefined,
               zIndex: m.zIndex,
             }}
             className={`absolute select-none ${
@@ -468,7 +531,9 @@ export const StickerArtworkLayer: React.FC<StickerArtworkLayerProps> = ({
       })}
     </div>
   );
-};
+});
+
+StickerArtworkLayer.displayName = 'StickerArtworkLayer';
 
 interface StickerSelectionOverlayProps {
   elements: LetterElement[];
@@ -477,24 +542,24 @@ interface StickerSelectionOverlayProps {
   onStartDrag: (el: LetterElement, idx: number, event: React.PointerEvent<HTMLElement>) => void;
   onStartResize: (el: LetterElement, idx: number, event: React.PointerEvent<HTMLElement>) => void;
   onStartRotate: (el: LetterElement, idx: number, event: React.PointerEvent<HTMLElement>) => void;
-  onCommitRotation: (elementId: string, rotation: number) => void;
-  onFlipElement: (elementId: string, axis: 'x' | 'y') => void;
-  onSetLayerPosition: (elementId: string, layerPosition: ElementLayerPosition) => void;
-  onReorderLayer: (
+  onCommitRotation?: (elementId: string, rotation: number) => void;
+  onFlipElement?: (elementId: string, axis: 'x' | 'y') => void;
+  onSetLayerPosition?: (elementId: string, layerPosition: ElementLayerPosition) => void;
+  onReorderLayer?: (
     elementId: string,
     direction: 'forward' | 'backward' | 'front' | 'back'
   ) => void;
-  onDuplicateElement: (elementId: string) => void;
-  onResetPosition: (elementId: string) => void;
-  onToggleLockElement: (elementId: string) => void;
-  onDeleteElement: (elementId: string) => void;
+  onDuplicateElement?: (elementId: string) => void;
+  onResetPosition?: (elementId: string) => void;
+  onToggleLockElement?: (elementId: string) => void;
+  onDeleteElement?: (elementId: string) => void;
 }
 
 /**
  * Unclipped editor-only overlay rendering selection outline, corner resize knobs,
  * rotation handle, and contextual toolbar above letter content & clipped bounds.
  */
-export const StickerSelectionOverlay: React.FC<StickerSelectionOverlayProps> = ({
+export const StickerSelectionOverlay: React.FC<StickerSelectionOverlayProps> = React.memo(({
   elements,
   selectedElementId,
   liveOverride = null,
@@ -568,7 +633,7 @@ export const StickerSelectionOverlay: React.FC<StickerSelectionOverlayProps> = (
             aria-label="Flip horizontal"
             aria-pressed={m.flipX}
             title="Flip Horizontal"
-            onClick={() => onFlipElement(el.id, 'x')}
+            onClick={() => onFlipElement?.(el.id, 'x')}
             className={`inline-flex h-6 w-6 items-center justify-center rounded-full transition-colors ${
               m.flipX
                 ? 'bg-[#7A1C24] text-[#FFF8EE]'
@@ -582,7 +647,7 @@ export const StickerSelectionOverlay: React.FC<StickerSelectionOverlayProps> = (
             aria-label="Flip vertical"
             aria-pressed={m.flipY}
             title="Flip Vertical"
-            onClick={() => onFlipElement(el.id, 'y')}
+            onClick={() => onFlipElement?.(el.id, 'y')}
             className={`inline-flex h-6 w-6 items-center justify-center rounded-full transition-colors ${
               m.flipY
                 ? 'bg-[#7A1C24] text-[#FFF8EE]'
@@ -600,7 +665,7 @@ export const StickerSelectionOverlay: React.FC<StickerSelectionOverlayProps> = (
             aria-label="Send behind text"
             aria-pressed={m.layerPosition === 'behind-text'}
             title="Send Behind Text"
-            onClick={() => onSetLayerPosition(el.id, 'behind-text')}
+            onClick={() => onSetLayerPosition?.(el.id, 'behind-text')}
             className={`inline-flex h-6 w-6 items-center justify-center rounded-full transition-colors ${
               m.layerPosition === 'behind-text'
                 ? 'bg-[#2D5A27] text-white'
@@ -614,7 +679,7 @@ export const StickerSelectionOverlay: React.FC<StickerSelectionOverlayProps> = (
             aria-label="Bring in front of text"
             aria-pressed={m.layerPosition === 'in-front-of-text'}
             title="Bring In Front of Text"
-            onClick={() => onSetLayerPosition(el.id, 'in-front-of-text')}
+            onClick={() => onSetLayerPosition?.(el.id, 'in-front-of-text')}
             className={`inline-flex h-6 w-6 items-center justify-center rounded-full transition-colors ${
               m.layerPosition === 'in-front-of-text'
                 ? 'bg-[#7A1C24] text-[#FFF8EE]'
@@ -651,7 +716,7 @@ export const StickerSelectionOverlay: React.FC<StickerSelectionOverlayProps> = (
                   role="menuitem"
                   aria-label="Bring to front"
                   onClick={() => {
-                    onReorderLayer(el.id, 'front');
+                    onReorderLayer?.(el.id, 'front');
                     setIsLayerMenuOpen(false);
                   }}
                   className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-label text-[11px] font-semibold text-[#3E2A20] hover:bg-[#F5E9D5] hover:text-[#7A1C24] text-left"
@@ -664,7 +729,7 @@ export const StickerSelectionOverlay: React.FC<StickerSelectionOverlayProps> = (
                   role="menuitem"
                   aria-label="Bring forward"
                   onClick={() => {
-                    onReorderLayer(el.id, 'forward');
+                    onReorderLayer?.(el.id, 'forward');
                     setIsLayerMenuOpen(false);
                   }}
                   className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-label text-[11px] font-semibold text-[#3E2A20] hover:bg-[#F5E9D5] hover:text-[#7A1C24] text-left"
@@ -677,7 +742,7 @@ export const StickerSelectionOverlay: React.FC<StickerSelectionOverlayProps> = (
                   role="menuitem"
                   aria-label="Send backward"
                   onClick={() => {
-                    onReorderLayer(el.id, 'backward');
+                    onReorderLayer?.(el.id, 'backward');
                     setIsLayerMenuOpen(false);
                   }}
                   className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-label text-[11px] font-semibold text-[#3E2A20] hover:bg-[#F5E9D5] hover:text-[#7A1C24] text-left"
@@ -690,7 +755,7 @@ export const StickerSelectionOverlay: React.FC<StickerSelectionOverlayProps> = (
                   role="menuitem"
                   aria-label="Send to back"
                   onClick={() => {
-                    onReorderLayer(el.id, 'back');
+                    onReorderLayer?.(el.id, 'back');
                     setIsLayerMenuOpen(false);
                   }}
                   className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-label text-[11px] font-semibold text-[#3E2A20] hover:bg-[#F5E9D5] hover:text-[#7A1C24] text-left"
@@ -710,7 +775,7 @@ export const StickerSelectionOverlay: React.FC<StickerSelectionOverlayProps> = (
             disabled={m.isLocked}
             aria-label="Rotate element 15 degrees"
             title="Rotate +15°"
-            onClick={() => onCommitRotation(el.id, normalizeRotationDegrees(m.rotation + 15))}
+            onClick={() => onCommitRotation?.(el.id, normalizeRotationDegrees(m.rotation + 15))}
             className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#3E2A20] hover:bg-[#F5E9D5] hover:text-[#7A1C24] disabled:opacity-40 disabled:pointer-events-none"
           >
             <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -719,7 +784,7 @@ export const StickerSelectionOverlay: React.FC<StickerSelectionOverlayProps> = (
             type="button"
             aria-label="Duplicate element"
             title="Duplicate"
-            onClick={() => onDuplicateElement(el.id)}
+            onClick={() => onDuplicateElement?.(el.id)}
             className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#3E2A20] hover:bg-[#F5E9D5] hover:text-[#7A1C24]"
           >
             <Copy className="h-3.5 w-3.5" aria-hidden="true" />
@@ -729,7 +794,7 @@ export const StickerSelectionOverlay: React.FC<StickerSelectionOverlayProps> = (
             disabled={m.isLocked}
             aria-label="Reset position"
             title="Reset Position to Center"
-            onClick={() => onResetPosition(el.id)}
+            onClick={() => onResetPosition?.(el.id)}
             className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#3E2A20] hover:bg-[#F5E9D5] hover:text-[#7A1C24] disabled:opacity-40 disabled:pointer-events-none"
           >
             <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
@@ -738,7 +803,7 @@ export const StickerSelectionOverlay: React.FC<StickerSelectionOverlayProps> = (
             type="button"
             aria-label={m.isLocked ? 'Unlock element' : 'Lock element'}
             title={m.isLocked ? 'Unlock position' : 'Lock position'}
-            onClick={() => onToggleLockElement(el.id)}
+            onClick={() => onToggleLockElement?.(el.id)}
             className={`inline-flex h-6 w-6 items-center justify-center rounded-full transition-colors ${
               m.isLocked
                 ? 'bg-[#2D5A27] text-white'
@@ -755,7 +820,7 @@ export const StickerSelectionOverlay: React.FC<StickerSelectionOverlayProps> = (
             type="button"
             aria-label="Delete element"
             title="Delete element"
-            onClick={() => onDeleteElement(el.id)}
+            onClick={() => onDeleteElement?.(el.id)}
             className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#7A1C24] hover:bg-[#FFD9E5]"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -821,4 +886,6 @@ export const StickerSelectionOverlay: React.FC<StickerSelectionOverlayProps> = (
       </div>
     </div>
   );
-};
+});
+
+StickerSelectionOverlay.displayName = 'StickerSelectionOverlay';
