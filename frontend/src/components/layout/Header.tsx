@@ -110,27 +110,34 @@ const Header = React.memo(() => {
 
   const isRouteActive = (path: string) =>
     path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
+  const isHomeRoute = location.pathname === '/';
 
   return (
-    <header className="relative z-30 w-full px-3 sm:px-6 pt-3 pb-2 bg-transparent">
+    <header
+      className={`relative z-30 w-full px-3 sm:px-6 pt-3 sm:pt-4 pb-2.5 sm:pb-3.5 ${
+        isHomeRoute ? 'bg-[#F7E8CF]' : 'bg-transparent'
+      }`}
+    >
       <nav
         aria-label="LoveLet primary navigation"
-        className="lovelet-parchment-surface lovelet-letterhead-frame relative mx-auto w-full max-w-[1440px] rounded-[22px] sm:rounded-[28px] border border-[#B89458]/80 px-4 sm:px-7 lg:px-9 py-2 sm:py-2.5 lg:py-3 overflow-visible"
+        className={`relative mx-auto w-full max-w-[1440px] rounded-[18px] sm:rounded-[20px] px-4 sm:px-7 lg:px-9 py-1.5 overflow-visible transition-colors ${
+          isHomeRoute
+            ? 'border border-[#C9A86A]/45 bg-[#F7E8CF]/80 shadow-[inset_0_1px_0_rgba(255,252,242,0.75)]'
+            : 'lovelet-parchment-surface lovelet-letterhead-frame border border-[#B89458]/80'
+        }`}
       >
-        {/* Fine Double Antique & Champagne Gold Borders (Stitch Parchment Letterhead Aesthetic) */}
+        {/* Fine Antique & Champagne Gold Hairline Border */}
         <div
-          className="pointer-events-none absolute inset-[5px] rounded-[17px] sm:rounded-[23px] border border-[#D6BD8A]/85"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute inset-[8px] rounded-[14px] sm:rounded-[20px] border border-[#A67C52]/20"
+          className={`pointer-events-none absolute inset-[3px] rounded-[15px] sm:rounded-[17px] border ${
+            isHomeRoute ? 'border-[#D6BD8A]/55' : 'border-[#D6BD8A]/85'
+          }`}
           aria-hidden="true"
         />
 
         {/* Delicate Botanical Corner Sprig (Left Edge) */}
         <svg
           viewBox="0 0 140 240"
-          className="pointer-events-none hidden sm:block absolute -left-6 top-1/2 -translate-y-1/2 h-[92px] w-[50px] lg:h-[112px] lg:w-[60px] z-20 opacity-90"
+          className="pointer-events-none hidden sm:block absolute -left-4 top-1/2 -translate-y-1/2 h-[66px] w-[36px] lg:h-[74px] lg:w-[40px] z-20 opacity-85"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
@@ -146,10 +153,10 @@ const Header = React.memo(() => {
           <path d="M36 188C28 176 26 162 34 152C42 164 42 178 36 188Z" fill="#BCCBA9" fillOpacity="0.82" stroke="#6E7C5B" strokeWidth="0.8" strokeOpacity="0.75" />
         </svg>
 
-        {/* Subtle Champagne-Gold Ornamental Corner Flourish (Top Right) */}
+        {/* Subtle Champagne-Gold Ornamental Corner Flourishes (Top & Bottom Right) */}
         <svg
           viewBox="0 0 64 64"
-          className="pointer-events-none hidden sm:block absolute top-2 right-2.5 h-7 w-7 lg:h-8 lg:w-8 opacity-75"
+          className="pointer-events-none hidden sm:block absolute top-1 right-2 h-5 w-5 opacity-70"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
@@ -159,10 +166,9 @@ const Header = React.memo(() => {
           <circle cx="48" cy="14" r="1.75" fill="#D6BD8A" stroke="#B89458" strokeWidth="0.6" />
         </svg>
 
-        {/* Subtle Champagne-Gold Ornamental Corner Flourish (Bottom Right) */}
         <svg
           viewBox="0 0 64 64"
-          className="pointer-events-none hidden sm:block absolute bottom-2 right-2.5 h-7 w-7 lg:h-8 lg:w-8 opacity-75"
+          className="pointer-events-none hidden sm:block absolute bottom-1 right-2 h-5 w-5 opacity-70"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
@@ -172,31 +178,31 @@ const Header = React.memo(() => {
           <circle cx="48" cy="50" r="1.75" fill="#D6BD8A" stroke="#B89458" strokeWidth="0.6" />
         </svg>
 
-        {/* Single-Row Three-Section Header: Prominent Brand Left | Centered Navigation | Account Controls Right */}
-        <div className="relative z-10 flex items-center justify-between md:grid md:grid-cols-[minmax(0,1.2fr)_auto_minmax(0,1fr)] gap-3 lg:gap-5">
-          {/* 1. LEFT — Prominent LoveLet Logo + Divider + Readable Serif Tagline */}
+        {/* Single-Row Compact Composition: Overlapping Oversized Brand Logo Left | Centered Navigation | Account Controls Right */}
+        <div className="relative z-10 flex items-center justify-between md:grid md:grid-cols-[minmax(0,1.25fr)_auto_minmax(0,1fr)] gap-3 lg:gap-5">
+          {/* 1. LEFT — Compact Container Holding Elevated Overlapping LoveLet Logo + Tagline */}
           <div className="md:justify-self-start flex items-center shrink-0 min-w-0">
             <Link
               to="/"
               onClick={() => setIsMenuOpen(false)}
               aria-label="LoveLet - Home"
-              className="flex items-center gap-3 sm:gap-3.5 lg:gap-4 shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A86A] rounded-xl pr-1"
+              className="relative z-30 flex items-center gap-3 lg:gap-4 shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A86A] rounded-xl pr-1"
             >
               <img
                 src={LOVELET_LOGO_SRC}
                 alt="LoveLet"
-                className="h-[54px] sm:h-[66px] md:h-[72px] lg:h-[84px] w-auto max-w-none object-contain select-none -my-1 sm:-my-1.5 drop-shadow-[0_2px_4px_rgba(100,44,50,0.08)] transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                className="relative z-30 h-[62px] sm:h-[76px] md:h-[82px] lg:h-[94px] w-auto max-w-none object-contain select-none -my-3 sm:-my-4 lg:-my-5 drop-shadow-[0_4px_10px_rgba(100,44,50,0.12)] transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
               />
 
-              {/* Intentional Vertical Antique-Gold Divider */}
+              {/* Vertical Antique-Gold Hairline Divider */}
               <span
-                className="hidden xl:inline-block h-11 lg:h-12 w-px bg-gradient-to-b from-transparent via-[#B89458]/90 to-transparent shrink-0"
+                className="hidden xl:inline-block h-7 w-px bg-gradient-to-b from-transparent via-[#B89458]/80 to-transparent shrink-0"
                 aria-hidden="true"
               />
 
-              {/* Cohesive Tagline Beside Logo on Desktop */}
-              <span className="hidden xl:inline-flex items-center gap-2 shrink-0">
-                <span className="font-cormorant italic font-medium text-[19px] 2xl:text-[22px] leading-tight text-[#642C32] tracking-[0.015em] whitespace-nowrap">
+              {/* Serif Tagline Beside Oversized Logo */}
+              <span className="hidden xl:inline-flex items-center gap-1.5 shrink-0">
+                <span className="font-cormorant italic font-medium text-[18px] 2xl:text-[21px] leading-tight text-[#642C32] tracking-[0.015em] whitespace-nowrap">
                   A little love, in every letter.
                 </span>
                 <svg

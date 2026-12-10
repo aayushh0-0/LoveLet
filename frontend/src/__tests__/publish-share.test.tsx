@@ -281,14 +281,49 @@ describe('Publish, Share, QR Code & Public Recipient Experience (/v/:token)', ()
       expect(screen.getByText(/For Julian/i)).toBeInTheDocument();
     });
 
+    const envelopeBody = screen.getByTestId('envelope-body');
+    const closureYPercent = `${envelopeBody.getAttribute('data-closure-y-percent')}%`;
+    expect(screen.getByTestId('envelope-upper-flap')).toHaveStyle({
+      height: closureYPercent,
+    });
+    expect(screen.getByTestId('envelope-wax-seal-anchor')).toHaveStyle({
+      top: closureYPercent,
+    });
+
     // Recipient breaks the wax seal to open
     fireEvent.click(screen.getByRole('button', { name: /Open envelope addressed to Julian/i }));
+    expect(screen.getByTestId('envelope-stage-root')).toHaveAttribute(
+      'data-envelope-stage',
+      'breaking-seal'
+    );
+
+    await waitFor(
+      () => {
+        expect(screen.getByTestId('envelope-stage-root')).toHaveAttribute(
+          'data-envelope-stage',
+          'letter-settling'
+        );
+      },
+      { timeout: 6000 }
+    );
+
+    await waitFor(
+      () => {
+        expect(screen.getByTestId('envelope-stage-root')).toHaveAttribute(
+          'data-envelope-stage',
+          'opened'
+        );
+        expect(screen.getByTestId('envelope-pocket-letter')).toBeInTheDocument();
+      },
+      { timeout: 2000 }
+    );
 
     await waitFor(
       () => {
         expect(screen.getByText(/Page one heartfelt apology note\./i)).toBeInTheDocument();
+        expect(screen.getAllByText(/Page one heartfelt apology note\./i)).toHaveLength(1);
       },
-      { timeout: 2500 }
+      { timeout: 7000 }
     );
 
     // Multi-page sheet switching works after stationery sheet reveals
@@ -296,7 +331,7 @@ describe('Publish, Share, QR Code & Public Recipient Experience (/v/:token)', ()
       () => {
         expect(screen.getByRole('button', { name: /Sheet II/i })).toBeInTheDocument();
       },
-      { timeout: 3000 }
+      { timeout: 7000 }
     );
     fireEvent.click(screen.getByRole('button', { name: /Sheet II/i }));
     expect(screen.getByText(/Page two keepsake postscript\./i)).toBeInTheDocument();
@@ -316,7 +351,7 @@ describe('Publish, Share, QR Code & Public Recipient Experience (/v/:token)', ()
         screen.getByRole('heading', { name: /This keepsake link is unavailable/i })
       ).toBeInTheDocument();
     });
-  });
+  }, 15000);
 
   it('supports Draft, Published, and Unpublished tabs plus Share, QR, and Unpublish/Revoke in My Letters', async () => {
     useAuthStore.setState({

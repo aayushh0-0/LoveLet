@@ -116,9 +116,9 @@ const HomePage = React.memo(() => {
     <section
       onPointerMove={handleSectionPointerMove}
       onPointerLeave={handleSectionPointerLeave}
-      className="relative min-h-[calc(100vh-6.5rem)] flex flex-col items-center justify-center px-4 sm:px-6 pt-10 sm:pt-14 pb-16 sm:pb-20 overflow-hidden bg-[#F7E8CF]"
+      className="relative min-h-[calc(100vh-4.5rem)] flex flex-col items-center justify-center px-4 sm:px-6 pt-8 sm:pt-12 pb-16 sm:pb-20 overflow-hidden bg-[#F7E8CF]"
     >
-      {/* Layer 0: Warm Sunlit Antique Parchment Base & Ambient Texture (Fade In) */}
+      {/* Layer 0: Warm Sunlit Antique Parchment Base & Ambient Texture (Fade In seamlessly from Header) */}
       <motion.div
         initial={prefersReducedMotion ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -130,7 +130,7 @@ const HomePage = React.memo(() => {
           className="absolute inset-0"
           style={{
             backgroundImage:
-              'radial-gradient(ellipse at 68% 18%, rgba(255, 250, 236, 0.92) 0%, rgba(247, 232, 207, 0.72) 52%, rgba(235, 212, 178, 0.85) 100%)',
+              'linear-gradient(180deg, #F7E8CF 0%, rgba(247, 232, 207, 0) 14%), radial-gradient(ellipse at 68% 18%, rgba(255, 250, 236, 0.92) 0%, rgba(247, 232, 207, 0.72) 52%, rgba(235, 212, 178, 0.85) 100%)',
           }}
         />
         <div

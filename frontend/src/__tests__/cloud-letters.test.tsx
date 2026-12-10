@@ -495,7 +495,7 @@ describe('Phase 2 Cloud Letter Saving, Autosave, Recovery & Dashboard', () => {
           screen.getByText(/Thank you for ten luminous years together\./i)
         ).toBeInTheDocument();
       },
-      { timeout: 2000 }
+      { timeout: 6500 }
     );
     expect(screen.queryByTestId('seal-celebration-burst')).not.toBeInTheDocument();
 
@@ -507,7 +507,7 @@ describe('Phase 2 Cloud Letter Saving, Autosave, Recovery & Dashboard', () => {
         expect(screen.getByTestId('seal-celebration-burst')).toBeInTheDocument();
         expect(screen.getByText(/Sealed with love/i)).toBeInTheDocument();
       },
-      { timeout: 2500 }
+      { timeout: 4000 }
     );
 
     // Replay Envelope restarts opening cleanly
@@ -518,9 +518,9 @@ describe('Phase 2 Cloud Letter Saving, Autosave, Recovery & Dashboard', () => {
           screen.getByText(/Thank you for ten luminous years together\./i)
         ).toBeInTheDocument();
       },
-      { timeout: 2000 }
+      { timeout: 6500 }
     );
-  });
+  }, 18000);
 
   it('respects prefers-reduced-motion when opening a letter preview on My Letters', async () => {
     const originalMatchMedia = window.matchMedia;

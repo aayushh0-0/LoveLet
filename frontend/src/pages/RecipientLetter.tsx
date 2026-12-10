@@ -147,6 +147,10 @@ const RecipientLetterPage: React.FC = () => {
   }, []);
 
   React.useEffect(() => {
+    if (revealTimerRef.current !== null) {
+      window.clearTimeout(revealTimerRef.current);
+      revealTimerRef.current = null;
+    }
     setHasUnsealed(false);
     setShowFullSheet(false);
     setActivePageIdx(0);
@@ -247,15 +251,17 @@ const RecipientLetterPage: React.FC = () => {
     }
     revealTimerRef.current = window.setTimeout(
       () => {
+        revealTimerRef.current = null;
         setShowFullSheet(true);
       },
-      prefersReducedMotion ? 50 : 650
+      prefersReducedMotion ? 50 : 450
     );
   }, [prefersReducedMotion]);
 
   const handleFoldBackToEnvelope = () => {
     if (revealTimerRef.current !== null) {
       window.clearTimeout(revealTimerRef.current);
+      revealTimerRef.current = null;
     }
     setShowFullSheet(false);
     setHasUnsealed(false);
@@ -513,7 +519,7 @@ const RecipientLetterPage: React.FC = () => {
                       : 'Break the embossed burgundy wax seal below to open and read this keepsake.'}
                   </p>
 
-                  <div className="py-3 sm:py-5">
+                  <div className="py-2 sm:py-4">
                     <Envelope
                       recipientName={letter.recipientName}
                       letterTitle={letter.title}
@@ -522,24 +528,28 @@ const RecipientLetterPage: React.FC = () => {
                       templateId={letter.templateType}
                       envelopeColor={letter.envelopeConfig.envelopeColor}
                       waxSealColor={letter.envelopeConfig.waxSealColor}
+                      hideOpenedCard
                       onLetterReveal={handleEnvelopeOpened}
                     />
                   </div>
 
-                  {hasUnsealed && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (revealTimerRef.current !== null) {
-                          window.clearTimeout(revealTimerRef.current);
-                        }
-                        setShowFullSheet(true);
-                      }}
-                      className="btn-forest-primary rounded-full px-6 py-2 font-label text-xs font-bold"
-                    >
-                      Read Full Stationery Sheet
-                    </button>
-                  )}
+                  <div className="mt-2 flex min-h-11 items-center justify-center">
+                    {hasUnsealed && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (revealTimerRef.current !== null) {
+                            window.clearTimeout(revealTimerRef.current);
+                            revealTimerRef.current = null;
+                          }
+                          setShowFullSheet(true);
+                        }}
+                        className="btn-forest-primary rounded-full px-6 py-2 font-label text-xs font-bold"
+                      >
+                        Read Full Stationery Sheet
+                      </button>
+                    )}
+                  </div>
                 </div>
               </motion.section>
             ) : (

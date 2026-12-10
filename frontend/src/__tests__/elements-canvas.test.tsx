@@ -471,7 +471,13 @@ describe('Drag-and-Drop Decorative Elements Studio', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: /Open envelope addressed to Elena/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /Read Full Stationery Sheet/i }));
+    fireEvent.click(
+      await screen.findByRole(
+        'button',
+        { name: /Read Full Stationery Sheet/i },
+        { timeout: 7000 }
+      )
+    );
 
     const recipientSticker = await waitFor(() => {
       const el = document.querySelector('[data-sticker-id="sticker-cloud-1"]');
@@ -486,7 +492,7 @@ describe('Drag-and-Drop Decorative Elements Studio', () => {
     );
     expect(document.querySelector('[data-resize-handle]')).toBeNull();
     expect(document.querySelector('[data-rotate-handle]')).toBeNull();
-  });
+  }, 12000);
 
   it('supports horizontal/vertical flip combined with rotation & resize, behind/in-front-of-text layers, freeform edge clipping, Reset Position, legacy defaults, and published parity', async () => {
     const { unmount } = renderWithQuery(
@@ -656,7 +662,13 @@ describe('Drag-and-Drop Decorative Elements Studio', () => {
       ).toBeInTheDocument();
     });
     fireEvent.click(screen.getByRole('button', { name: /Open envelope addressed to Julian/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /Read Full Stationery Sheet/i }));
+    fireEvent.click(
+      await screen.findByRole(
+        'button',
+        { name: /Read Full Stationery Sheet/i },
+        { timeout: 7000 }
+      )
+    );
 
     await waitFor(() => {
       expect(
@@ -672,5 +684,5 @@ describe('Drag-and-Drop Decorative Elements Studio', () => {
     expect(legacyEl).toHaveAttribute('data-sticker-flip-x', 'false');
     expect(legacyEl).toHaveAttribute('data-sticker-flip-y', 'false');
     expect(legacyEl).toHaveAttribute('data-sticker-layer', 'in-front-of-text');
-  });
+  }, 12000);
 });

@@ -10,6 +10,7 @@ export type EnvelopeVisualStage =
   | 'breaking-seal'
   | 'flap-opening'
   | 'letter-rising'
+  | 'letter-settling'
   | 'opened'
   | 'letter-folding'
   | 'letter-sliding'
@@ -24,18 +25,23 @@ export interface EnvelopeProps {
   templateId?: string;
   envelopeColor?: string;
   waxSealColor?: string;
+  /** When true (used on RecipientLetter page), keeps clean emerging parchment card until parent transitions to full multi-page sheet. */
+  hideOpenedCard?: boolean;
   onLetterReveal?: () => void;
   onClose?: () => void;
   onStageChange?: (stage: EnvelopeVisualStage, hasJustSealed: boolean) => void;
 }
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+const ENVELOPE_BODY_HEIGHT = 260;
+const ENVELOPE_CLOSURE_Y = 132;
+const ENVELOPE_CLOSURE_Y_PERCENT = (ENVELOPE_CLOSURE_Y / ENVELOPE_BODY_HEIGHT) * 100;
 
 const SEAL_ACCENT_MOTES = [
-  { id: 1, top: '-14%', left: '12%', size: 4 },
-  { id: 2, top: '10%', left: '104%', size: 3.5 },
-  { id: 3, top: '92%', left: '94%', size: 4 },
-  { id: 4, top: '90%', left: '6%', size: 3.5 },
+  { id: 1, x: -18, y: -15, color: '#E7C98A', size: 4 },
+  { id: 2, x: 19, y: -12, color: '#76242B', size: 3.5 },
+  { id: 3, x: 17, y: 17, color: '#D4AF6A', size: 4 },
+  { id: 4, x: -16, y: 16, color: '#9E2A30', size: 3.5 },
 ] as const;
 
 const Envelope = React.memo(
@@ -45,6 +51,7 @@ const Envelope = React.memo(
     message,
     closingSignature,
     templateId = 'birthday',
+    hideOpenedCard = false,
     onLetterReveal,
     onClose,
     onStageChange,
@@ -53,6 +60,7 @@ const Envelope = React.memo(
     const uid = React.useId().replace(/:/g, '-');
 
     const [stage, setStage] = React.useState<EnvelopeVisualStage>('closed');
+    const [isFlapPastHalf, setIsFlapPastHalf] = React.useState(false);
     const [burstKey, setBurstKey] = React.useState(0);
     const [sealShimmerKey, setSealShimmerKey] = React.useState(0);
     const [hasJustSealed, setHasJustSealed] = React.useState(false);
@@ -102,18 +110,27 @@ const Envelope = React.memo(
     const runOpenSequence = React.useCallback(() => {
       clearTimers();
       setHasJustSealed(false);
+      setIsFlapPastHalf(false);
       setStage('breaking-seal');
 
       scheduleStep(() => {
         setStage('flap-opening');
         scheduleStep(() => {
+          setIsFlapPastHalf(true);
+        }, t(560));
+
+        scheduleStep(() => {
+          setIsFlapPastHalf(true);
           setStage('letter-rising');
           scheduleStep(() => {
-            setStage('opened');
-            onLetterReveal?.();
-          }, t(440));
-        }, t(310));
-      }, t(210));
+            setStage('letter-settling');
+            scheduleStep(() => {
+              setStage('opened');
+              onLetterReveal?.();
+            }, t(700));
+          }, t(1500));
+        }, t(1450));
+      }, t(1150));
     }, [clearTimers, onLetterReveal, scheduleStep, t]);
 
     const handleOpen = React.useCallback(() => {
@@ -125,12 +142,16 @@ const Envelope = React.memo(
       if (isBusy || stage !== 'opened') return;
       clearTimers();
       setHasJustSealed(false);
+      setIsFlapPastHalf(true);
       setStage('letter-folding');
 
       scheduleStep(() => {
         setStage('letter-sliding');
         scheduleStep(() => {
           setStage('flap-closing');
+          scheduleStep(() => {
+            setIsFlapPastHalf(false);
+          }, t(180));
           scheduleStep(() => {
             setStage('stamping-seal');
             setSealShimmerKey((k) => k + 1);
@@ -139,32 +160,36 @@ const Envelope = React.memo(
               setHasJustSealed(true);
               setBurstKey((k) => k + 1);
               onClose?.();
-            }, t(300));
-          }, t(320));
-        }, t(340));
-      }, t(260));
+            }, t(360));
+          }, t(420));
+        }, t(400));
+      }, t(320));
     }, [clearTimers, isBusy, onClose, scheduleStep, stage, t]);
 
     const handleReplay = React.useCallback(() => {
       if (isBusy) return;
       clearTimers();
       setHasJustSealed(false);
+      setIsFlapPastHalf(false);
       setStage('closed');
       scheduleStep(() => {
         runOpenSequence();
-      }, t(180));
+      }, t(220));
     }, [clearTimers, isBusy, runOpenSequence, scheduleStep, t]);
 
     // Derived 3D geometry & visibility flags
     const isFlapOpen =
       stage === 'flap-opening' ||
       stage === 'letter-rising' ||
+      stage === 'letter-settling' ||
       stage === 'opened' ||
       stage === 'letter-folding' ||
       stage === 'letter-sliding';
 
     const isFlapBehindPocket =
+      (stage === 'flap-opening' && isFlapPastHalf) ||
       stage === 'letter-rising' ||
+      stage === 'letter-settling' ||
       stage === 'opened' ||
       stage === 'letter-folding' ||
       stage === 'letter-sliding';
@@ -172,40 +197,57 @@ const Envelope = React.memo(
     const showPocketLetter =
       stage === 'flap-opening' ||
       stage === 'letter-rising' ||
+      stage === 'letter-settling' ||
+      (hideOpenedCard && stage === 'opened') ||
       stage === 'letter-folding' ||
       stage === 'letter-sliding';
 
     const showSeal =
       stage === 'closed' || stage === 'breaking-seal' || stage === 'stamping-seal';
 
-    // Target transforms for the pocket-emerging letter sheet
+    const pocketLetterDuration =
+      stage === 'letter-settling' ? (prefersReducedMotion ? 0.02 : 0.7) : prefersReducedMotion ? 0.02 : 1.5;
+
+    // The sheet shares the envelope's center axis and moves only along its vertical fold.
     const getPocketLetterAnimate = () => {
       switch (stage) {
         case 'flap-opening':
-          return { y: 44, scale: 0.82, scaleY: 0.86, opacity: 0.9 };
+          return { y: 48, opacity: 0.4 };
         case 'letter-rising':
-          return { y: -42, scale: 0.98, scaleY: 1, opacity: 1 };
+          return { y: -112, opacity: 1 };
+        case 'letter-settling':
+          return { y: -120, opacity: 1 };
+        case 'opened':
+          return { y: -120, opacity: 1 };
         case 'letter-folding':
-          return { y: -24, scale: 0.88, scaleY: 0.78, opacity: 1 };
+          return { y: -22, scale: 0.88, scaleY: 0.78, opacity: 1 };
         case 'letter-sliding':
-          return { y: 52, scale: 0.78, scaleY: 0.74, opacity: 0.85 };
+          return { y: 50, scale: 0.78, scaleY: 0.74, opacity: 0.85 };
         default:
           return { y: 52, scale: 0.78, scaleY: 0.8, opacity: 0 };
       }
     };
 
     return (
-      <div className="relative w-full max-w-[460px] mx-auto flex flex-col items-center">
-        {/* Celebration Burst centered cleanly over the envelope flap intersection */}
-        <CelebrationBurst burstKey={burstKey} />
-
-        {/* 3D Envelope Stage */}
+      <div
+        data-testid="envelope-stage-root"
+        data-envelope-stage={stage}
+        data-flap-open={isFlapOpen ? 'true' : 'false'}
+        className="relative w-full max-w-[460px] mx-auto flex flex-col items-center"
+      >
+        {/* Reserve room for the open flap above the envelope without covering the greeting. */}
         <div
-          className="relative w-full max-w-[400px] pt-8 sm:pt-14 pb-2"
+          className="relative w-full max-w-[400px] pt-28 sm:pt-36 pb-2"
           style={{ perspective: 1200 }}
         >
           {/* Main Envelope Body Container */}
-          <div className="relative mx-auto w-full aspect-[400/260] min-h-[202px] sm:min-h-[260px]">
+          <div
+            data-testid="envelope-body"
+            data-closure-y-percent={ENVELOPE_CLOSURE_Y_PERCENT}
+            className="relative mx-auto w-full aspect-[400/260]"
+          >
+            <CelebrationBurst burstKey={burstKey} />
+
             {/* 1. Deep Interior Velvet Burgundy Envelope Back Wall */}
             <div
               aria-hidden="true"
@@ -218,23 +260,30 @@ const Envelope = React.memo(
               <div className="pointer-events-none absolute inset-[6px] rounded-[7px] border border-[#C9A86A]/20" />
             </div>
 
-            {/* 2. Physical Sliding/Folding Letter Sheet inside Pocket */}
+            {/* 2. Physical letter stays centered on the envelope axis through the final handoff. */}
             <AnimatePresence>
               {showPocketLetter && (
                 <motion.div
                   aria-hidden="true"
-                  initial={{ y: 48, scale: 0.8, scaleY: 0.82, opacity: 0 }}
+                  data-testid="envelope-pocket-letter"
+                  initial={{ y: 48, opacity: 0 }}
                   animate={getPocketLetterAnimate()}
-                  exit={{ y: 52, scale: 0.78, opacity: 0 }}
+                  exit={{ y: 52, opacity: 0 }}
                   transition={{
-                    duration: prefersReducedMotion ? 0.02 : 0.34,
+                    duration: pocketLetterDuration,
                     ease: EASE_OUT,
                   }}
                   style={{
-                    zIndex: stage === 'letter-rising' || stage === 'letter-folding' ? 24 : 12,
-                    transformOrigin: 'bottom center',
+                    zIndex:
+                      stage === 'letter-rising' ||
+                      stage === 'letter-settling' ||
+                      (hideOpenedCard && stage === 'opened') ||
+                      stage === 'letter-folding'
+                        ? 24
+                        : 12,
+                    willChange: 'transform, opacity',
                   }}
-                  className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-2 w-[84%] h-[82%] rounded-[8px] border border-[#C9A86A]/85 bg-[#FFFDF7] px-4 py-4 sm:px-5 sm:py-5 text-center shadow-[0_8px_24px_rgba(45,25,18,0.22)]"
+                  className="pointer-events-none absolute inset-x-[8%] top-2 h-[82%] rounded-[8px] border border-[#C9A86A]/85 bg-[#FFFDF7] px-4 py-4 sm:px-5 sm:py-5 text-center shadow-[0_12px_28px_rgba(45,25,18,0.24)]"
                 >
                   <div className="pointer-events-none absolute inset-[5px] rounded-[5px] border border-[#C9A86A]/40" />
                   {/* Subtle fold crease visible during folding & sliding */}
@@ -258,7 +307,7 @@ const Envelope = React.memo(
               )}
             </AnimatePresence>
 
-            {/* 3. Front Envelope Folded Pocket (Left, Right, Bottom Flaps + Gold Filigree) */}
+            {/* 3. Front Envelope Folded Pocket (Left, Right, Bottom Flaps meeting at 200, 132 => 50%, 50.8%) */}
             <div className="pointer-events-none absolute inset-0 z-[20]">
               <svg
                 viewBox="0 0 400 260"
@@ -293,7 +342,7 @@ const Envelope = React.memo(
 
                 {/* Left Triangular Side Flap */}
                 <polygon
-                  points="0,4 200,136 0,256"
+                  points={`0,4 200,${ENVELOPE_CLOSURE_Y} 0,256`}
                   fill={`url(#${uid}-left)`}
                   stroke="#C9A86A"
                   strokeOpacity="0.38"
@@ -301,15 +350,15 @@ const Envelope = React.memo(
                 />
                 {/* Right Triangular Side Flap */}
                 <polygon
-                  points="400,4 200,136 400,256"
+                  points={`400,4 200,${ENVELOPE_CLOSURE_Y} 400,256`}
                   fill={`url(#${uid}-right)`}
                   stroke="#C9A86A"
                   strokeOpacity="0.38"
                   strokeWidth="1"
                 />
                 {/* Front Bottom Overlapping Flap */}
-                <polygon
-                  points="0,256 200,104 400,256"
+                <path
+                  d={`M 0 256 L 184 144 Q 200 ${ENVELOPE_CLOSURE_Y} 216 144 L 400 256 Z`}
                   fill={`url(#${uid}-bottom)`}
                   filter={`url(#${uid}-shadow)`}
                   stroke="#C9A86A"
@@ -352,26 +401,29 @@ const Envelope = React.memo(
               </div>
             </div>
 
-            {/* 4. 3D Hinged Top Burgundy Envelope Flap */}
+            {/* 4. The top flap's tip and hinge use the same body-relative closure coordinates. */}
             <motion.div
               aria-hidden="true"
+              data-testid="envelope-upper-flap"
               initial={false}
               animate={{
-                rotateX: isFlapOpen ? -172 : 0,
+                rotateX: isFlapOpen ? -158 : 0,
               }}
               transition={{
-                duration: prefersReducedMotion ? 0.02 : 0.34,
+                duration: prefersReducedMotion ? 0.02 : 1.4,
                 ease: EASE_OUT,
               }}
+              className="pointer-events-none absolute left-0 right-0 top-0"
               style={{
-                transformOrigin: 'top center',
+                height: `${ENVELOPE_CLOSURE_Y_PERCENT}%`,
+                transformOrigin: '50% 0%',
                 transformStyle: 'preserve-3d',
                 zIndex: isFlapBehindPocket ? 4 : 26,
+                willChange: 'transform',
               }}
-              className="pointer-events-none absolute left-0 right-0 top-0 h-[59.2%]"
             >
               <svg
-                viewBox="0 0 400 148"
+                viewBox={`0 0 400 ${ENVELOPE_CLOSURE_Y}`}
                 className="w-full h-full overflow-visible"
                 preserveAspectRatio="none"
               >
@@ -391,8 +443,8 @@ const Envelope = React.memo(
                     />
                   </filter>
                 </defs>
-                <polygon
-                  points="0,0 400,0 200,136"
+                <path
+                  d={`M 6 0 L 394 0 Q 400 0 398 6 L 214 122 Q 200 ${ENVELOPE_CLOSURE_Y} 186 122 L 2 6 Q 0 0 6 0 Z`}
                   fill={`url(#${uid}-top-flap)`}
                   filter={isFlapOpen ? undefined : `url(#${uid}-top-shadow)`}
                   stroke="#C9A86A"
@@ -400,108 +452,129 @@ const Envelope = React.memo(
                   strokeWidth="1.2"
                 />
                 {/* Inner decorative antique-gold flap border */}
-                <polyline
-                  points="20,6 200,122 380,6"
+                <path
+                  d={`M 20 6 L 188 116 Q 200 124 212 116 L 380 6`}
                   fill="none"
                   stroke="#E7C98A"
-                  strokeOpacity="0.32"
+                  strokeOpacity="0.34"
                   strokeWidth="0.9"
                 />
               </svg>
             </motion.div>
 
-            {/* 5. Detailed Embossed Burgundy Feather Wax Seal at Flap Intersection */}
+            {/* 5. The seal's center is pinned to the shared closure point. */}
+            <div
+              data-testid="envelope-wax-seal-anchor"
+              className="pointer-events-none absolute inset-x-0 z-[30] flex -translate-y-1/2 justify-center"
+              style={{ top: `${ENVELOPE_CLOSURE_Y_PERCENT}%` }}
+            >
+              <div className="pointer-events-auto relative flex items-center justify-center">
+                <AnimatePresence>
+                  {showSeal && (
+                    <motion.div
+                      data-testid="envelope-wax-seal"
+                      initial={
+                        stage === 'stamping-seal' && !prefersReducedMotion
+                          ? { scale: 1.5, opacity: 0, y: -12 }
+                          : false
+                      }
+                      animate={
+                        stage === 'breaking-seal'
+                          ? prefersReducedMotion
+                            ? { opacity: 0 }
+                            : { scale: [1, 1.04, 0.98, 1.08, 0.86, 0], opacity: [1, 1, 1, 1, 0.8, 0] }
+                          : stage === 'stamping-seal'
+                            ? prefersReducedMotion
+                              ? { scale: 1, opacity: 1 }
+                              : { scale: [1.5, 0.9, 1.04, 1], opacity: 1, y: 0 }
+                            : { scale: 1, opacity: 1, y: 0 }
+                      }
+                      exit={{ opacity: 0, scale: 0.7 }}
+                      transition={{
+                        duration: prefersReducedMotion ? 0.02 : stage === 'breaking-seal' ? 1.1 : 0.35,
+                        ease: EASE_OUT,
+                      }}
+                      className="relative flex items-center justify-center"
+                    >
+                      {/* A few small burgundy and gold fragments break from the seal's center. */}
+                      {!prefersReducedMotion &&
+                        stage === 'breaking-seal' &&
+                        SEAL_ACCENT_MOTES.map((mote) => (
+                          <motion.span
+                            key={mote.id}
+                            aria-hidden="true"
+                            initial={{ x: 0, y: 0, scale: 0.4, opacity: 0 }}
+                            animate={{
+                              x: mote.x,
+                              y: mote.y,
+                              scale: [0.4, 1, 0.35],
+                              opacity: [0, 1, 0],
+                            }}
+                            transition={{
+                              duration: 0.82,
+                              delay: mote.id * 0.035,
+                              ease: EASE_OUT,
+                            }}
+                            className="pointer-events-none absolute left-1/2 top-1/2 rounded-full"
+                            style={{
+                              width: `${mote.size}px`,
+                              height: `${mote.size}px`,
+                              backgroundColor: mote.color,
+                              boxShadow: '0 0 6px rgba(217, 173, 92, 0.55)',
+                            }}
+                          />
+                        ))}
+
+                      {/* Subtle antique gold halo ring & delicate fracture sparkle on break */}
+                      {!prefersReducedMotion &&
+                        (stage === 'breaking-seal' || stage === 'stamping-seal') && (
+                          <motion.span
+                            aria-hidden="true"
+                            initial={{ scale: 0.8, opacity: 0.9 }}
+                            animate={{ scale: 1.6, opacity: 0 }}
+                            transition={{ duration: 0.95, ease: EASE_OUT }}
+                            className="pointer-events-none absolute inset-0 rounded-full border-2 border-[#E5C281]"
+                          />
+                        )}
+
+                      <button
+                        type="button"
+                        onClick={handleOpen}
+                        disabled={!isSealedInteractive}
+                        aria-label={`Open envelope addressed to ${displayRecipient}`}
+                        className={`group relative h-[60px] w-[60px] sm:h-[76px] sm:w-[76px] rounded-full flex items-center justify-center overflow-hidden wax-seal-feather-shadow transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E7C98A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#5B141B] ${
+                          isSealedInteractive
+                            ? 'cursor-pointer hover:scale-105 active:scale-95'
+                            : 'cursor-default'
+                        } ${prefersReducedMotion ? '' : 'wax-seal-idle'}`}
+                      >
+                        <WaxSeal
+                          variant="burgundy-feather"
+                          className="w-full h-full"
+                          aria-hidden="true"
+                        />
+                        {!prefersReducedMotion && (
+                          <span
+                            key={`sweep-${sealShimmerKey}`}
+                            aria-hidden="true"
+                            className="wax-seal-shimmer-sweep pointer-events-none absolute inset-0 rounded-full"
+                          />
+                        )}
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </div>
+
+            {/* 6. Inline Readable Card (Rendered Only When hideOpenedCard Is False — EnvelopeModal Previews) */}
             <AnimatePresence>
-              {showSeal && (
-                <motion.div
-                  initial={
-                    stage === 'stamping-seal' && !prefersReducedMotion
-                      ? { scale: 1.55, opacity: 0, y: -14 }
-                      : false
-                  }
-                  animate={
-                    stage === 'breaking-seal'
-                      ? prefersReducedMotion
-                        ? { opacity: 0 }
-                        : { scale: [1, 0.9, 1.15], opacity: [1, 1, 0] }
-                      : stage === 'stamping-seal'
-                        ? prefersReducedMotion
-                          ? { scale: 1, opacity: 1 }
-                          : { scale: [1.55, 0.88, 1.03, 1], opacity: 1, y: 0 }
-                        : { scale: 1, opacity: 1, y: 0 }
-                  }
-                  exit={{ opacity: 0, scale: 1.1 }}
-                  transition={{
-                    duration: prefersReducedMotion ? 0.02 : 0.28,
-                    ease: EASE_OUT,
-                  }}
-                  className="absolute left-1/2 top-[53%] -translate-x-1/2 -translate-y-1/2 z-[30] flex items-center justify-center"
-                >
-                  {/* Tiny antique gold motes around the seal */}
-                  {!prefersReducedMotion &&
-                    SEAL_ACCENT_MOTES.map((mote) => (
-                      <span
-                        key={mote.id}
-                        aria-hidden="true"
-                        className="pointer-events-none absolute rounded-full bg-[#F3DFB4]/85"
-                        style={{
-                          top: mote.top,
-                          left: mote.left,
-                          width: `${mote.size}px`,
-                          height: `${mote.size}px`,
-                          boxShadow: '0 0 6px rgba(217, 173, 92, 0.75)',
-                        }}
-                      />
-                    ))}
-
-                  {/* Expanding gold impact ring on break or stamp */}
-                  {!prefersReducedMotion &&
-                    (stage === 'breaking-seal' || stage === 'stamping-seal') && (
-                      <motion.span
-                        aria-hidden="true"
-                        initial={{ scale: 0.75, opacity: 0.85 }}
-                        animate={{ scale: 1.75, opacity: 0 }}
-                        transition={{ duration: 0.42, ease: 'easeOut' }}
-                        className="pointer-events-none absolute inset-0 rounded-full border-2 border-[#E5C281]"
-                      />
-                    )}
-
-                  <button
-                    type="button"
-                    onClick={handleOpen}
-                    disabled={!isSealedInteractive}
-                    aria-label={`Open envelope addressed to ${displayRecipient}`}
-                    className={`group relative h-[60px] w-[60px] sm:h-[76px] sm:w-[76px] rounded-full flex items-center justify-center overflow-hidden wax-seal-feather-shadow transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E7C98A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#5B141B] ${
-                      isSealedInteractive
-                        ? 'cursor-pointer hover:scale-105 active:scale-95'
-                        : 'cursor-default'
-                    } ${prefersReducedMotion ? '' : 'wax-seal-idle'}`}
-                  >
-                    <WaxSeal
-                      variant="burgundy-feather"
-                      className="w-full h-full"
-                      aria-hidden="true"
-                    />
-                    {!prefersReducedMotion && (
-                      <span
-                        key={`sweep-${sealShimmerKey}`}
-                        aria-hidden="true"
-                        className="wax-seal-shimmer-sweep pointer-events-none absolute inset-0 rounded-full"
-                      />
-                    )}
-                  </button>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* 6. Full Readable Letter Sheet when Opened */}
-            <AnimatePresence>
-              {stage === 'opened' && (
+              {!hideOpenedCard && stage === 'opened' && (
                 <motion.div
                   initial={
                     prefersReducedMotion
                       ? { opacity: 1 }
-                      : { opacity: 0, y: 14, scale: 0.96 }
+                      : { opacity: 0, y: 12, scale: 0.96 }
                   }
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={
@@ -509,8 +582,8 @@ const Envelope = React.memo(
                       ? { opacity: 0 }
                       : { opacity: 0, y: 10, scale: 0.94 }
                   }
-                  transition={{ duration: prefersReducedMotion ? 0.02 : 0.28, ease: EASE_OUT }}
-                  className="absolute inset-x-0 -top-5 sm:-top-8 bottom-0 min-h-[212px] sm:min-h-[250px] z-[35] rounded-[12px] border border-[#C9A86A]/85 bg-[#FFFDF7] p-4 sm:p-7 shadow-[0_20px_48px_rgba(40,18,20,0.28)] flex flex-col justify-between overflow-hidden"
+                  transition={{ duration: prefersReducedMotion ? 0.02 : 0.45, ease: EASE_OUT }}
+                  className="absolute inset-x-0 -top-4 sm:-top-6 bottom-0 min-h-[212px] sm:min-h-[250px] z-[35] rounded-[12px] border border-[#C9A86A]/85 bg-[#FFFDF7] p-4 sm:p-7 shadow-[0_20px_48px_rgba(40,18,20,0.28)] flex flex-col justify-between overflow-hidden"
                 >
                   {/* Double gold stationery frame */}
                   <div
@@ -565,9 +638,9 @@ const Envelope = React.memo(
             </p>
           )}
 
-          {(stage === 'opened' || hasJustSealed) && (
+          {((!hideOpenedCard && stage === 'opened') || hasJustSealed) && (
             <div className="flex flex-wrap items-center justify-center gap-2.5">
-              {stage === 'opened' && (
+              {!hideOpenedCard && stage === 'opened' && (
                 <button
                   type="button"
                   onClick={handleSealLetter}

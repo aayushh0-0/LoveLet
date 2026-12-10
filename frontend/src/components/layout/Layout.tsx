@@ -13,6 +13,7 @@ const Layout = React.memo(() => {
   const initializeAuth = useAuthStore((state) => state.initialize);
   const isLoginRoute = location.pathname === '/login';
   const isRecipientRoute = location.pathname.startsWith('/v/');
+  const isHomeRoute = location.pathname === '/';
 
   React.useEffect(() => {
     const unsubscribe = initializeAuth();
@@ -20,7 +21,11 @@ const Layout = React.memo(() => {
   }, [initializeAuth]);
 
   return (
-    <div className={`min-h-screen flex flex-col overflow-x-hidden ${isReducedMotion ? 'reduce-motion' : ''}`}>
+    <div
+      className={`min-h-screen flex flex-col overflow-x-hidden ${
+        isHomeRoute ? 'bg-[#F7E8CF]' : ''
+      } ${isReducedMotion ? 'reduce-motion' : ''}`.trim()}
+    >
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-al-hot-pink focus:text-white focus:rounded-lg"

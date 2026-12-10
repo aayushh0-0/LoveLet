@@ -133,14 +133,14 @@ describe('LoveLet Stitch Navbar, New Page Animation & New Letter Reset', () => {
     expect(nav).toContainElement(homeBrandLink);
     expect(homeBrandLink).toContainElement(logoImg);
     expect(logoImg.getAttribute('src')).toBe('/assets/brand/lovelet-logo.png');
-    expect(logoImg.className).toContain('lg:h-[84px]');
+    expect(logoImg.className).toContain('lg:h-[94px]');
     expect(logoImg.className).toContain('w-auto');
     expect(logoImg.className).toContain('object-contain');
 
     const taglineEl = screen.getByText('A little love, in every letter.');
     expect(taglineEl.className).toContain('font-cormorant');
     expect(taglineEl.className).toContain('italic');
-    expect(taglineEl.className).toContain('text-[19px]');
+    expect(taglineEl.className).toContain('text-[18px]');
     expect(nav).toHaveTextContent('A little love, in every letter.');
 
     expect(screen.getByRole('link', { name: /^Home$/i })).toHaveAttribute('href', '/');

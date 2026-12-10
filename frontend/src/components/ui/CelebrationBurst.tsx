@@ -146,7 +146,7 @@ const CelebrationBurst: React.FC<CelebrationBurstProps> = React.memo(({ burstKey
         key={`celebration-reduced-${burstKey}`}
         data-testid="seal-celebration-burst"
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-[48%] z-40 h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#D4AF6A]/65 bg-[#F5DC9F]/15"
+        className="pointer-events-none absolute left-1/2 top-[50.7692%] z-40 h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#D4AF6A]/65 bg-[#F5DC9F]/15"
       />
     );
   }
@@ -156,7 +156,7 @@ const CelebrationBurst: React.FC<CelebrationBurstProps> = React.memo(({ burstKey
       key={`celebration-${burstKey}`}
       data-testid="seal-celebration-burst"
       aria-hidden="true"
-      className="pointer-events-none absolute left-1/2 top-[48%] z-40 h-0 w-0"
+      className="pointer-events-none absolute left-1/2 top-[50.7692%] z-40 h-0 w-0"
     >
       {/* Expanding Warm Antique-Gold Halo Ring */}
       <motion.span
