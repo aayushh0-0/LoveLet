@@ -14,13 +14,11 @@ import ConfirmActionModal from '../components/editor/ConfirmActionModal';
 import CreateGuestWarningModal from '../components/editor/CreateGuestWarningModal';
 import DraftRecoveryBanner from '../components/editor/DraftRecoveryBanner';
 import EnvelopeModal from '../components/editor/EnvelopeModal';
+import LetterComposition from '../components/editor/LetterComposition';
 import LetterPreviewDesk from '../components/editor/LetterPreviewDesk';
 import NewLetterInaugurationOverlay from '../components/editor/NewLetterInaugurationOverlay';
-import { StickerArtworkLayer } from '../components/editor/StickerCanvasLayer';
 import type { DecorativeElementAsset } from '../components/editor/elementsCatalog';
 import {
-  resolveFontOption,
-  resolveStationerySheetUrl,
   type StationeryPreset,
   toRomanNumeral,
 } from '../components/editor/editorOptions';
@@ -42,19 +40,6 @@ import {
 } from '../stores/editor';
 
 const EDITOR_PARTICLE_TYPES: ('maple' | 'blossom')[] = ['maple', 'blossom'];
-
-const PREVIEW_FONT_SIZE_CLASSES: Record<NonNullable<LetterElementStyle['fontSize']>, string> = {
-  sm: '!text-[15px] sm:!text-[16px]',
-  md: '',
-  lg: '!text-[21px] sm:!text-[23px]',
-  xl: '!text-[25px] sm:!text-[27px]',
-};
-
-const PREVIEW_TEXT_ALIGN_CLASSES: Record<NonNullable<LetterElementStyle['textAlign']>, string> = {
-  left: 'text-left',
-  center: 'text-center',
-  right: 'text-right',
-};
 
 const CreatePage = React.memo(() => {
   const location = useLocation();
@@ -879,8 +864,15 @@ const CreatePage = React.memo(() => {
 
   const placedStickerCount = activePage.elements.filter((el) => el.type === 'sticker').length;
 
-  const activeFontOption = resolveFontOption(activeFontFamily);
-  const previewSheetUrl = resolveStationerySheetUrl(activePage.backgroundConfig.color || '#FFF6D0');
+  const previewDateLabel = React.useMemo(
+    () =>
+      new Date().toLocaleDateString('en-US', {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      }),
+    []
+  );
 
   return (
     <div className="desk-surface relative min-h-[calc(100vh-5.5rem)] overflow-x-hidden text-[#3E2A20] flex flex-col">
@@ -1182,67 +1174,31 @@ const CreatePage = React.memo(() => {
               </div>
             </div>
 
-            <article
-              className="parchment-letter-sheet relative rounded-lg border border-[#C9A86A]/75 px-6 sm:px-14 md:px-16 pt-14 sm:pt-20 pb-10 sm:pb-14 min-h-[540px] sm:min-h-[680px] flex flex-col justify-between overflow-hidden"
-              style={{
-                backgroundColor: activePage.backgroundConfig.color || '#FFF6D0',
-                backgroundImage: `url("${previewSheetUrl}")`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center top',
+            <LetterComposition
+              canvasId="letter-full-preview-sheet"
+              page={activePage}
+              pageIndex={activePageIndex}
+              templateId={templateId}
+              title={title}
+              recipientName={recipientName}
+              closingSignature={closingSignature}
+              dateLabel={previewDateLabel}
+              environmentalEffect={environmentalEffect}
+              message={renderFormattedLetterText(activeMessage)}
+              messageStyle={{
+                fontFamily: activeFontFamily,
+                fontSize: activeFontSize,
+                textAlign: activeTextAlign,
+                italic: activeItalic,
+                color: activeInkColor,
               }}
-            >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-3 rounded-md border border-[#C9A86A]/50"
-              />
-              {activePage.backgroundConfig.botanicalTrim !== false && decorToggles.showRibbon !== false && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-2 inset-x-0 z-10 flex justify-center"
-                >
-                  <img
-                    src="/assets/editor/editor-top-ribbon.svg"
-                    alt=""
-                    className="w-[82%] max-w-[460px] h-auto opacity-95 select-none"
-                  />
-                </div>
-              )}
-              <StickerArtworkLayer
-                elements={activePage.elements}
-                layerFilter="behind-text"
-                readOnly
-              />
-              <div className="relative z-20 pt-4">
-                {activePageIndex === 0 && (
-                  <>
-                    <h2 className="font-serif-editorial italic text-[30px] sm:text-[36px] font-bold text-[#7A1C24] leading-tight mb-3">
-                      {title.trim() || 'Untitled Letter'}
-                    </h2>
-                    <p className="font-script text-[28px] text-[#2D5A27] mb-4">
-                      Dearest {recipientName.trim() || 'Friend'}, ♡
-                    </p>
-                  </>
-                )}
-                <div
-                  className={`${activeFontOption.sheetTextClass} ${PREVIEW_FONT_SIZE_CLASSES[activeFontSize]} ${PREVIEW_TEXT_ALIGN_CLASSES[activeTextAlign]} leading-relaxed whitespace-pre-line ${
-                    activeItalic ? 'italic' : ''
-                  }`}
-                  style={{ color: activeInkColor }}
-                >
-                  {renderFormattedLetterText(activeMessage)}
-                </div>
-              </div>
-              <div className="relative z-20 mt-10 pt-4 border-t border-[#C9A86A]/45">
-                <p className="font-script text-[26px] text-[#7A1C24]">
-                  {closingSignature.trim() || 'With love'}
-                </p>
-              </div>
-              <StickerArtworkLayer
-                elements={activePage.elements}
-                layerFilter="in-front-of-text"
-                readOnly
-              />
-            </article>
+              showStamp={decorToggles.showStamp}
+              showFloral={decorToggles.showFloral}
+              showTornCorner={decorToggles.showTornCorner}
+              showRibbon={decorToggles.showRibbon}
+              showWaxNote={decorToggles.showWaxNote}
+              readOnly
+            />
           </div>
         </div>
       )}

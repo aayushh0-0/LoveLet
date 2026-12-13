@@ -4,7 +4,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  Heart,
   Music,
   RefreshCw,
   RotateCcw,
@@ -21,13 +20,12 @@ import type {
 } from '@letters/shared';
 import Envelope from '../components/Envelope';
 import FallingParticles from '../components/FallingParticles';
+import LetterComposition from '../components/editor/LetterComposition';
 import {
   resolveFontOption,
-  resolveStationerySheetUrl,
   toRomanNumeral,
 } from '../components/editor/editorOptions';
 import { renderFormattedLetterText } from '../components/editor/formatLetterText';
-import { StickerArtworkLayer } from '../components/editor/StickerCanvasLayer';
 import GoldenStardustCanvas from '../components/ui/GoldenStardustCanvas';
 import WaxSeal from '../components/ui/WaxSeal';
 import { useReducedMotion } from '../hooks/useMedia';
@@ -43,10 +41,10 @@ const EFFECT_PARTICLE_MAP: Record<EnvironmentalEffect, ('maple' | 'blossom')[]> 
 };
 
 const FONT_SIZE_CLASSES: Record<NonNullable<LetterElementStyle['fontSize']>, string> = {
-  sm: '!text-[15px] sm:!text-[16px]',
+  sm: '!text-[16px]',
   md: '',
-  lg: '!text-[21px] sm:!text-[23px]',
-  xl: '!text-[24px] sm:!text-[26px]',
+  lg: '!text-[23px]',
+  xl: '!text-[27px]',
 };
 
 const TEXT_ALIGN_CLASSES: Record<NonNullable<LetterElementStyle['textAlign']>, string> = {
@@ -77,7 +75,7 @@ function renderPageElement(element: LetterElement) {
     return (
       <div
         key={element.id}
-        className={`${fontOption.sheetTextClass} ${sizeClass} ${alignClass} text-pretty whitespace-pre-line break-words [overflow-wrap:anywhere] leading-relaxed ${
+        className={`${fontOption.sheetTextClass} ${sizeClass} ${alignClass} text-pretty break-words [overflow-wrap:anywhere] leading-relaxed ${
           element.styleConfig.italic ? 'italic' : ''
         }`}
         style={{ color: element.styleConfig.color ?? '#493126' }}
@@ -619,138 +617,30 @@ const RecipientLetterPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* Full Authored Parchment Stationery Sheet */}
-                <article
-                  data-template-theme={letter.templateType}
-                  className={`letter-sheet-paper relative rounded-sm border border-[#C5A16A]/75 p-5 sm:p-10 md:p-14 min-h-[420px] sm:min-h-[620px] flex flex-col justify-between overflow-hidden shadow-[0_24px_56px_rgba(45,25,18,0.22)] ${
-                    activePage?.backgroundConfig?.texture === 'paper-dots' ? 'paper-texture' : ''
-                  }`}
-                  style={{
-                    backgroundColor: activePage?.backgroundConfig?.color || '#FFF4E2',
-                    backgroundImage: `url("${resolveStationerySheetUrl(
-                      activePage?.backgroundConfig?.color || '#FFF4E2'
-                    )}")`,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center top',
-                    backgroundRepeat: 'no-repeat',
-                  }}
-                >
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-2.5 sm:inset-3.5 border border-[#C5A16A]/45"
-                  />
-
-                  {activePage?.backgroundConfig?.botanicalTrim !== false && (
-                    <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-                      <div className="absolute top-4 right-4 sm:top-7 sm:right-8 flex items-start">
-                        <div className="relative -mr-4 sm:-mr-6 mt-1.5 sm:mt-3 flex flex-col items-end">
-                          <img
-                            src="/assets/editor/editor-burgundy-sprig.svg"
-                            alt=""
-                            aria-hidden="true"
-                            loading="lazy"
-                            decoding="async"
-                            className="w-16 sm:w-36 h-auto opacity-85 -rotate-6 select-none"
-                          />
-                        </div>
-                        <div className="relative w-12 h-12 sm:w-20 sm:h-20 shrink-0 rotate-2">
-                          <img
-                            src="/assets/editor/editor-stamp.svg"
-                            alt=""
-                            aria-hidden="true"
-                            loading="lazy"
-                            decoding="async"
-                            className="w-full h-full object-contain select-none"
-                          />
-                        </div>
-                      </div>
-                      <img
-                        src="/assets/editor/editor-lavender-bouquet.svg"
-                        alt=""
-                        aria-hidden="true"
-                        loading="lazy"
-                        decoding="async"
-                        className="absolute bottom-10 sm:bottom-16 right-2 sm:right-6 w-16 sm:w-28 md:w-32 h-auto opacity-75 sm:opacity-90 select-none"
-                      />
-                      <img
-                        src="/assets/editor/editor-torn-parchment.svg"
-                        alt=""
-                        aria-hidden="true"
-                        loading="lazy"
-                        decoding="async"
-                        className="absolute bottom-0 left-0 w-32 sm:w-64 md:w-72 h-auto opacity-50 sm:opacity-65 select-none"
-                      />
-                    </div>
-                  )}
-
-                  <StickerArtworkLayer
-                    elements={activePage?.elements ?? []}
-                    layerFilter="behind-text"
-                    readOnly
-                  />
-
-                  <div className="relative z-20 max-w-prose">
-                    <div className="flex flex-wrap items-center gap-2 mb-4 sm:mb-6 pr-16 sm:pr-32">
-                      {publishedDateLabel && (
-                        <>
-                          <span className="font-label text-[11px] sm:text-[12px] font-semibold tracking-widest text-[#493126]/70 uppercase">
-                            {publishedDateLabel}
-                          </span>
-                          <span className="h-1 w-1 rounded-full bg-[#C5A16A]" aria-hidden="true" />
-                        </>
-                      )}
-                      <span className="font-label text-[11px] sm:text-[12px] font-semibold tracking-wider text-[#493126]/75 uppercase">
-                        Sheet {toRomanNumeral(activePageIdx + 1)}
-                      </span>
-                    </div>
-
-                    {activePageIdx === 0 && (
-                      <>
-                        <h1 className="font-editor-serif text-[26px] sm:text-[40px] font-bold text-[#741B20] leading-tight text-balance mb-4 sm:mb-5 pr-16 sm:pr-40 break-words">
-                          {letter.title.trim() || 'Untitled Letter'}
-                        </h1>
-                        <p className="font-script text-[24px] sm:text-[34px] text-[#2D5A27] mb-4 sm:mb-5 break-words">
-                          Dearest {letter.recipientName.trim() || 'Friend'},{' '}
-                          <span className="text-[#741B20] text-[19px] sm:text-[24px]" aria-hidden="true">
-                            ♡
-                          </span>
-                        </p>
-                      </>
-                    )}
-
-                    <div className="space-y-4 pr-0 sm:pr-24 pb-10 sm:pb-4">
+                <LetterComposition
+                  ref={sheetRef}
+                  page={activePage}
+                  pageIndex={activePageIdx}
+                  templateId={letter.templateType}
+                  title={letter.title}
+                  recipientName={letter.recipientName}
+                  closingSignature={letter.closingSignature}
+                  dateLabel={publishedDateLabel}
+                  environmentalEffect={letter.environmentalEffect}
+                  message={
+                    <div className="space-y-4">
                       {(activePage?.elements ?? [])
                         .slice()
                         .sort((a, b) => a.orderIndex - b.orderIndex)
-                        .map((el) => renderPageElement(el))}
+                        .map((element) => renderPageElement(element))}
                     </div>
-                  </div>
-
-                  <footer className="relative z-20 mt-10 sm:mt-14 pt-5 sm:pt-6 border-t border-[#C5A16A]/45 flex items-end justify-between gap-4">
-                    <div className="min-w-0">
-                      <p className="font-script text-[24px] sm:text-[30px] text-[#741B20] break-words">
-                        {letter.closingSignature?.trim() || 'With love'}
-                      </p>
-                      <p className="font-label text-[11px] font-medium text-[#493126]/70 mt-1">
-                        Written on LoveLet
-                      </p>
-                    </div>
-
-                    <span
-                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#C5A16A]/50 bg-[#FFFDF8] text-[#741B20] shadow-sm"
-                      aria-hidden="true"
-                    >
-                      <Heart className="h-4 w-4" strokeWidth={1.85} />
-                    </span>
-                  </footer>
-
-                  {/* Placed Scrapbook Decorative Elements In Front of Text (clipped, read-only parity) */}
-                  <StickerArtworkLayer
-                    elements={activePage?.elements ?? []}
-                    layerFilter="in-front-of-text"
-                    readOnly
-                  />
-                </article>
+                  }
+                  messageStyle={
+                    (activePage?.elements ?? []).find((element) => element.type === 'text')
+                      ?.styleConfig ?? {}
+                  }
+                  readOnly
+                />
               </motion.section>
             )}
           </AnimatePresence>

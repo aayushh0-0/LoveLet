@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CloudLetter, PublicLetterView } from '@letters/shared';
@@ -8,7 +8,11 @@ import CreatePage from '../pages/Create';
 import RecipientLetterPage from '../pages/RecipientLetter';
 import { lettersApi, publicLettersApi } from '../lib/api';
 import { useAuthStore } from '../stores/auth';
-import { EDITOR_DRAFT_STORAGE_KEY, useEditorStore } from '../stores/editor';
+import {
+  buildCloudLetterInput,
+  EDITOR_DRAFT_STORAGE_KEY,
+  useEditorStore,
+} from '../stores/editor';
 import {
   clampStickerBounds,
   DECORATIVE_ELEMENTS_CATALOG,
@@ -684,5 +688,186 @@ describe('Drag-and-Drop Decorative Elements Studio', () => {
     expect(legacyEl).toHaveAttribute('data-sticker-flip-x', 'false');
     expect(legacyEl).toHaveAttribute('data-sticker-flip-y', 'false');
     expect(legacyEl).toHaveAttribute('data-sticker-layer', 'in-front-of-text');
+  }, 12000);
+
+  it('renders the screenshot letter with identical editor and recipient canvas composition', async () => {
+    const title = 'ik peg andar sufi dhurandhar';
+    const recipientName = 'Sufi';
+    const message =
+      'Sufi bhai bhot hee bdia gal h tu yeh chhota sa gift tere liye ❤️💕\n' +
+      '💙🩵💜🤎🖤🩶🤍❤️‍🔥❤️‍🩹❣️💕💞💓💗💖💘💝';
+    const closingSignature = 'With love from kaushik';
+    const stickerPlacements = [
+      {
+        id: 'rose-bouquet-with-bow',
+        x: 54,
+        y: 7,
+        width: 43,
+        rotation: -7,
+        layer: 'behind-text' as const,
+      },
+      {
+        id: 'teddy-flower-bouquet',
+        x: 5,
+        y: 66,
+        width: 19,
+        rotation: 0,
+        layer: 'in-front-of-text' as const,
+      },
+      {
+        id: 'cherry-blossom-branch',
+        x: 70,
+        y: 43,
+        width: 27,
+        rotation: 8,
+        layer: 'in-front-of-text' as const,
+      },
+      {
+        id: 'eucalyptus-floral-sprig',
+        x: 40,
+        y: 72,
+        width: 29,
+        rotation: -4,
+        layer: 'behind-text' as const,
+      },
+    ];
+
+    renderWithQuery(
+      <Routes>
+        <Route path="/create" element={<CreatePage />} />
+      </Routes>
+    );
+
+    act(() => {
+      const store = useEditorStore.getState();
+      store.setTitle(title);
+      store.setRecipientName(recipientName);
+      store.updatePrimaryMessage(message);
+      store.setClosingSignature(closingSignature);
+
+      stickerPlacements.forEach((placement) => {
+        const asset = DECORATIVE_ELEMENTS_CATALOG.find((item) => item.id === placement.id)!;
+        store.addStickerElement(asset);
+        const elementId = useEditorStore.getState().selectedElementId!;
+        store.updateStickerTransform(elementId, {
+          x: placement.x,
+          y: placement.y,
+          width: placement.width,
+          rotation: placement.rotation,
+          containerAspectWH: 1,
+        });
+        store.setElementLayerPosition(elementId, placement.layer);
+      });
+    });
+
+    const editorCanvas = document.querySelector<HTMLElement>('[data-letter-canvas]')!;
+    const readComposition = (canvas: HTMLElement) => ({
+      width: canvas.dataset.canvasWidth,
+      height: canvas.dataset.canvasHeight,
+      aspect: Number(canvas.dataset.canvasWidth) / Number(canvas.dataset.canvasHeight),
+      heading: {
+        text: canvas.querySelector('[data-letter-heading]')?.textContent,
+        className: canvas
+          .querySelector('[data-letter-heading]')
+          ?.className.split(/\s+/)
+          .filter((name) => name && name !== 'cursor-text')
+          .join(' '),
+      },
+      recipient: {
+        text: canvas.querySelector('[data-letter-recipient-name]')?.textContent,
+        className: canvas.querySelector('[data-letter-recipient-name]')?.className,
+      },
+      message: {
+        text: canvas.querySelector('[data-letter-message]')?.textContent,
+        className: canvas
+          .querySelector('[data-letter-message]')
+          ?.className.split(/\s+/)
+          .filter((name) => name && name !== 'cursor-text')
+          .join(' '),
+      },
+      signature: {
+        text: canvas.querySelector('[data-letter-signature]')?.textContent,
+        className: canvas.querySelector('[data-letter-signature]')?.className,
+      },
+      stickers: Array.from(canvas.querySelectorAll<HTMLElement>('[data-sticker-id]')).map((el) => ({
+        id: el.dataset.stickerId,
+        layer: el.dataset.stickerLayer,
+        left: el.style.left,
+        top: el.style.top,
+        width: el.style.width,
+        rotation: el.firstElementChild instanceof HTMLElement
+          ? el.firstElementChild.style.transform
+          : '',
+        zIndex: el.style.zIndex,
+        flipX: el.dataset.stickerFlipX,
+        flipY: el.dataset.stickerFlipY,
+        src: el.querySelector('img')?.getAttribute('src'),
+      })),
+      trimAssets: Array.from(canvas.querySelectorAll<HTMLElement>('[data-letter-trim] img')).map(
+        (image) => image.getAttribute('src')
+      ),
+    });
+
+    expect(editorCanvas).toHaveAttribute('data-canvas-width', '680');
+    expect(editorCanvas).toHaveAttribute('data-canvas-height', '680');
+    const editorComposition = readComposition(editorCanvas);
+    expect(editorComposition.heading.text).toBe(title);
+    expect(editorComposition.recipient.text).toContain(recipientName);
+    expect(editorComposition.message.text).toContain('Sufi bhai bhot hee bdia');
+    expect(editorComposition.signature.text).toBe(closingSignature);
+    expect(editorComposition.aspect).toBe(1);
+    expect(editorComposition.stickers).toHaveLength(stickerPlacements.length);
+
+    const serialized = buildCloudLetterInput(useEditorStore.getState(), false);
+    const page = serialized.content!.pages![0];
+    expect(page.elements.filter((element) => element.type === 'sticker')).toHaveLength(
+      stickerPlacements.length
+    );
+
+    cleanup();
+    const publicView: PublicLetterView = {
+      title,
+      recipientName,
+      templateType: 'birthday',
+      envelopeConfig: {
+        envelopeColor: '#FFF9E8',
+        waxSealColor: '#7A1C24',
+        waxSealType: 'flower',
+      },
+      environmentalEffect: 'none',
+      musicUrl: null,
+      closingSignature,
+      pages: serialized.content!.pages!,
+      publishedAt: new Date().toISOString(),
+    };
+    vi.spyOn(publicLettersApi, 'getByToken').mockResolvedValue(publicView);
+
+    renderWithQuery(
+      <Routes>
+        <Route path="/v/:token" element={<RecipientLetterPage />} />
+      </Routes>,
+      ['/v/ScreenshotParityToken_0123456789abcdefgh']
+    );
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Open envelope addressed to Sufi/i })
+    );
+    fireEvent.click(
+      await screen.findByRole(
+        'button',
+        { name: /Read Full Stationery Sheet/i },
+        { timeout: 7000 }
+      )
+    );
+
+    const recipientCanvas = await screen.findByTestId('letter-canvas');
+    const recipientComposition = readComposition(recipientCanvas);
+    expect(recipientComposition).toEqual(editorComposition);
+    expect(
+      recipientCanvas.querySelector('[data-testid="sticker-layer-behind-text"]')
+    ).toBeInTheDocument();
+    expect(
+      recipientCanvas.querySelector('[data-testid="sticker-layer-in-front-of-text"]')
+    ).toBeInTheDocument();
   }, 12000);
 });

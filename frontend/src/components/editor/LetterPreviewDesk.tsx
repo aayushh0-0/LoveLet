@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   AlignCenter,
   AlignLeft,
@@ -32,42 +32,19 @@ import type {
 } from '@letters/shared';
 import type { CloudSaveStatus } from '../../stores/editor';
 import { useReducedMotion } from '../../hooks/useMedia';
-import FallingParticles from '../FallingParticles';
-import WaxSeal from '../ui/WaxSeal';
 import type { EditorDecorToggles } from './ComposePanel';
 import ConfirmActionModal from './ConfirmActionModal';
+import LetterComposition from './LetterComposition';
 import NewPageRevealOverlay from './NewPageRevealOverlay';
 import {
   resolveFontOption,
   resolvePaperLabel,
-  resolveStationerySheetUrl,
-  toRomanNumeral,
 } from './editorOptions';
 import { renderFormattedLetterText } from './formatLetterText';
 import {
-  StickerArtworkLayer,
   StickerSelectionOverlay,
   useStickerInteraction,
 } from './StickerCanvasLayer';
-
-const EFFECT_PARTICLE_MAP: Record<Exclude<EnvironmentalEffect, 'none'>, ('maple' | 'blossom')[]> = {
-  petals: ['blossom'],
-  maple: ['maple'],
-  both: ['maple', 'blossom'],
-};
-
-const FONT_SIZE_CLASSES: Record<NonNullable<LetterElementStyle['fontSize']>, string> = {
-  sm: '!text-[15px] sm:!text-[16px]',
-  md: '',
-  lg: '!text-[21px] sm:!text-[23px]',
-  xl: '!text-[25px] sm:!text-[27px]',
-};
-
-const TEXT_ALIGN_CLASSES: Record<NonNullable<LetterElementStyle['textAlign']>, string> = {
-  left: 'text-left',
-  center: 'text-center',
-  right: 'text-right',
-};
 
 const HEADING_OPTIONS: Array<{
   value: NonNullable<LetterElementStyle['fontSize']>;
@@ -454,9 +431,6 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = React.memo(({
 
   const canGoPrev = activePageIndex > 0;
   const canGoNext = activePageIndex < pages.length - 1;
-  const sheetColor = activePage.backgroundConfig.color || '#FFF6D0';
-  const sheetImageUrl = resolveStationerySheetUrl(sheetColor);
-
   const effectiveSaveStatus = !isAuthenticated
     ? isDirty
       ? 'local-unsaved'
@@ -775,12 +749,8 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = React.memo(({
             prefersReducedMotion={prefersReducedMotion}
           />
 
-          <motion.article
-            ref={letterSheetRef}
-            id="letter-sheet"
-            data-template-theme={templateId}
+          <motion.div
             data-revealing-new-page={isAnimatingCurrentSheet ? 'true' : undefined}
-            onPointerDown={handleSheetPointerDown}
             initial={false}
             animate={
               isAnimatingCurrentSheet
@@ -796,263 +766,60 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = React.memo(({
                   : { duration: 0.72, delay: 0.14, ease: [0.22, 1, 0.36, 1] }
                 : { duration: 0.18 }
             }
-            className={`parchment-letter-sheet relative w-full rounded-lg border border-[#C9A86A]/75 px-6 sm:px-14 md:px-16 pt-14 sm:pt-20 pb-10 sm:pb-14 min-h-[540px] sm:min-h-[680px] flex flex-col justify-between overflow-visible transition-colors duration-300 ${
-              activePage.backgroundConfig.texture === 'paper-dots' ? 'paper-texture' : ''
-            }`}
-            style={{
-              backgroundColor: sheetColor,
-              backgroundImage: `url("${sheetImageUrl}")`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center top',
-              backgroundRepeat: 'no-repeat',
-            }}
+            className="relative mx-auto w-full max-w-[680px]"
           >
-            {/* Subtle Warm Gold Paper Light Sweep during Cinematic Reveal */}
-            <AnimatePresence>
-              {isAnimatingCurrentSheet && !prefersReducedMotion && (
-                <motion.div
-                  key={`sheet-sweep-${revealNonce}`}
-                  aria-hidden="true"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: [0, 0.45, 0] }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 1.25, ease: [0.22, 1, 0.36, 1] }}
-                  className="pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-lg"
-                >
-                  <motion.div
-                    initial={{ x: '-115%' }}
-                    animate={{ x: '135%' }}
-                    transition={{ duration: 1.15, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-                    style={{ willChange: 'transform' }}
-                    className="h-full w-2/3 -skew-x-12 bg-[linear-gradient(90deg,transparent_0%,rgba(255,248,225,0.62)_50%,transparent_100%)]"
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
-          {/* Ornamental Inner Gold Double Border & Corner Flourishes */}
-          <div
-            className="pointer-events-none absolute inset-2.5 sm:inset-3.5 rounded-md border border-[#C9A86A]/55"
-            aria-hidden="true"
-          />
-          <div
-            className="pointer-events-none absolute inset-[14px] sm:inset-[18px] rounded-[4px] border border-[#C9A86A]/30"
-            aria-hidden="true"
-          />
-
-          {/* Layer 2: Decorative Burgundy Satin Ribbon at Top of Sheet */}
-          {showRibbon && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1 sm:top-2 inset-x-0 z-10 flex justify-center overflow-hidden rounded-t-lg"
-            >
-              <img
-                src="/assets/editor/editor-top-ribbon.svg"
-                alt=""
-                className="w-[82%] max-w-[460px] h-auto opacity-95 select-none"
-              />
-            </div>
-          )}
-
-          {/* Layer 1: Soft Falling Environmental Leaves & Blossoms */}
-          {environmentalEffect !== 'none' && (
-            <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden rounded-lg">
-              <FallingParticles
-                particleTypes={EFFECT_PARTICLE_MAP[environmentalEffect]}
-                density={0.38}
-                animationSpeed={0.82}
-              />
-            </div>
-          )}
-
-          {/* Layer 2: Botanical Corner Illustrations & Postage Stamp */}
-          {showBotanicalTrim && (
-            <div
-              id="botanical-corner"
-              className="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-lg"
-            >
-              {showStamp && (
-                <div className="absolute top-6 right-4 sm:top-10 sm:right-7 flex items-start">
-                  <div className="relative -mr-4 sm:-mr-6 mt-1.5 sm:mt-3 flex flex-col items-end">
-                    <img
-                      src="/assets/editor/editor-burgundy-sprig.svg"
-                      alt="Burgundy botanical postal decoration"
-                      loading="lazy"
-                      decoding="async"
-                      className="w-16 sm:w-32 h-auto opacity-85 -rotate-6 select-none"
-                    />
-                    <svg
-                      viewBox="0 0 64 28"
-                      className="w-10 sm:w-14 h-4 sm:h-6 text-[#741B20]/45 -mt-3 sm:-mt-4 mr-1"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.1"
-                      aria-hidden="true"
-                    >
-                      <path d="M2 6C10 2 18 10 26 6C34 2 42 10 50 6C54 4 56 5 58 6" />
-                      <path d="M2 13C10 9 18 17 26 13C34 9 42 17 50 13C54 11 56 12 58 13" />
-                      <path d="M2 20C10 16 18 24 26 20C34 16 42 24 50 20C54 18 56 19 58 20" />
-                    </svg>
-                  </div>
-                  <div className="editor-postage-stamp relative w-12 h-12 sm:w-18 sm:h-18 shrink-0 rotate-2">
-                    <img
-                      src="/assets/editor/editor-stamp.svg"
-                      alt="Vintage garden postage stamp"
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-contain select-none"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {showFloral && (
-                <img
-                  src="/assets/editor/editor-lavender-bouquet.svg"
-                  alt="Lavender and baby's breath bouquet illustration"
-                  loading="lazy"
-                  decoding="async"
-                  className="absolute bottom-14 sm:bottom-16 right-2 sm:right-6 w-14 sm:w-24 md:w-28 h-auto opacity-75 sm:opacity-90 select-none drop-shadow-[0_3px_8px_rgba(73,49,38,0.12)]"
+            <LetterComposition
+              ref={letterSheetRef}
+              page={activePage}
+              pageIndex={activePageIndex}
+              templateId={templateId}
+              title={title}
+              recipientName={recipientName}
+              closingSignature={closingSignature}
+              dateLabel={todayLabel}
+              environmentalEffect={environmentalEffect}
+              message={renderedFormattedMessage}
+              messageStyle={{
+                fontFamily: activeFontFamily,
+                fontSize: activeFontSize,
+                textAlign: activeTextAlign,
+                italic: activeItalic,
+                color: activeInkColor,
+              }}
+              showStamp={showStamp}
+              showFloral={showFloral}
+              showTornCorner={showTornCorner}
+              showRibbon={showRibbon}
+              showWaxNote={showWaxNote}
+              isRevealingNewPage={isAnimatingCurrentSheet}
+              revealNonce={revealNonce}
+              prefersReducedMotion={prefersReducedMotion}
+              liveOverride={liveOverride}
+              onSelectElement={onSelectElement}
+              onStartDrag={startDrag}
+              onSheetPointerDown={handleSheetPointerDown}
+              onFocusTitleInput={onFocusTitleInput}
+              onFocusBodyInput={onFocusBodyInput}
+              selectionOverlay={
+                <StickerSelectionOverlay
+                  elements={activePage.elements}
+                  selectedElementId={selectedElementId}
+                  liveOverride={liveOverride}
+                  onStartDrag={startDrag}
+                  onStartResize={startResize}
+                  onStartRotate={startRotate}
+                  onCommitRotation={handleCommitRotation}
+                  onFlipElement={onFlipElement}
+                  onSetLayerPosition={onSetLayerPosition}
+                  onReorderLayer={onReorderLayer}
+                  onDuplicateElement={handleDuplicateElement}
+                  onResetPosition={handleResetElementPosition}
+                  onToggleLockElement={onToggleLockElement}
+                  onDeleteElement={onDeleteElement}
                 />
-              )}
-
-              {showTornCorner && (
-                <img
-                  src="/assets/editor/editor-torn-parchment.svg"
-                  alt=""
-                  aria-hidden="true"
-                  loading="lazy"
-                  decoding="async"
-                  className="absolute bottom-0 left-0 w-28 sm:w-56 md:w-64 h-auto opacity-50 sm:opacity-65 select-none"
-                />
-              )}
-            </div>
-          )}
-
-          {/* Layer 3: Clipped Decorative Elements Behind Text */}
-          <StickerArtworkLayer
-            elements={activePage.elements}
-            layerFilter="behind-text"
-            liveOverride={liveOverride}
-            onSelectElement={onSelectElement}
-            onStartDrag={startDrag}
-          />
-
-          {/* Layer 4: Editable Letter Content Area (visually above behind-text, below in-front-of-text) */}
-          <motion.div
-            key={activePage.id}
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: prefersReducedMotion ? 0.01 : 0.2 }}
-            className="pointer-events-none relative z-20 max-w-prose pt-4 sm:pt-6"
-          >
-            <div className="flex flex-wrap items-center gap-2 mb-3.5 sm:mb-5 pr-16 sm:pr-32">
-              <span className="font-label text-[11px] font-semibold tracking-widest text-[#5A4234]/85 uppercase">
-                {todayLabel}
-              </span>
-              <span className="h-1 w-1 rounded-full bg-[#C9A86A]" aria-hidden="true" />
-              <span
-                id="sheet-page-number"
-                className="font-label text-[11px] font-semibold tracking-wider text-[#5A4234]/85 uppercase"
-              >
-                Sheet {toRomanNumeral(activePageIndex + 1)}
-              </span>
-            </div>
-
-            {activePageIndex === 0 && (
-              <>
-                <h2
-                  id="preview-title"
-                  onClick={onFocusTitleInput}
-                  title="Click to edit letter title"
-                  className={`font-serif-editorial italic text-[28px] sm:text-[38px] font-bold text-[#7A1C24] leading-tight text-balance mb-3 sm:mb-4 break-words cursor-text ${
-                    showStamp ? 'pr-16 sm:pr-36' : ''
-                  }`}
-                >
-                  {title.trim() || 'Untitled Letter'}
-                </h2>
-
-                <div
-                  aria-hidden="true"
-                  className="mb-3 flex items-center gap-2 text-[#7A1C24]/70 max-w-[180px]"
-                >
-                  <span className="h-px flex-1 bg-[#B08A5A]/70" />
-                  <span className="text-[10px]">◆</span>
-                  <span className="h-px flex-1 bg-[#B08A5A]/70" />
-                </div>
-
-                <p
-                  id="preview-salutation"
-                  className="font-script text-[26px] sm:text-[32px] text-[#2D5A27] mb-3 sm:mb-4 break-words"
-                >
-                  Dearest {recipientName.trim() || 'Friend'},{' '}
-                  <span className="text-[#7A1C24] text-[20px] sm:text-[22px]" aria-hidden="true">
-                    ♡
-                  </span>
-                </p>
-              </>
-            )}
-
-            <div
-              id="preview-body"
-              onClick={onFocusBodyInput}
-              title="Click to edit message"
-              className={`${fontOption.sheetTextClass} ${FONT_SIZE_CLASSES[activeFontSize]} ${TEXT_ALIGN_CLASSES[activeTextAlign]} text-pretty break-words [overflow-wrap:anywhere] leading-relaxed cursor-text ${
-                activeItalic ? 'italic' : ''
-              } ${showFloral ? 'pr-0 sm:pr-24 pb-6 sm:pb-4' : ''}`}
-              style={{ color: activeInkColor }}
-            >
-              {renderedFormattedMessage}
-            </div>
+              }
+            />
           </motion.div>
-
-          {/* Layer 4 (Footer): Closing Signature & Embossed Wax Seal Footer */}
-          <footer className="pointer-events-none relative z-20 mt-10 sm:mt-12 pt-4 border-t border-[#C9A86A]/45 flex items-end justify-between gap-4">
-            <div>
-              <p
-                id="preview-signature"
-                className="font-script text-[24px] sm:text-[28px] text-[#7A1C24] leading-tight"
-              >
-                {closingSignature.trim() || 'With love'}
-              </p>
-              <p className="font-label text-[9.5px] font-bold tracking-wider text-[#5A4234]/85 uppercase mt-1">
-                WRITTEN ON LOVELET
-              </p>
-            </div>
-
-            {showWaxNote && (
-              <div className="shrink-0 wax-seal-feather-shadow rounded-full">
-                <WaxSeal variant="burgundy-feather" size={42} aria-hidden="true" />
-              </div>
-            )}
-          </footer>
-
-          {/* Layer 5: Clipped Decorative Elements In Front of Text */}
-          <StickerArtworkLayer
-            elements={activePage.elements}
-            layerFilter="in-front-of-text"
-            liveOverride={liveOverride}
-            onSelectElement={onSelectElement}
-            onStartDrag={startDrag}
-          />
-
-          {/* Layer 6: Unclipped Editor-Only Selection Outline, Resize/Rotate Handles & Contextual Toolbar */}
-          <StickerSelectionOverlay
-            elements={activePage.elements}
-            selectedElementId={selectedElementId}
-            liveOverride={liveOverride}
-            onStartDrag={startDrag}
-            onStartResize={startResize}
-            onStartRotate={startRotate}
-            onCommitRotation={handleCommitRotation}
-            onFlipElement={onFlipElement}
-            onSetLayerPosition={onSetLayerPosition}
-            onReorderLayer={onReorderLayer}
-            onDuplicateElement={handleDuplicateElement}
-            onResetPosition={handleResetElementPosition}
-            onToggleLockElement={onToggleLockElement}
-            onDeleteElement={onDeleteElement}
-          />
-          </motion.article>
         </div>
       </div>
 
