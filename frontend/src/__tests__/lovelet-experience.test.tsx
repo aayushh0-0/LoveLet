@@ -1,9 +1,12 @@
 import '@testing-library/jest-dom/vitest';
+import fs from 'node:fs';
+import path from 'node:path';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CloudLetter } from '@letters/shared';
+import Envelope from '../components/Envelope';
 import Layout from '../components/layout/Layout';
 import { ApiRequestError, lettersApi } from '../lib/api';
 import CreatePage from '../pages/Create';
@@ -487,5 +490,115 @@ describe('LoveLet Stitch Navbar, New Page Animation & New Letter Reset', () => {
       vi.advanceTimersByTime(500);
     });
     expect(screen.queryByTestId('new-letter-inauguration')).not.toBeInTheDocument();
+  });
+
+  it('keeps recipient Envelope wax seal anchored at closure point, centers emerging sheet, sequences slow stages, and avoids duplicate card layers with hideOpenedCard', () => {
+    vi.useFakeTimers();
+    const onLetterReveal = vi.fn();
+
+    render(
+      <Envelope
+        recipientName="Julian"
+        letterTitle="Autumn Keepsake"
+        message="This heartfelt letter should never appear in duplicate competing cards."
+        closingSignature="Ever yours"
+        hideOpenedCard
+        onLetterReveal={onLetterReveal}
+      />
+    );
+
+    const root = screen.getByTestId('envelope-stage-root');
+    const sealAnchor = screen.getByTestId('envelope-wax-seal-anchor');
+    expect(root).toHaveAttribute('data-envelope-stage', 'closed');
+    expect(root).toHaveAttribute('data-flap-open', 'false');
+    expect(parseFloat(sealAnchor.style.top)).toBeCloseTo(50.8, 1);
+    expect(sealAnchor).toHaveClass('inset-x-0', 'flex', 'justify-center');
+    expect(screen.getByTestId('envelope-wax-seal')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Open envelope addressed to Julian/i }));
+    expect(root).toHaveAttribute('data-envelope-stage', 'breaking-seal');
+    expect(onLetterReveal).not.toHaveBeenCalled();
+
+    // After 1150ms -> flap opens cleanly
+    act(() => {
+      vi.advanceTimersByTime(1200);
+    });
+    expect(root).toHaveAttribute('data-envelope-stage', 'flap-opening');
+    expect(root).toHaveAttribute('data-flap-open', 'true');
+
+    // After another 1450ms -> sheet emerges centered (inset-x-[8%], no full body duplicate)
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    expect(root).toHaveAttribute('data-envelope-stage', 'letter-rising');
+    const pocketLetter = screen.getByTestId('envelope-pocket-letter');
+    expect(pocketLetter).toHaveClass('inset-x-[8%]');
+    expect(
+      screen.queryByText(/This heartfelt letter should never appear in duplicate competing cards\./i)
+    ).not.toBeInTheDocument();
+
+    // After 1500ms -> sheet settles gently
+    act(() => {
+      vi.advanceTimersByTime(1550);
+    });
+    expect(root).toHaveAttribute('data-envelope-stage', 'letter-settling');
+
+    // After 700ms -> opened callback fires cleanly for smooth single-sheet handoff
+    act(() => {
+      vi.advanceTimersByTime(750);
+    });
+    expect(root).toHaveAttribute('data-envelope-stage', 'opened');
+    expect(onLetterReveal).toHaveBeenCalledTimes(1);
+
+    // Reduced motion completes quickly without lag
+    cleanup();
+    const onReducedReveal = vi.fn();
+    useUIStore.getState().setReducedMotion(true);
+    render(
+      <Envelope
+        recipientName="Maya"
+        message="Fast calm reveal."
+        hideOpenedCard
+        onLetterReveal={onReducedReveal}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Open envelope addressed to Maya/i }));
+    act(() => {
+      vi.advanceTimersByTime(160);
+    });
+    expect(onReducedReveal).toHaveBeenCalledTimes(1);
+  });
+
+  it('ships complete Open Graph, Twitter Card, Canonical, and 1200x630 social preview metadata in index.html for social crawlers', () => {
+    const htmlPath = path.resolve(__dirname, '../../index.html');
+    const html = fs.readFileSync(htmlPath, 'utf-8');
+    const previewImgPath = path.resolve(__dirname, '../../public/og/lovelet-social-preview.png');
+
+    expect(fs.existsSync(previewImgPath)).toBe(true);
+    expect(html).toContain('<title>LoveLet — A Little Love, in Every Letter.</title>');
+    expect(html).toContain('property="og:type" content="website"');
+    expect(html).toContain('property="og:site_name" content="LoveLet"');
+    expect(html).toContain('property="og:title" content="LoveLet — A Little Love, in Every Letter."');
+    expect(html).toContain(
+      'property="og:description" content="Create beautiful, personalized digital letters and turn your feelings into timeless keepsakes. Make every message unforgettable with LoveLet. 💌"'
+    );
+    expect(html).toContain(
+      'property="og:image" content="https://aesthetic-letters.pages.dev/og/lovelet-social-preview.png"'
+    );
+    expect(html).toContain(
+      'property="og:image:secure_url" content="https://aesthetic-letters.pages.dev/og/lovelet-social-preview.png"'
+    );
+    expect(html).toContain('property="og:image:type" content="image/png"');
+    expect(html).toContain('property="og:image:width" content="1200"');
+    expect(html).toContain('property="og:image:height" content="630"');
+    expect(html).toContain('property="og:url" content="https://aesthetic-letters.pages.dev/"');
+    expect(html).toContain('property="og:locale" content="en_IN"');
+    expect(html).toContain('name="twitter:card" content="summary_large_image"');
+    expect(html).toContain('name="twitter:title" content="LoveLet — A Little Love, in Every Letter."');
+    expect(html).toContain(
+      'name="twitter:image" content="https://aesthetic-letters.pages.dev/og/lovelet-social-preview.png"'
+    );
+    expect(html).toContain('rel="canonical" href="https://aesthetic-letters.pages.dev/"');
+    expect(html).toContain('name="google-site-verification" content="CYUkzXpEWoTlpd6PPTRgBerxj108C7brAaUr8M9gb3s"');
   });
 });
