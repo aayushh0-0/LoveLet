@@ -22,8 +22,8 @@ const Layout = React.memo(() => {
 
   return (
     <div
-      className={`min-h-screen flex flex-col overflow-x-hidden ${
-        isHomeRoute ? 'bg-[#F7E8CF]' : ''
+      className={`flex flex-col overflow-x-hidden ${
+        isHomeRoute ? 'h-dvh overflow-hidden bg-[#F7E8CF]' : 'min-h-screen'
       } ${isReducedMotion ? 'reduce-motion' : ''}`.trim()}
     >
       <a
@@ -42,10 +42,10 @@ const Layout = React.memo(() => {
           <Header />
         </motion.div>
       )}
-      <main className="flex-grow" id="main-content">
+      <main className={isHomeRoute ? 'min-h-0 flex-1 overflow-hidden' : 'flex-grow'} id="main-content">
         <Outlet />
       </main>
-      {!isRecipientRoute && <Footer />}
+      {!isRecipientRoute && !isHomeRoute && <Footer />}
       {!isRecipientRoute && <AuthModal />}
     </div>
   );

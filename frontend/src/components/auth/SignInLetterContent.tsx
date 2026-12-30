@@ -57,36 +57,18 @@ const SignInLetterContent: React.FC<SignInLetterContentProps> = ({
           <span className="h-px flex-1 bg-[#C9A86A]/80" aria-hidden="true" />
         </div>
 
-        {/* Vintage Burgundy Rose with Botanical Leaves */}
+        {/* Velvet rose bouquet, fitted into the sign-in letter ornament */}
         <div
           className={`${
-            isCompact ? 'w-24 h-16 sm:w-28 sm:h-[74px]' : 'w-32 h-20 sm:w-36 sm:h-24'
+            isCompact ? 'w-[148px] sm:w-[168px]' : 'w-[188px] sm:w-[220px]'
           } mb-1 flex items-center justify-center`}
           aria-hidden="true"
         >
-          <svg viewBox="0 0 180 112" className="w-full h-full overflow-visible" fill="none">
-            <path d="M90 66C90 82 88 96 86 108" stroke="#4D5C3B" strokeWidth="2.2" strokeLinecap="round" />
-            <path d="M88 86C72 80 56 83 45 92C58 95 75 93 88 86Z" fill="#6D7D58" stroke="#4D5C3B" strokeWidth="1" />
-            <path d="M89 79C106 72 123 76 135 86C121 90 103 87 89 79Z" fill="#7C8D64" stroke="#4D5C3B" strokeWidth="1" />
-            <path d="M68 62C46 58 29 44 24 28C41 33 58 46 68 62Z" fill="#7D8E66" stroke="#4D5C3B" strokeWidth="1" />
-            <path d="M112 62C134 58 151 44 156 28C139 33 122 46 112 62Z" fill="#697954" stroke="#4D5C3B" strokeWidth="1" />
-            <path d="M46 47L62 57M134 47L118 57" stroke="#53633F" strokeWidth="0.8" strokeOpacity="0.65" />
-
-            <path d="M46 64C36 62 32 54 37 47C45 48 51 55 46 64Z" fill="#8C2932" stroke="#5A141B" strokeWidth="0.9" />
-            <path d="M134 64C144 62 148 54 143 47C135 48 129 55 134 64Z" fill="#8C2932" stroke="#5A141B" strokeWidth="0.9" />
-
-            <path d="M90 14C73 14 58 27 59 44C60 58 72 70 90 71C108 70 120 58 121 44C122 27 107 14 90 14Z" fill="#7E2129" stroke="#541218" strokeWidth="1.1" />
-            <path d="M62 42C54 28 65 15 79 18C74 26 70 36 72 48C67 47 64 45 62 42Z" fill="#9A313B" stroke="#5C151C" strokeWidth="0.9" />
-            <path d="M118 42C126 28 115 15 101 18C106 26 110 36 108 48C113 47 116 45 118 42Z" fill="#8F2A34" stroke="#5C151C" strokeWidth="0.9" />
-            <path d="M67 57C73 68 85 74 97 71C107 69 114 61 115 52C104 60 80 61 67 57Z" fill="#64161E" />
-
-            <path d="M90 21C78 21 69 30 70 41C71 52 80 60 90 60C100 60 109 52 110 41C111 30 102 21 90 21Z" fill="#9E333D" stroke="#62171F" strokeWidth="0.9" />
-            <path d="M75 34C78 24 91 21 101 27C96 31 86 35 75 34Z" fill="#BA505A" fillOpacity="0.65" />
-
-            <path d="M90 28C83 28 78 33 78 40C78 46 83 51 90 51C97 51 102 46 102 40C102 33 97 28 90 28Z" fill="#781E27" stroke="#4F0F16" strokeWidth="0.9" />
-            <path d="M84 37C86 32 93 31 96 36C97 41 92 45 87 44C84 43 83 40 84 37Z" fill="#A93C46" stroke="#5C141B" strokeWidth="0.8" />
-            <path d="M88 38C90 36 93 37 93 39C92 41 89 41 88 38Z" fill="#E3B98E" fillOpacity="0.7" />
-          </svg>
+          <img
+            src="/assets/auth/velvet-rose-bouquet.png"
+            alt=""
+            className="h-auto w-full select-none object-contain drop-shadow-[0_8px_14px_rgba(90,20,28,0.22)]"
+          />
         </div>
       </motion.div>
 

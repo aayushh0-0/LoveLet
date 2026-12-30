@@ -210,17 +210,15 @@ describe('Navbar & Template Gallery Integration', () => {
     }
   });
 
-  it('renders the new vintage stationery Homepage with single Browse Templates CTA, 4 feature items, and closing quote', () => {
+  it('renders the new vintage stationery Homepage with a single Browse Templates CTA', () => {
     renderWithLayout('/');
 
     expect(screen.getByText('ROMANTIC • WHIMSICAL • PREMIUM')).toBeInTheDocument();
-    expect(screen.getByText('Create moments')).toBeInTheDocument();
-    expect(screen.getByText('last forever.')).toBeInTheDocument();
-    expect(screen.getByText('Beautiful Templates')).toBeInTheDocument();
-    expect(screen.getByText('Personalized Design')).toBeInTheDocument();
-    expect(screen.getByText('Shareable Letters')).toBeInTheDocument();
-    expect(screen.getByText('Surprise Animations')).toBeInTheDocument();
-    expect(screen.getByText(/My dearest,/i)).toBeInTheDocument();
+    expect(screen.getByText('Create Moments')).toBeInTheDocument();
+    expect(screen.getByText('Last Forever')).toBeInTheDocument();
+    expect(screen.queryByText('Beautiful Templates')).not.toBeInTheDocument();
+    expect(screen.queryByText(/My dearest,/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Designed with coquette/i)).not.toBeInTheDocument();
 
     // Only one primary hero CTA (no Create a Letter button in hero)
     expect(screen.queryByRole('button', { name: /Create a Letter/i })).not.toBeInTheDocument();

@@ -1,0 +1,273 @@
+.bouquet-reveal.template-reveal {
+  background:
+    radial-gradient(ellipse at 28% 8%, rgba(201, 168, 106, 0.1), transparent 32%),
+    linear-gradient(180deg, #07161a 0%, #0a2224 52%, #071410 100%);
+}
+
+.reveal-atmosphere {
+  opacity: 0;
+}
+
+.bouquet-reveal[data-reduced-motion='true'] .reveal-atmosphere,
+.bouquet-reveal[data-reveal-step='invite'] .reveal-atmosphere,
+.bouquet-reveal[data-reveal-step='card'] .reveal-atmosphere,
+.bouquet-reveal[data-reveal-step='complete'] .reveal-atmosphere {
+  opacity: 1;
+}
+
+.reveal-stage-veil {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: #07161a;
+  opacity: 1;
+}
+
+.bouquet-reveal[data-reduced-motion='true'] .reveal-stage-veil {
+  opacity: 0;
+}
+
+.bouquet-reveal.template-reveal .bouquet-reveal-stage {
+  min-height: 0;
+  height: auto;
+  overflow: visible;
+  border: 1px solid rgba(201, 168, 106, 0.28);
+  background:
+    radial-gradient(ellipse at 32% 18%, rgba(201, 168, 106, 0.08), transparent 36%),
+    linear-gradient(180deg, #0b2426 0%, #08181a 100%);
+  box-shadow: none;
+  padding: 20px 12px 36px;
+}
+
+.reveal-offer {
+  position: relative;
+  width: min(100%, 380px, calc((100dvh - 280px) * 400 / 560));
+  margin: 8px auto 64px;
+  transform-origin: 50% 70%;
+}
+
+.reveal-bouquet {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 400 / 560;
+}
+
+.bouquet-reveal .bouquet-composition {
+  width: min(100%, 380px);
+  margin: 0 auto;
+  min-height: 480px;
+}
+
+.reveal-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.bouquet-reveal:not([data-reduced-motion='true']) .reveal-layer,
+.bouquet-reveal:not([data-reduced-motion='true']) .reveal-gift {
+  opacity: 0;
+}
+
+.bouquet-reveal[data-reveal-step='invite'] .reveal-layer,
+.bouquet-reveal[data-reveal-step='card'] .reveal-layer,
+.bouquet-reveal[data-reveal-step='complete'] .reveal-layer,
+.bouquet-reveal[data-reveal-step='invite'] .reveal-gift,
+.bouquet-reveal[data-reveal-step='card'] .reveal-gift,
+.bouquet-reveal[data-reveal-step='complete'] .reveal-gift,
+.bouquet-reveal[data-reduced-motion='true'] .reveal-layer,
+.bouquet-reveal[data-reduced-motion='true'] .reveal-gift {
+  opacity: 1;
+}
+
+.bouquet-reveal:not([data-reveal-step='invite']):not([data-reveal-step='card']):not([data-reveal-step='complete']):not([data-reduced-motion='true']) .reveal-open-card {
+  visibility: hidden;
+}
+
+.reveal-layer .template-bouquet-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.reveal-offer-dim {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: #071014;
+  opacity: 0;
+}
+
+.reveal-gift {
+  position: static;
+  z-index: 6;
+}
+
+.reveal-envelope {
+  position: absolute;
+  left: 58%;
+  top: 24%;
+  width: 42px;
+  height: 30px;
+  perspective: 720px;
+}
+
+.reveal-envelope-back,
+.reveal-envelope-front,
+.reveal-envelope-flap,
+.reveal-envelope-pocket {
+  position: absolute;
+  inset: 0;
+}
+
+.reveal-envelope-back {
+  background: #e8d7b4;
+  border: 1px solid #c9a86a;
+  box-shadow: 3px 5px 0 rgba(4, 16, 18, 0.22);
+}
+
+.reveal-envelope-pocket {
+  overflow: hidden;
+  z-index: 2;
+}
+
+.reveal-envelope .reveal-card {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: 6px;
+  height: 34px;
+  padding: 0;
+  background: #f7f0e2;
+  color: #1b2a28;
+  transform: translateY(10px);
+}
+
+.reveal-envelope-front {
+  z-index: 3;
+  background:
+    linear-gradient(180deg, #f3e6cc 0%, #e4d0a8 100%);
+  clip-path: polygon(0 38%, 50% 78%, 100% 38%, 100% 100%, 0 100%);
+  border: 1px solid #c9a86a;
+}
+
+.reveal-envelope-flap {
+  z-index: 4;
+  transform-origin: 50% 0%;
+  transform-style: preserve-3d;
+  background: linear-gradient(180deg, #f6ebd4 0%, #e7d3ad 100%);
+  clip-path: polygon(0 0, 100% 0, 50% 62%);
+  border-bottom: 1px solid rgba(201, 168, 106, 0.7);
+}
+
+.reveal-open-card {
+  position: absolute;
+  left: 50%;
+  bottom: -54px;
+  z-index: 7;
+  transform: translateX(-50%);
+  min-height: 44px;
+  min-width: 128px;
+  padding: 8px 14px;
+  border: 1px solid rgba(201, 168, 106, 0.7);
+  background: #10282a;
+  color: #fff1d6;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 16px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.reveal-card-stage {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  z-index: 8;
+  width: min(86vw, 360px);
+  transform: translate(-50%, -42%);
+}
+
+.reveal-card.is-front {
+  position: relative;
+  max-height: min(68vh, 520px);
+  overflow: auto;
+  padding: 28px 22px 24px;
+  background: #f6efe2;
+  color: #1c2b28;
+  border: 1px solid #c9a86a;
+}
+
+.reveal-card-to,
+.reveal-card-from {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 600;
+}
+
+.reveal-card-to {
+  font-size: 28px;
+  line-height: 1.15;
+}
+
+.reveal-card-body {
+  margin-top: 12px;
+  font-family: 'EB Garamond', Georgia, serif;
+  font-size: 18px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.reveal-card-from {
+  margin-top: 16px;
+  font-size: 16px;
+}
+
+.reveal-card-close {
+  float: right;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: #3a2a18;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 15px;
+}
+
+.bouquet-reveal[data-reduced-motion='true'] .reveal-envelope-flap {
+  transform: none;
+}
+
+.template-bouquet-figure {
+  filter: none;
+}
+
+.template-gallery-preview {
+  filter: none;
+}
+
+.template-gallery-preview::before,
+.template-editor-stage::before {
+  animation: none;
+  opacity: 0.55;
+}
+
+.bouquet-stem-group,
+.bouquet-bloom-head,
+.bouquet-petal-inner,
+.bouquet-petal-mid,
+.bouquet-petal-outer,
+.bouquet-wrap-settle {
+  animation: none !important;
+}
+
+@media (max-width: 767px) {
+  .bouquet-reveal.template-reveal .bouquet-reveal-stage {
+    min-height: 0;
+  }
+
+  .reveal-gift {
+    left: 54%;
+    top: 36%;
+  }
+
+  .reveal-card-body {
+    font-size: 17px;
+  }
+}

@@ -1,9 +1,8 @@
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { Layers, Mail } from 'lucide-react';
+import { Layers } from 'lucide-react';
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import FallingParticles from '../components/FallingParticles';
-import FeatureStrip from '../components/home/FeatureStrip';
 import GoldenStardustCanvas from '../components/ui/GoldenStardustCanvas';
 import { useReducedMotion } from '../hooks/useMedia';
 
@@ -12,15 +11,9 @@ const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 const HomePage = React.memo(() => {
   const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
-  const closingRef = React.useRef<HTMLDivElement | null>(null);
   const timersRef = React.useRef<Array<ReturnType<typeof setTimeout>>>([]);
 
-  const [sealShimmerKey, setSealShimmerKey] = React.useState(0);
-  const [sealRippleKey, setSealRippleKey] = React.useState(0);
   const [isSealPressed, setIsSealPressed] = React.useState(false);
-  const [closingVisible, setClosingVisible] = React.useState(
-    () => prefersReducedMotion || typeof IntersectionObserver !== 'function'
-  );
 
   // Subtle decorative background parallax (never applied to text or buttons)
   const pointerX = useMotionValue(0);
@@ -43,40 +36,11 @@ const HomePage = React.memo(() => {
   }, []);
 
   React.useEffect(() => {
-    if (!prefersReducedMotion) {
-      scheduleTimer(() => {
-        setSealShimmerKey((k) => k + 1);
-      }, 920);
-    }
-
     return () => {
       timersRef.current.forEach((id) => clearTimeout(id));
       timersRef.current = [];
     };
   }, [prefersReducedMotion, scheduleTimer]);
-
-  React.useEffect(() => {
-    if (prefersReducedMotion || typeof IntersectionObserver !== 'function') {
-      setClosingVisible(true);
-      return undefined;
-    }
-
-    const el = closingRef.current;
-    if (!el) return undefined;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setClosingVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.15 }
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [prefersReducedMotion]);
 
   const canParallax =
     !prefersReducedMotion &&
@@ -105,8 +69,6 @@ const HomePage = React.memo(() => {
   const handleSealPress = React.useCallback(() => {
     if (prefersReducedMotion) return;
     setIsSealPressed(true);
-    setSealRippleKey((k) => k + 1);
-    setSealShimmerKey((k) => k + 1);
     scheduleTimer(() => {
       setIsSealPressed(false);
     }, 180);
@@ -116,7 +78,7 @@ const HomePage = React.memo(() => {
     <section
       onPointerMove={handleSectionPointerMove}
       onPointerLeave={handleSectionPointerLeave}
-      className="relative min-h-[calc(100vh-4.5rem)] flex flex-col items-center justify-center px-4 sm:px-6 pt-8 sm:pt-12 pb-16 sm:pb-20 overflow-hidden bg-[#F7E8CF]"
+      className="relative flex h-full min-h-0 flex-col items-center justify-center overflow-hidden bg-[#F7E8CF] px-4 py-3 sm:px-6 sm:py-4"
     >
       {/* Layer 0: Warm Sunlit Antique Parchment Base & Ambient Texture (Fade In seamlessly from Header) */}
       <motion.div
@@ -299,81 +261,23 @@ const HomePage = React.memo(() => {
             delay: prefersReducedMotion ? 0 : 0.16,
             ease: EASE_OUT,
           }}
-          className="relative flex items-center justify-center mb-5 sm:mb-6 group"
+          className="group relative mb-2 flex items-center justify-center sm:mb-3"
         >
-          {/* Left Botanical Branch + White Blossom */}
-          <svg
-            viewBox="0 0 88 46"
-            className="w-16 sm:w-20 h-auto -mr-2 text-[#657451] transition-transform duration-300 group-hover:-rotate-2 motion-reduce:transition-none"
-            fill="none"
-            aria-hidden="true"
+          {/* Rose envelope bouquet in place of the circular envelope seal */}
+          <button
+            type="button"
+            onClick={handleSealPress}
+            aria-label="LoveLet burgundy wax seal emblem"
+            className={`relative z-10 flex w-[min(74vw,58vh,480px)] items-center justify-center bg-transparent p-0 cursor-pointer transition-transform duration-300 hover:-translate-y-0.5 hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A86A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7E8CF] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100 ${
+              prefersReducedMotion ? '' : 'wax-seal-idle'
+            } ${isSealPressed ? 'scale-[0.97]' : ''}`.trim()}
           >
-            <path d="M84 26C60 26 36 22 10 14" stroke="#8F733A" strokeWidth="1.2" strokeLinecap="round" />
-            <ellipse cx="32" cy="18" rx="8" ry="3.5" transform="rotate(-18 32 18)" fill="#C9D7BE" stroke="#657451" strokeWidth="0.7" />
-            <ellipse cx="48" cy="27" rx="8.5" ry="3.5" transform="rotate(14 48 27)" fill="#D8E3D1" stroke="#657451" strokeWidth="0.7" />
-            <circle cx="62" cy="22" r="6" fill="#FFFDF8" stroke="#C9A86A" strokeWidth="0.8" />
-            <circle cx="62" cy="22" r="2" fill="#D99B26" />
-          </svg>
-
-          {/* Sculpted Burgundy Wax Seal with Center Envelope Emblem */}
-          <div className="relative flex flex-col items-center">
-            {!prefersReducedMotion && sealRippleKey > 0 && (
-              <span
-                key={`hero-seal-ripple-${sealRippleKey}`}
-                aria-hidden="true"
-                className="wax-seal-ripple pointer-events-none absolute top-0 left-0 h-16 w-16 sm:h-[72px] sm:w-[72px] rounded-full border-2 border-[#C9A86A]/85"
-              />
-            )}
-
-            <button
-              type="button"
-              onClick={handleSealPress}
-              aria-label="LoveLet burgundy wax seal emblem"
-              className={`wax-seal-rose relative z-10 flex h-16 w-16 sm:h-[72px] sm:w-[72px] items-center justify-center overflow-hidden rounded-full border-2 border-[#5E1920] ring-2 ring-[#C9A86A]/45 shadow-[0_10px_22px_rgba(73,49,38,0.28)] cursor-pointer transition-all duration-300 hover:-translate-y-0.5 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A86A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7E8CF] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100 ${
-                prefersReducedMotion ? '' : 'wax-seal-idle'
-              } ${isSealPressed ? 'scale-[0.93]' : ''}`.trim()}
-            >
-              <div className="absolute inset-[5px] rounded-full border border-[#C9A86A]/55" />
-              <Mail
-                className="h-6 w-6 sm:h-7 sm:w-7 text-[#FFF4E2] relative z-10"
-                strokeWidth={1.6}
-                aria-hidden="true"
-              />
-              {!prefersReducedMotion && sealShimmerKey > 0 && (
-                <span
-                  key={`hero-seal-shimmer-${sealShimmerKey}`}
-                  aria-hidden="true"
-                  className="wax-seal-shimmer-sweep pointer-events-none absolute inset-0 rounded-full"
-                />
-              )}
-            </button>
-
-            {/* Delicate Twine Bow Below Seal */}
-            <svg
-              viewBox="0 0 64 26"
-              className="w-14 h-6 -mt-2 relative z-0 pointer-events-none"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path d="M32 4C22 0 14 6 18 12C22 16 30 9 32 5Z" stroke="#B49164" strokeWidth="1.5" fill="#DFC7A3" fillOpacity="0.45" />
-              <path d="M32 4C42 0 50 6 46 12C42 16 34 9 32 5Z" stroke="#B49164" strokeWidth="1.5" fill="#DFC7A3" fillOpacity="0.45" />
-              <path d="M31 6L20 23M33 6L44 23" stroke="#B49164" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-          </div>
-
-          {/* Right Botanical Branch + White Blossom */}
-          <svg
-            viewBox="0 0 88 46"
-            className="w-16 sm:w-20 h-auto -ml-2 text-[#657451] -scale-x-100 transition-transform duration-300 group-hover:rotate-2 motion-reduce:transition-none"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path d="M84 26C60 26 36 22 10 14" stroke="#8F733A" strokeWidth="1.2" strokeLinecap="round" />
-            <ellipse cx="32" cy="18" rx="8" ry="3.5" transform="rotate(-18 32 18)" fill="#C9D7BE" stroke="#657451" strokeWidth="0.7" />
-            <ellipse cx="48" cy="27" rx="8.5" ry="3.5" transform="rotate(14 48 27)" fill="#D8E3D1" stroke="#657451" strokeWidth="0.7" />
-            <circle cx="62" cy="22" r="6" fill="#FFFDF8" stroke="#C9A86A" strokeWidth="0.8" />
-            <circle cx="62" cy="22" r="2" fill="#D99B26" />
-          </svg>
+            <img
+              src="/assets/homepage/rose-envelope-bouquet.png"
+              alt=""
+              className="h-auto w-full select-none object-contain drop-shadow-[0_10px_18px_rgba(73,49,38,0.22)]"
+            />
+          </button>
         </motion.div>
 
         {/* Eyebrow with Flanking Gold Hairlines */}
@@ -385,7 +289,7 @@ const HomePage = React.memo(() => {
             delay: prefersReducedMotion ? 0 : 0.28,
             ease: EASE_OUT,
           }}
-          className="flex items-center justify-center gap-3 sm:gap-4 mb-4 w-full max-w-[440px]"
+          className="mb-2 flex w-full max-w-[440px] items-center justify-center gap-3 sm:mb-3 sm:gap-4"
         >
           <span className="h-px flex-1 bg-[#C9A86A]/65" aria-hidden="true" />
           <span className="font-label font-semibold text-[11px] sm:text-[12px] text-[#3C3325] uppercase tracking-[0.22em] whitespace-nowrap">
@@ -395,7 +299,7 @@ const HomePage = React.memo(() => {
         </motion.div>
 
         {/* Main 3-Line Hero Headline (Staggered Reveal + Smooth Ink Wipe on "last forever.") */}
-        <h1 className="text-[#4F2D1D] font-display font-bold text-[clamp(2.4rem,6vw,4.5rem)] leading-[1.06] text-balance mb-5">
+        <h1 className="mb-3 overflow-visible text-balance font-serif-editorial text-[clamp(2rem,4.6vw,3.5rem)] font-semibold leading-[1.05] text-[#4F2D1D] sm:mb-4">
           <motion.span
             initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -404,9 +308,9 @@ const HomePage = React.memo(() => {
               delay: prefersReducedMotion ? 0 : 0.36,
               ease: EASE_OUT,
             }}
-            className="block tracking-[-0.015em]"
+            className="block tracking-[-0.02em]"
           >
-            Create moments
+            Create Moments
           </motion.span>
           <motion.span
             initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
@@ -416,23 +320,25 @@ const HomePage = React.memo(() => {
               delay: prefersReducedMotion ? 0 : 0.44,
               ease: EASE_OUT,
             }}
-            className="block tracking-[-0.015em]"
+            className="mt-1 flex items-center justify-center gap-3 font-serif-editorial text-[clamp(1.05rem,2.1vw,1.35rem)] font-medium italic tracking-[0.01em]"
           >
-            that
+            <span className="h-px w-10 bg-[#C9A86A]/70 sm:w-14" aria-hidden="true" />
+            <span>that</span>
+            <span className="h-px w-10 bg-[#C9A86A]/70 sm:w-14" aria-hidden="true" />
           </motion.span>
           <motion.span
             initial={
               prefersReducedMotion
                 ? false
-                : { opacity: 0, clipPath: 'inset(0 100% 0 0)' }
+                : { opacity: 0, clipPath: 'inset(-0.45em 100% -0.3em 0)' }
             }
-            animate={{ opacity: 1, clipPath: 'inset(0 0% 0 0)' }}
+            animate={{ opacity: 1, clipPath: 'inset(-0.45em 0% -0.3em 0)' }}
             transition={{
               duration: prefersReducedMotion ? 0.01 : 0.65,
               delay: prefersReducedMotion ? 0 : 0.52,
               ease: EASE_OUT,
             }}
-            className="inline-flex items-center justify-center gap-2.5 sm:gap-4 font-script font-semibold text-[#76242B] text-[clamp(2.65rem,6.6vw,4.85rem)] leading-[1.08] mt-0.5"
+            className="mt-0.5 inline-flex items-center justify-center gap-2.5 overflow-visible px-1 pb-[0.12em] pt-[0.18em] font-['Great_Vibes'] text-[clamp(2.7rem,6.4vw,4.6rem)] font-normal leading-[1.2] text-[#76242B] sm:gap-4"
           >
             <svg
               viewBox="0 0 16 16"
@@ -442,7 +348,7 @@ const HomePage = React.memo(() => {
             >
               <path d="M8 0L9.8 6.2L16 8L9.8 9.8L8 16L6.2 9.8L0 8L6.2 6.2L8 0Z" />
             </svg>
-            <span>last forever.</span>
+            <span>Last Forever</span>
             <motion.span
               initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.45 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -468,7 +374,7 @@ const HomePage = React.memo(() => {
             delay: prefersReducedMotion ? 0 : 0.64,
             ease: EASE_OUT,
           }}
-          className="max-w-[560px] mx-auto text-[#3C3325]/90 font-display text-[17px] sm:text-[19px] leading-[1.6]"
+          className="mx-auto max-w-[560px] font-display text-[15px] leading-[1.45] text-[#3C3325]/90 sm:text-[17px] sm:leading-[1.5]"
         >
           Design personalized, interactive digital letters for the people you love. Crafted like
           vintage stationery, with romantic flourishes and whimsical surprises.
@@ -483,7 +389,7 @@ const HomePage = React.memo(() => {
             delay: prefersReducedMotion ? 0 : 0.74,
             ease: EASE_OUT,
           }}
-          className="mt-8 sm:mt-9"
+          className="mt-3 sm:mt-4"
         >
           <button
             type="button"
@@ -506,110 +412,6 @@ const HomePage = React.memo(() => {
             </span>
           </button>
         </motion.div>
-
-        {/* Four Feature Strip (Scroll-Triggered Sequential Reveal) */}
-        <FeatureStrip />
-
-        {/* Gold Divider with Bow Ornament + Ink-Reveal Closing Quote */}
-        <div
-          ref={closingRef}
-          className="w-full max-w-[460px] mx-auto mt-10 sm:mt-12 flex flex-col items-center"
-        >
-          <div className="flex items-center gap-3 w-full opacity-80" aria-hidden="true">
-            <motion.span
-              initial={prefersReducedMotion ? false : { scaleX: 0 }}
-              animate={closingVisible ? { scaleX: 1 } : { scaleX: 0 }}
-              transition={{
-                duration: prefersReducedMotion ? 0.01 : 0.55,
-                delay: prefersReducedMotion ? 0 : 0.1,
-                ease: EASE_OUT,
-              }}
-              className="h-px flex-1 bg-[#C9A86A]/65 origin-right"
-            />
-            <motion.img
-              initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.75 }}
-              animate={closingVisible ? { opacity: 0.85, scale: 1 } : { opacity: 0, scale: 0.75 }}
-              transition={{
-                duration: prefersReducedMotion ? 0.01 : 0.4,
-                delay: prefersReducedMotion ? 0 : 0.05,
-                ease: EASE_OUT,
-              }}
-              src="/assets/decor/bow.svg"
-              alt=""
-              width="24"
-              height="24"
-            />
-            <motion.span
-              initial={prefersReducedMotion ? false : { scaleX: 0 }}
-              animate={closingVisible ? { scaleX: 1 } : { scaleX: 0 }}
-              transition={{
-                duration: prefersReducedMotion ? 0.01 : 0.55,
-                delay: prefersReducedMotion ? 0 : 0.1,
-                ease: EASE_OUT,
-              }}
-              className="h-px flex-1 bg-[#C9A86A]/65 origin-left"
-            />
-          </div>
-
-          <motion.p
-            initial={
-              prefersReducedMotion
-                ? false
-                : { opacity: 0, clipPath: 'inset(0 100% 0 0)' }
-            }
-            animate={
-              closingVisible
-                ? { opacity: 1, clipPath: 'inset(0 0% 0 0)' }
-                : { opacity: 0, clipPath: 'inset(0 100% 0 0)' }
-            }
-            transition={{
-              duration: prefersReducedMotion ? 0.01 : 0.65,
-              delay: prefersReducedMotion ? 0 : 0.25,
-              ease: EASE_OUT,
-            }}
-            className="mt-5 font-script text-[28px] sm:text-[32px] text-[#5A321F] italic leading-snug"
-          >
-            &ldquo;My dearest,&rdquo;
-          </motion.p>
-
-          <div
-            className="flex items-center justify-center gap-2.5 w-44 mt-2.5 text-[#76242B]/80"
-            aria-hidden="true"
-          >
-            <motion.span
-              initial={prefersReducedMotion ? false : { scaleX: 0 }}
-              animate={closingVisible ? { scaleX: 1 } : { scaleX: 0 }}
-              transition={{
-                duration: prefersReducedMotion ? 0.01 : 0.45,
-                delay: prefersReducedMotion ? 0 : 0.42,
-                ease: EASE_OUT,
-              }}
-              className="h-px flex-1 bg-[#C9A86A]/60 origin-right"
-            />
-            <motion.span
-              initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.45 }}
-              animate={closingVisible ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.45 }}
-              transition={{
-                duration: prefersReducedMotion ? 0.01 : 0.35,
-                delay: prefersReducedMotion ? 0 : 0.62,
-                ease: EASE_OUT,
-              }}
-              className="text-xs inline-block"
-            >
-              ♡
-            </motion.span>
-            <motion.span
-              initial={prefersReducedMotion ? false : { scaleX: 0 }}
-              animate={closingVisible ? { scaleX: 1 } : { scaleX: 0 }}
-              transition={{
-                duration: prefersReducedMotion ? 0.01 : 0.45,
-                delay: prefersReducedMotion ? 0 : 0.42,
-                ease: EASE_OUT,
-              }}
-              className="h-px flex-1 bg-[#C9A86A]/60 origin-left"
-            />
-          </div>
-        </div>
       </div>
     </section>
   );
