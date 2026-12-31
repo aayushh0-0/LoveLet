@@ -7,6 +7,7 @@ import {
   useEditorStore,
 } from '../editor';
 import { handleEditorShortcutKeyDown } from '../../hooks/useEditorShortcuts';
+import { getLetterMessage } from '../../components/editor/letterPagination';
 
 describe('useEditorStore', () => {
   beforeEach(() => {
@@ -145,7 +146,9 @@ describe('useEditorStore', () => {
     expect(state.selectedElementId).toBe(state.pages[1].elements[0].id);
 
     useEditorStore.getState().updatePrimaryMessage('Page two memories');
-    expect(useEditorStore.getState().pages[1].elements[0].content.text).toBe('Page two memories');
+    expect(useEditorStore.getState().pages[0].elements[0].content.text).toBe('Page two memories');
+    expect(useEditorStore.getState().pages[1].elements[0].content.text).toBe('');
+    expect(getLetterMessage(useEditorStore.getState().pages)).toBe('Page two memories');
 
     // Switching active page should not push undo history
     const pastBeforeSwitch = useEditorStore.getState().past.length;
@@ -158,6 +161,32 @@ describe('useEditorStore', () => {
     useEditorStore.getState().removePage(secondPageId);
     expect(useEditorStore.getState().pages).toHaveLength(1);
     expect(useEditorStore.getState().activePageId).toBe(firstPageId);
+  });
+
+  it('stores measured page segments without creating undo steps and recombines them after restore', () => {
+    useEditorStore.getState().updatePrimaryMessage('A complete letter across two pages.');
+    const historyLength = useEditorStore.getState().past.length;
+
+    useEditorStore.getState().reflowPrimaryMessage([
+      'A complete letter ',
+      'across two pages.',
+    ]);
+
+    let state = useEditorStore.getState();
+    expect(state.pages).toHaveLength(2);
+    expect(state.pages[1].id).toMatch(/^auto-page-/);
+    expect(getLetterMessage(state.pages)).toBe('A complete letter across two pages.');
+    expect(state.past).toHaveLength(historyLength);
+
+    state.saveDraftToStorage();
+    state.resetDraft('birthday');
+    expect(state.hydrateDraftFromStorage(null)).toBe(true);
+    expect(getLetterMessage(useEditorStore.getState().pages)).toBe(
+      'A complete letter across two pages.'
+    );
+
+    useEditorStore.getState().reflowPrimaryMessage(['A complete letter across two pages.']);
+    expect(useEditorStore.getState().pages).toHaveLength(1);
   });
 
   it('11. tracks isDirty across edits and saveDraftToStorage', () => {

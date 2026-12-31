@@ -61,6 +61,7 @@ export interface LetterCompositionProps {
   isRevealingNewPage?: boolean;
   revealNonce?: number;
   prefersReducedMotion?: boolean;
+  isPaginationProbe?: boolean;
   liveOverride?: LiveStickerOverride | null;
   readOnly?: boolean;
   onSelectElement?: (elementId: string | null) => void;
@@ -97,6 +98,7 @@ const LetterComposition = React.forwardRef<HTMLElement, LetterCompositionProps>(
       isRevealingNewPage = false,
       revealNonce = 0,
       prefersReducedMotion = false,
+      isPaginationProbe = false,
       liveOverride,
       readOnly = false,
       onSelectElement,
@@ -139,7 +141,7 @@ const LetterComposition = React.forwardRef<HTMLElement, LetterCompositionProps>(
       <div
         ref={frameRef}
         data-letter-canvas-frame
-        data-testid="letter-canvas-frame"
+        data-testid={isPaginationProbe ? undefined : 'letter-canvas-frame'}
         data-canvas-scale={scale}
         className="relative mx-auto w-full max-w-[680px] overflow-visible"
         style={{ height: CANVAS_SIZE * scale }}
@@ -148,7 +150,7 @@ const LetterComposition = React.forwardRef<HTMLElement, LetterCompositionProps>(
           ref={forwardedRef}
           id={canvasId}
           data-letter-canvas
-          data-testid="letter-canvas"
+          data-testid={isPaginationProbe ? undefined : 'letter-canvas'}
           data-canvas-width={CANVAS_SIZE}
           data-canvas-height={CANVAS_SIZE}
           data-template-theme={templateId}
@@ -189,7 +191,7 @@ const LetterComposition = React.forwardRef<HTMLElement, LetterCompositionProps>(
             )}
           </AnimatePresence>
 
-          {environmentalEffect !== 'none' && (
+          {!isPaginationProbe && environmentalEffect !== 'none' && (
             <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-lg">
               <FallingParticles
                 particleTypes={EFFECT_PARTICLE_MAP[environmentalEffect]}
@@ -199,7 +201,7 @@ const LetterComposition = React.forwardRef<HTMLElement, LetterCompositionProps>(
             </div>
           )}
 
-          {showBotanicalTrim && (
+          {showBotanicalTrim && !isPaginationProbe && (
             <div
               data-letter-trim
               id={readOnly ? undefined : 'botanical-corner'}
@@ -282,16 +284,18 @@ const LetterComposition = React.forwardRef<HTMLElement, LetterCompositionProps>(
             className="pointer-events-none absolute inset-[18px] rounded-[4px] border border-[#C9A86A]/30"
           />
 
-          <StickerArtworkLayer
-            elements={page.elements}
-            layerFilter="behind-text"
-            readOnly={readOnly}
-            liveOverride={liveOverride}
-            onSelectElement={onSelectElement}
-            onStartDrag={onStartDrag}
-          />
+          {!isPaginationProbe && (
+            <StickerArtworkLayer
+              elements={page.elements}
+              layerFilter="behind-text"
+              readOnly={readOnly}
+              liveOverride={liveOverride}
+              onSelectElement={onSelectElement}
+              onStartDrag={onStartDrag}
+            />
+          )}
 
-          <div className="pointer-events-none relative z-20 max-w-prose pt-6">
+          <div className="pointer-events-none relative z-20 flex min-h-0 max-w-prose flex-1 flex-col pt-6">
             <div className="mb-5 flex flex-wrap items-center gap-2 pr-32">
               {dateLabel && (
                 <>
@@ -350,7 +354,7 @@ const LetterComposition = React.forwardRef<HTMLElement, LetterCompositionProps>(
               onClick={onFocusBodyInput}
               title={readOnly ? undefined : 'Click to edit message'}
               tabIndex={readOnly ? 0 : undefined}
-              className={`pointer-events-auto max-h-[240px] overflow-y-auto overscroll-contain break-words leading-relaxed [overflow-wrap:anywhere] ${
+              className={`pointer-events-auto min-h-0 flex-1 overflow-hidden break-words leading-relaxed [overflow-wrap:anywhere] ${
                 fontOption.sheetTextClass
               } ${FONT_SIZE_CLASSES[messageStyle.fontSize ?? 'md']} ${
                 TEXT_ALIGN_CLASSES[messageStyle.textAlign ?? 'left']
@@ -376,22 +380,24 @@ const LetterComposition = React.forwardRef<HTMLElement, LetterCompositionProps>(
                 WRITTEN ON LOVELET
               </p>
             </div>
-            {showWaxNote && (
+            {showWaxNote && !isPaginationProbe && (
               <div className="wax-seal-feather-shadow shrink-0 rounded-full">
                 <WaxSeal variant="burgundy-feather" size={42} aria-hidden="true" />
               </div>
             )}
           </footer>
 
-          <StickerArtworkLayer
-            elements={page.elements}
-            layerFilter="in-front-of-text"
-            readOnly={readOnly}
-            liveOverride={liveOverride}
-            onSelectElement={onSelectElement}
-            onStartDrag={onStartDrag}
-          />
-          {selectionOverlay}
+          {!isPaginationProbe && (
+            <StickerArtworkLayer
+              elements={page.elements}
+              layerFilter="in-front-of-text"
+              readOnly={readOnly}
+              liveOverride={liveOverride}
+              onSelectElement={onSelectElement}
+              onStartDrag={onStartDrag}
+            />
+          )}
+          {!isPaginationProbe && selectionOverlay}
           <div className="pointer-events-none absolute inset-0 z-[30] rounded-lg" aria-hidden="true">
             <div className="absolute inset-0 rounded-lg border border-[#C9A86A]/15" />
           </div>

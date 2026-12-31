@@ -6,9 +6,8 @@ import type {
   FontFamilyToken,
   LetterElement,
   LetterElementStyle,
-  PageBackgroundConfig,
 } from '@letters/shared';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, Palette, X } from 'lucide-react';
 import ComposePanel, { type EditorDecorToggles } from '../components/editor/ComposePanel';
 import ConfirmActionModal from '../components/editor/ConfirmActionModal';
 import CreateGuestWarningModal from '../components/editor/CreateGuestWarningModal';
@@ -23,9 +22,11 @@ import {
   toRomanNumeral,
 } from '../components/editor/editorOptions';
 import { renderFormattedLetterText } from '../components/editor/formatLetterText';
+import { getLetterMessage } from '../components/editor/letterPagination';
 import FallingParticles from '../components/FallingParticles';
 import GoldenStardustCanvas from '../components/ui/GoldenStardustCanvas';
 import { useCloudAutosave } from '../hooks/useCloudAutosave';
+import { useViewport } from '../hooks/useMedia';
 import { useEditorShortcuts } from '../hooks/useEditorShortcuts';
 import { lettersApi } from '../lib/api';
 import { useAuthStore } from '../stores/auth';
@@ -45,7 +46,12 @@ const CreatePage = React.memo(() => {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { width: viewportWidth } = useViewport();
+  const isMobileWorkspace = viewportWidth < 768;
 
+  const [mobileWorkspaceView, setMobileWorkspaceView] = React.useState<'design' | 'preview'>(
+    'design'
+  );
   const [isEnvelopeOpen, setIsEnvelopeOpen] = React.useState(false);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = React.useState(false);
   const [isFullscreenPreview, setIsFullscreenPreview] = React.useState(false);
@@ -118,6 +124,7 @@ const CreatePage = React.memo(() => {
   const setActivePage = useEditorStore((state) => state.setActivePage);
   const updateActivePageBackground = useEditorStore((state) => state.updateActivePageBackground);
   const updatePrimaryMessage = useEditorStore((state) => state.updatePrimaryMessage);
+  const reflowPrimaryMessage = useEditorStore((state) => state.reflowPrimaryMessage);
   const updateElementStyle = useEditorStore((state) => state.updateElementStyle);
   const selectElement = useEditorStore((state) => state.selectElement);
   const addStickerElement = useEditorStore((state) => state.addStickerElement);
@@ -421,11 +428,12 @@ const CreatePage = React.memo(() => {
   );
   const activePage = pages[activePageIndex] ?? pages[0];
 
-  const primaryTextElement: LetterElement | undefined =
-    activePage?.elements.find((el) => el.id === selectedElementId && el.type === 'text') ??
-    activePage?.elements.find((el) => el.type === 'text');
-
-  const activeMessage = primaryTextElement?.content.text ?? '';
+  const primaryTextElement: LetterElement | undefined = pages[0]?.elements.find(
+    (el) => el.type === 'text'
+  );
+  const activePageMessage =
+    activePage?.elements.find((el) => el.type === 'text')?.content.text ?? '';
+  const activeMessage = React.useMemo(() => getLetterMessage(pages), [pages]);
   const activeFontFamily =
     primaryTextElement?.styleConfig.fontFamily ?? activeTemplate.defaultFontFamily;
   const activeFontSize = primaryTextElement?.styleConfig.fontSize ?? 'md';
@@ -433,21 +441,7 @@ const CreatePage = React.memo(() => {
   const activeItalic = primaryTextElement?.styleConfig.italic ?? activeTemplate.defaultItalic;
   const activeInkColor = primaryTextElement?.styleConfig.color ?? '#493126';
 
-  const combinedLetterMessage = React.useMemo(
-    () =>
-      pages
-        .map((page) =>
-          page.elements
-            .filter((el) => el.type === 'text' && el.content.text?.trim())
-            .map((el) => el.content.text!.trim())
-            .join('\n\n')
-        )
-        .filter(Boolean)
-        .join('\n\n---\n\n'),
-    [pages]
-  );
-
-  const hasAnyMessage = combinedLetterMessage.length > 0;
+  const hasAnyMessage = activeMessage.trim().length > 0;
 
   const handleSaveDraft = React.useCallback(() => {
     saveDraftToStorage();
@@ -780,13 +774,6 @@ const CreatePage = React.memo(() => {
     [primaryTextElement, updateElementStyle]
   );
 
-  const handlePaperChange = React.useCallback(
-    (config: PageBackgroundConfig) => {
-      updateActivePageBackground(config);
-    },
-    [updateActivePageBackground]
-  );
-
   const handleBotanicalTrimChange = React.useCallback(
     (botanicalTrim: boolean) => {
       updateActivePageBackground({ botanicalTrim });
@@ -1000,10 +987,54 @@ const CreatePage = React.memo(() => {
           </div>
         )}
 
-        {/* Main Two-Column High-Fidelity Editor Workspace (5 cols Left Rail+Controls / 7 cols Right Canvas) */}
-        <div className="flex-1 max-w-[1380px] w-full mx-auto px-3 sm:px-4 lg:px-6 pb-6 pt-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        {!isFullscreenPreview && (
+          <div className="sticky top-0 z-20 mx-auto w-full max-w-[1380px] bg-[#F7E8CF]/95 px-3 py-2 backdrop-blur-sm sm:px-4 md:hidden">
+            <div
+              role="group"
+              aria-label="Letter workspace view"
+              className="flex gap-1 rounded-xl border border-[#C9A86A]/65 bg-[#F2E2C7] p-1 shadow-[inset_0_1px_0_rgba(255,253,248,0.75)]"
+            >
+              <button
+                type="button"
+                aria-controls="letter-editor-controls"
+                aria-pressed={mobileWorkspaceView === 'design'}
+                onClick={() => setMobileWorkspaceView('design')}
+                className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 font-label text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1C24] ${
+                  mobileWorkspaceView === 'design'
+                    ? 'bg-[#7A1C24] text-[#FFF8EE]'
+                    : 'text-[#493126] hover:bg-[#FFFDF8]/75'
+                }`}
+              >
+                <Palette className="h-4 w-4" aria-hidden="true" />
+                Design
+              </button>
+              <button
+                type="button"
+                aria-controls="letter-preview-workspace"
+                aria-pressed={mobileWorkspaceView === 'preview'}
+                onClick={() => setMobileWorkspaceView('preview')}
+                className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 font-label text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1C24] ${
+                  mobileWorkspaceView === 'preview'
+                    ? 'bg-[#7A1C24] text-[#FFF8EE]'
+                    : 'text-[#493126] hover:bg-[#FFFDF8]/75'
+                }`}
+              >
+                <Eye className="h-4 w-4" aria-hidden="true" />
+                Preview
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Main Editor Workspace */}
+        <div className="flex-1 max-w-[1380px] w-full mx-auto px-3 sm:px-4 lg:px-6 pb-6 pt-1 grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
           {!isFullscreenPreview && (
-            <aside className="lg:col-span-5 flex flex-col">
+            <aside
+              id="letter-editor-controls"
+              className={`min-w-0 md:col-span-5 md:flex ${
+                mobileWorkspaceView === 'design' ? 'flex' : 'hidden'
+              }`}
+            >
               <ComposePanel
                 activePageIndex={activePageIndex}
                 totalPages={pages.length}
@@ -1013,6 +1044,9 @@ const CreatePage = React.memo(() => {
                 title={title}
                 activeMessage={activeMessage}
                 closingSignature={closingSignature}
+                isMobileDesignView={
+                  isMobileWorkspace && mobileWorkspaceView === 'design'
+                }
                 activeFontFamily={activeFontFamily}
                 activeFontSize={activeFontSize}
                 activeTextAlign={activeTextAlign}
@@ -1037,7 +1071,6 @@ const CreatePage = React.memo(() => {
                 onTextAlignChange={handleTextAlignChange}
                 onToggleItalic={handleToggleItalic}
                 onInkChange={handleInkChange}
-                onPaperChange={handlePaperChange}
                 onBotanicalTrimChange={handleBotanicalTrimChange}
                 onDecorToggleChange={handleDecorToggleChange}
                 onWaxSealColorChange={handleWaxSealColorChange}
@@ -1051,7 +1084,19 @@ const CreatePage = React.memo(() => {
             </aside>
           )}
 
-          <div className={isFullscreenPreview ? 'lg:col-span-12' : 'lg:col-span-7'}>
+          <div
+            id="letter-preview-workspace"
+            aria-hidden={isMobileWorkspace && mobileWorkspaceView === 'design'}
+            className={`min-w-0 ${
+              isFullscreenPreview ? 'md:col-span-12' : 'md:col-span-7'
+            } ${
+              !isFullscreenPreview && mobileWorkspaceView === 'design'
+                ? 'fixed left-[-10000px] top-0 invisible w-screen pointer-events-none md:visible md:static md:w-auto md:pointer-events-auto'
+                : 'block'
+            } md:block ${
+              !isFullscreenPreview ? 'md:sticky md:top-4 md:self-start' : ''
+            }`}
+          >
             <LetterPreviewDesk
               pages={pages}
               activePage={activePage}
@@ -1083,6 +1128,7 @@ const CreatePage = React.memo(() => {
               onToggleItalic={handleToggleItalic}
               onTextAlignChange={handleTextAlignChange}
               onMessageChange={updatePrimaryMessage}
+              onReflowMessage={reflowPrimaryMessage}
               onSelectPage={setActivePage}
               onAddPage={addPage}
               onRemovePage={removePage}
@@ -1184,7 +1230,7 @@ const CreatePage = React.memo(() => {
               closingSignature={closingSignature}
               dateLabel={previewDateLabel}
               environmentalEffect={environmentalEffect}
-              message={renderFormattedLetterText(activeMessage)}
+              message={renderFormattedLetterText(activePageMessage)}
               messageStyle={{
                 fontFamily: activeFontFamily,
                 fontSize: activeFontSize,
@@ -1237,7 +1283,7 @@ const CreatePage = React.memo(() => {
         isOpen={isEnvelopeOpen}
         recipientName={recipientName}
         letterTitle={title}
-        message={combinedLetterMessage}
+        message={activeMessage}
         closingSignature={closingSignature}
         templateId={templateId}
         envelopeConfig={envelopeConfig}

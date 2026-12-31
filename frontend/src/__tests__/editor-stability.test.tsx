@@ -105,6 +105,8 @@ describe('Editor Stability & Data Integrity Audit Suite', () => {
   const OriginalPointerEvent = window.PointerEvent;
 
   beforeEach(() => {
+    window.innerWidth = 1024;
+    window.innerHeight = 768;
     if (!window.PointerEvent) {
       class MockPointerEvent extends MouseEvent {
         readonly pointerId: number;
@@ -337,7 +339,7 @@ describe('Editor Stability & Data Integrity Audit Suite', () => {
 
     useEditorStore.getState().updateElementContent(firstEl.id, { text: 'First edited' });
     useEditorStore.getState().selectElement(secondEl.id);
-    useEditorStore.getState().updatePrimaryMessage('Second edited');
+    useEditorStore.getState().updateElementContent(secondEl.id, { text: 'Second edited' });
 
     const updatedPage = useEditorStore.getState().pages[0];
     expect(updatedPage.elements.find((e) => e.id === firstEl.id)?.content.text).toBe(
@@ -455,15 +457,22 @@ describe('Editor Stability & Data Integrity Audit Suite', () => {
     expect(butterflyDomAfterResize.style.left).toBe(`${committedButterfly.styleConfig.x}%`);
     expect(butterflyDomAfterResize.style.top).toBe(`${committedButterfly.styleConfig.y}%`);
 
-    // Switch pages -> add Page 2 (confirm dialog), edit Page 2, switch back to Page 1 -> edits & positions preserved
+    // The message field edits the whole letter; measured reflow assigns its continuation to Page 2.
     fireEvent.click(document.getElementById('btn-add-page')!);
     fireEvent.click(document.getElementById('btn-confirm-new-page')!);
     fireEvent.change(document.getElementById('input-body')!, {
-      target: { value: 'Page two memory.' },
+      target: { value: 'Page one heartfelt note.\n\nPage two memory.' },
     });
+    act(() => {
+      useEditorStore.getState().reflowPrimaryMessage([
+        'Page one heartfelt note.\n\n',
+        'Page two memory.',
+      ]);
+    });
+    expect(document.getElementById('preview-body')).toHaveTextContent('Page two memory.');
     fireEvent.click(document.getElementById('btn-prev-page')!);
     expect((document.getElementById('input-body') as HTMLTextAreaElement).value).toBe(
-      'Page one heartfelt note.'
+      'Page one heartfelt note.\n\nPage two memory.'
     );
     expect(document.querySelector(`[data-sticker-id="${butterflyId}"]`)).toBeInTheDocument();
 
@@ -487,7 +496,7 @@ describe('Editor Stability & Data Integrity Audit Suite', () => {
     renderCreate();
 
     expect((document.getElementById('input-body') as HTMLTextAreaElement).value).toBe(
-      'Page one heartfelt note.'
+      'Page one heartfelt note.\n\nPage two memory.'
     );
     const reopenedButterfly = useEditorStore
       .getState()

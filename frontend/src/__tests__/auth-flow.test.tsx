@@ -55,7 +55,7 @@ describe('Phase 2 Frontend Auth & Guest Editing Flows', () => {
 
     const recipientInput = screen.getByLabelText(/Recipient Name/i);
     const titleInput = screen.getByLabelText(/Letter Title/i);
-    const messageInput = screen.getByLabelText(/Message on current page/i);
+    const messageInput = screen.getByLabelText(/Your Message/i);
 
     fireEvent.change(recipientInput, { target: { value: 'Elena' } });
     fireEvent.change(titleInput, { target: { value: 'Happy Birthday' } });
@@ -109,7 +109,7 @@ describe('Phase 2 Frontend Auth & Guest Editing Flows', () => {
     fireEvent.change(screen.getByLabelText(/Recipient Name/i), {
       target: { value: 'Sam' },
     });
-    fireEvent.change(screen.getByLabelText(/Message on current page/i), {
+    fireEvent.change(screen.getByLabelText(/Your Message/i), {
       target: { value: 'Preserved guest draft.' },
     });
 

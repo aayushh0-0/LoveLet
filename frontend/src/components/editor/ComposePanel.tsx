@@ -38,7 +38,6 @@ import {
   STITCH_EFFECT_OPTIONS,
   STITCH_FONT_OPTIONS,
   STITCH_INK_OPTIONS,
-  STITCH_PAPER_OPTIONS,
   STITCH_WAX_SEAL_OPTIONS,
   WRITING_AID_TONES,
   WRITING_INSPIRATION_PROMPTS,
@@ -63,6 +62,7 @@ interface ComposePanelProps {
   title: string;
   activeMessage: string;
   closingSignature: string;
+  isMobileDesignView: boolean;
   activeFontFamily: FontFamilyToken;
   activeFontSize?: LetterElementStyle['fontSize'];
   activeTextAlign?: LetterElementStyle['textAlign'];
@@ -87,7 +87,6 @@ interface ComposePanelProps {
   onTextAlignChange: (textAlign: LetterElementStyle['textAlign']) => void;
   onToggleItalic: () => void;
   onInkChange: (hex: string) => void;
-  onPaperChange: (config: PageBackgroundConfig) => void;
   onBotanicalTrimChange: (enabled: boolean) => void;
   onDecorToggleChange: (patch: Partial<EditorDecorToggles>) => void;
   onWaxSealColorChange: (color: string) => void;
@@ -128,6 +127,7 @@ const ComposePanel: React.FC<ComposePanelProps> = React.memo(({
   title,
   activeMessage,
   closingSignature,
+  isMobileDesignView,
   activeFontFamily,
   activeFontSize = 'md',
   activeTextAlign = 'left',
@@ -158,7 +158,6 @@ const ComposePanel: React.FC<ComposePanelProps> = React.memo(({
   onTextAlignChange,
   onToggleItalic,
   onInkChange,
-  onPaperChange,
   onBotanicalTrimChange,
   onDecorToggleChange,
   onWaxSealColorChange,
@@ -180,6 +179,12 @@ const ComposePanel: React.FC<ComposePanelProps> = React.memo(({
       setActiveTab('details');
     }
   }, [resetTabNonce]);
+
+  React.useEffect(() => {
+    if (isMobileDesignView) {
+      setActiveTab('design');
+    }
+  }, [isMobileDesignView]);
 
   const botanicalTrimEnabled = activeBackground.botanicalTrim !== false;
   const activePresetId = resolveStationeryPresetId(activeBackground.color, templateId);
@@ -225,7 +230,7 @@ const ComposePanel: React.FC<ComposePanelProps> = React.memo(({
   return (
     <section
       aria-label="Letter composition workspace controls"
-      className="studio-panel rounded-2xl border border-[#C9A86A]/65 flex flex-col sm:flex-row overflow-hidden lg:min-h-[780px]"
+      className="studio-panel min-w-0 rounded-2xl border border-[#C9A86A]/65 flex flex-col sm:flex-row overflow-hidden md:max-h-[calc(100dvh-7rem)] md:min-h-0"
     >
       {/* Dedicated 5-Section Vertical Rail (desktop/tablet) / Top Segmented Rail (mobile) */}
       <nav
@@ -264,7 +269,7 @@ const ComposePanel: React.FC<ComposePanelProps> = React.memo(({
       </nav>
 
       {/* Scrollable Editor Content Column */}
-      <div className="flex-1 p-4 sm:p-5 overflow-y-auto editor-scroll">
+      <div className="min-h-0 min-w-0 flex-1 p-3 sm:p-4 lg:p-5 overflow-y-auto editor-scroll">
         {onNewLetter && (
           <div className="mb-3.5 pb-3 border-b border-[#C9A86A]/45 flex items-center justify-between gap-2">
             <div className="min-w-0 flex items-center gap-1.5">
@@ -413,13 +418,13 @@ const ComposePanel: React.FC<ComposePanelProps> = React.memo(({
             <div className="flex items-center justify-between">
               <span className="font-label text-[12px] font-bold text-[#3E2A20]">
                 Your Message{' '}
-                <span className="sr-only">on current page (Page {activePageIndex + 1})</span>
+                <span className="sr-only">across all pages</span>
               </span>
               <span
                 id="char-count"
                 className="font-label text-[11px] font-medium text-[#5A4234] tabular-nums"
               >
-                {activeMessage.length} / 2000
+                {activeMessage.length} characters
               </span>
             </div>
             <textarea
@@ -544,33 +549,36 @@ const ComposePanel: React.FC<ComposePanelProps> = React.memo(({
           </div>
         </div>
 
-        {/* 2. DESIGN PANEL (Stationery Gallery + Paper + Typography + Ink + Borders) */}
+        {/* 2. DESIGN PANEL */}
         <div
           role="tabpanel"
           id="panel-design"
           aria-labelledby="tab-design"
           hidden={activeTab !== 'design'}
-          className={activeTab === 'design' ? 'flex flex-col gap-4' : 'hidden'}
+          className={activeTab === 'design' ? 'flex flex-col gap-3' : 'hidden'}
         >
-          <div>
-            <h2 className="font-serif-editorial text-[22px] font-bold text-[#7A1C24]">
-              Paper &amp; Typography
+          <header>
+            <h2 className="font-serif-editorial text-[20px] font-bold text-[#7A1C24]">
+              Design your letter
             </h2>
             <p className="font-label text-[12px] text-[#5A4234]/80">
-              Browse all 8 stationery sheets, paper grain, ink, and borders.
+              Choose a sheet, then refine its type and finish.
             </p>
-          </div>
+          </header>
 
-          <div>
+          <section aria-labelledby="stationery-gallery-heading">
             <div className="flex items-center justify-between mb-2">
-              <p className="font-label text-[12px] font-bold text-[#3E2A20]">
+              <h3
+                id="stationery-gallery-heading"
+                className="font-label text-[12px] font-bold text-[#3E2A20]"
+              >
                 Stationery Gallery (8 Designs)
-              </p>
+              </h3>
               <span className="font-label text-[10px] font-semibold text-[#7A1C24]">
                 Instant Preview
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
               {STATIONERY_PRESETS.map((preset) => {
                 const isSelected = activePresetId === preset.id;
                 return (
@@ -599,13 +607,13 @@ const ComposePanel: React.FC<ComposePanelProps> = React.memo(({
                       alt={preset.altLabel}
                       loading="lazy"
                       decoding="async"
-                      className="w-full aspect-square object-cover rounded-md mb-1.5"
+                      className="mb-1 w-full aspect-[4/3] rounded-md object-contain"
                     />
-                    <span className="block font-label text-[11px] font-semibold text-[#3E2A20]">
+                    <span className="block font-label text-[10px] font-semibold leading-tight text-[#3E2A20]">
                       {preset.label}
                     </span>
                     {preset.altLabel !== preset.label && (
-                      <span className="block font-label text-[10px] text-[#5A4234]/75">
+                      <span className="block font-label text-[9px] leading-tight text-[#5A4234]/75">
                         {preset.altLabel}
                       </span>
                     )}
@@ -613,42 +621,15 @@ const ComposePanel: React.FC<ComposePanelProps> = React.memo(({
                 );
               })}
             </div>
-          </div>
+          </section>
 
-          <div>
-            <p className="font-label text-[12px] font-bold text-[#3E2A20] mb-2">
-              Paper Texture &amp; Tone
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {STITCH_PAPER_OPTIONS.map((paper) => {
-                const isSelected =
-                  activeBackground.color.toLowerCase() === paper.config.color.toLowerCase();
-                return (
-                  <button
-                    key={paper.id}
-                    type="button"
-                    onClick={() => onPaperChange(paper.config)}
-                    aria-pressed={isSelected}
-                    className={`flex items-center gap-2 rounded-lg p-2 font-label text-[11px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1C24]/55 ${
-                      isSelected
-                        ? 'border-2 border-[#7A1C24] bg-[#FFFDF8] text-[#3E2A20] shadow-sm'
-                        : 'border border-[#C9A86A]/65 bg-[#FFFDF8]/75 text-[#3E2A20] hover:border-[#7A1C24]/60'
-                    }`}
-                  >
-                    <span
-                      className={`h-4 w-4 rounded-full border border-[#C9A86A] ${paper.swatchClass} shrink-0`}
-                    />
-                    <span className="truncate">{paper.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div>
-            <p className="font-label text-[12px] font-bold text-[#3E2A20] mb-2">
+          <section aria-labelledby="typography-selection-heading" className="flex flex-col gap-2.5">
+            <h3
+              id="typography-selection-heading"
+              className="font-label text-[12px] font-bold text-[#3E2A20]"
+            >
               Typography Selection
-            </p>
+            </h3>
             <div className="grid grid-cols-1 gap-2">
               {STITCH_FONT_OPTIONS.map((font) => {
                 const isSelected = activeFontFamily === font.value;
@@ -667,7 +648,7 @@ const ComposePanel: React.FC<ComposePanelProps> = React.memo(({
                       <span className={`block ${font.previewClass} text-[#3E2A20]`}>
                         {font.label}
                       </span>
-                      <span className="block font-label text-[10.5px] text-[#5A4234]/75">
+                      <span className="block font-label text-[10px] text-[#5A4234]/75">
                         {font.subtitle}
                       </span>
                     </div>
@@ -682,7 +663,6 @@ const ComposePanel: React.FC<ComposePanelProps> = React.memo(({
                 );
               })}
             </div>
-          </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -732,12 +712,12 @@ const ComposePanel: React.FC<ComposePanelProps> = React.memo(({
             </div>
           </div>
 
-          <div className="flex items-center justify-between rounded-xl border border-[#C9A86A]/55 bg-[#FFFDF8] px-3.5 py-2.5">
+          <div className="flex items-center justify-between rounded-xl border border-[#C9A86A]/55 bg-[#FFFDF8] px-3 py-2">
             <div>
-              <p className="font-label text-[12px] font-bold text-[#3E2A20]">
+              <p className="font-label text-[11px] font-bold text-[#3E2A20]">
                 Italic script flourish
               </p>
-              <p className="font-label text-[11px] text-[#5A4234]/75">Softly slanted letter body</p>
+              <p className="font-label text-[10px] text-[#5A4234]/75">Softly slanted letter body</p>
             </div>
             <button
               type="button"
@@ -753,9 +733,15 @@ const ComposePanel: React.FC<ComposePanelProps> = React.memo(({
               {activeItalic ? 'On' : 'Off'}
             </button>
           </div>
+          </section>
 
-          <div>
-            <p className="font-label text-[12px] font-bold text-[#3E2A20] mb-1.5">Text Colour</p>
+          <section aria-labelledby="text-colour-heading">
+            <h3
+              id="text-colour-heading"
+              className="mb-1.5 font-label text-[12px] font-bold text-[#3E2A20]"
+            >
+              Text Colour
+            </h3>
             <div className="flex flex-wrap gap-2">
               {STITCH_INK_OPTIONS.map((ink) => {
                 const isSelected = activeInkColor.toLowerCase() === ink.hex.toLowerCase();
@@ -775,12 +761,15 @@ const ComposePanel: React.FC<ComposePanelProps> = React.memo(({
                 );
               })}
             </div>
-          </div>
+          </section>
 
-          <div>
-            <p className="font-label text-[12px] font-bold text-[#3E2A20] mb-1.5">
+          <section aria-labelledby="botanical-trim-heading">
+            <h3
+              id="botanical-trim-heading"
+              className="mb-1.5 font-label text-[12px] font-bold text-[#3E2A20]"
+            >
               Decorative Borders &amp; Botanicals
-            </p>
+            </h3>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -803,7 +792,7 @@ const ComposePanel: React.FC<ComposePanelProps> = React.memo(({
                 Clean Hairline
               </button>
             </div>
-          </div>
+          </section>
         </div>
 
         {/* 3. ELEMENTS PANEL — Scrapbook Decorative Studio + Sheet Accents */}

@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import CreatePage from '../pages/Create';
@@ -72,10 +72,10 @@ describe('Stitch Studio Editor Integration', () => {
     expect(document.getElementById('envelope-recipient')).toHaveTextContent('Clara Vance');
   });
 
-  it('switches across all 5 vertical sidebar tabs and updates typography, paper, elements, and Writing Aid', () => {
+  it('switches across all 5 vertical sidebar tabs and updates typography, ink, elements, and Writing Aid', () => {
     renderCreatePage();
 
-    // Design tab: typography & paper
+    // Design tab: typography & ink
     fireEvent.click(screen.getByRole('tab', { name: 'Design' }));
     fireEvent.click(screen.getByRole('button', { name: /Dancing Script/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Forest' }));
@@ -84,9 +84,7 @@ describe('Stitch Studio Editor Integration', () => {
     const activeEl = useEditorStore.getState().pages[0].elements[0];
     expect(activeEl.styleConfig.fontFamily).toBe('script');
     expect(activeEl.styleConfig.color).toBe('#2D5A27');
-
-    fireEvent.click(screen.getByRole('button', { name: /^Parchment$/i }));
-    expect(document.getElementById('paper-status-label')).toHaveTextContent('Parchment');
+    expect(document.getElementById('preview-body')).toHaveStyle({ color: '#2D5A27' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Clean Hairline' }));
     expect(document.getElementById('botanical-corner')).toBeNull();
@@ -106,7 +104,35 @@ describe('Stitch Studio Editor Integration', () => {
     expect(useEditorStore.getState().envelopeConfig.waxSealColor).toBe('#C9A86A');
   });
 
-  it('supports multi-page navigation, Add Page, Preview modal, and Roman numeral sheet indicators', () => {
+  it('removes standalone paper-tone controls and switches between design and preview views', () => {
+    renderCreatePage();
+
+    expect(screen.queryByText('Paper Texture & Tone')).not.toBeInTheDocument();
+    [
+      'Butter Cream',
+      'Parchment',
+      'Golden Cream',
+      'Vintage Sepia',
+      'Blossom Blush',
+      'Pressed Sage',
+      'Botanical Sage',
+      'Vintage Tea',
+      'Ivory Cotton',
+    ].forEach((paperName) => {
+      expect(screen.queryByRole('button', { name: new RegExp(`^${paperName}$`) })).toBeNull();
+    });
+
+    const workspaceView = screen.getByRole('group', { name: 'Letter workspace view' });
+    const previewButton = within(workspaceView).getByRole('button', { name: 'Preview' });
+    fireEvent.click(previewButton);
+    expect(previewButton).toHaveAttribute('aria-pressed', 'true');
+
+    const designButton = within(workspaceView).getByRole('button', { name: 'Design' });
+    fireEvent.click(designButton);
+    expect(designButton).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('supports document-wide editing, manual page navigation, Preview modal, and page indicators', () => {
     renderCreatePage();
 
     fireEvent.change(screen.getByLabelText(/Your Message/i), {
@@ -118,10 +144,10 @@ describe('Stitch Studio Editor Integration', () => {
     expect(document.getElementById('page-badge-panel')).toHaveTextContent('Page 2 of 2');
     expect(document.getElementById('sheet-page-number')).toHaveTextContent('Sheet II');
 
-    fireEvent.change(screen.getByLabelText(/Your Message/i), {
-      target: { value: 'Page two text.' },
-    });
-    expect(document.getElementById('preview-body')).toHaveTextContent('Page two text.');
+    expect(screen.getByLabelText(/Your Message/i)).toHaveValue('Page one text.');
+    expect(document.getElementById('preview-body')).toHaveTextContent(
+      'Your heartfelt message will appear here as you write...'
+    );
 
     // Preview button opens full-sheet preview modal
     fireEvent.click(document.getElementById('btn-preview-letter')!);
@@ -133,7 +159,41 @@ describe('Stitch Studio Editor Integration', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Previous page' }));
     expect(document.getElementById('page-badge-panel')).toHaveTextContent('Page 1 of 2');
     expect(document.getElementById('sheet-page-number')).toHaveTextContent('Sheet I');
-    expect(document.getElementById('preview-body')).toHaveTextContent('Page one text.');
+  });
+
+  it('does not offer destructive removal for auto-paginated pages', () => {
+    renderCreatePage();
+
+    act(() => {
+      const editor = useEditorStore.getState();
+      editor.updatePrimaryMessage('Content that continues onto a second page.');
+      editor.reflowPrimaryMessage(['Content that continues ', 'onto a second page.']);
+    });
+
+    expect(useEditorStore.getState().pages).toHaveLength(2);
+    expect(useEditorStore.getState().pages[1].id).toMatch(/^auto-page-/);
+    expect(screen.queryByRole('button', { name: /Remove page/i })).not.toBeInTheDocument();
+    expect(document.getElementById('preview-body')).toHaveTextContent('Content that continues');
+  });
+
+  it('keeps the editor document and selected preview page synchronized after reflow', async () => {
+    renderCreatePage();
+
+    fireEvent.change(screen.getByLabelText(/Your Message/i), {
+      target: { value: 'First page carries on to the second page.' },
+    });
+    act(() => {
+      useEditorStore.getState().reflowPrimaryMessage(['First page carries ', 'on to the second page.']);
+    });
+
+    expect(screen.getByLabelText(/Your Message/i)).toHaveValue(
+      'First page carries on to the second page.'
+    );
+    expect(document.getElementById('preview-body')).toHaveTextContent('First page carries');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(document.getElementById('preview-body')).toHaveTextContent('on to the second page.');
+    expect(document.getElementById('page-badge-panel')).toHaveTextContent('Page 2 of 2');
   });
 
   it('supports Undo/Redo, 8 stationery styles without text loss, formatting toolbar, and Save Draft', () => {
@@ -275,10 +335,7 @@ describe('Stitch Studio Editor Integration', () => {
     expect(sheet.style.backgroundImage).toContain('/assets/stationery/butter-cream-2400x3360.jpg');
 
     fireEvent.click(screen.getByRole('tab', { name: 'Design' }));
-    fireEvent.click(screen.getByRole('button', { name: /Ivory Cotton/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Minimal Ivory' }));
     expect(sheet.style.backgroundImage).toContain('/assets/stationery/ivory-cotton-2400x3360.jpg');
-
-    fireEvent.click(screen.getByRole('button', { name: /^Parchment$/i }));
-    expect(sheet.style.backgroundImage).toContain('/assets/stationery/parchment-2400x3360.jpg');
   });
 });

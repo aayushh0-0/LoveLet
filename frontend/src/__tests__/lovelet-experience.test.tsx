@@ -199,9 +199,15 @@ describe('LoveLet Stitch Navbar, New Page Animation & New Letter Reset', () => {
     // Duplicate triggers are prevented while animation is playing
     expect(document.getElementById('btn-add-page')).toBeDisabled();
 
-    // User can type immediately during/after reveal without interruption
+    // The editor accepts the whole letter immediately; pagination places its continuation.
     fireEvent.change(document.getElementById('input-body')!, {
-      target: { value: 'Fresh second sheet words.' },
+      target: { value: 'Page one stays unchanged.\n\nFresh second sheet words.' },
+    });
+    act(() => {
+      useEditorStore.getState().reflowPrimaryMessage([
+        'Page one stays unchanged.\n\n',
+        'Fresh second sheet words.',
+      ]);
     });
     expect(document.getElementById('preview-body')).toHaveTextContent('Fresh second sheet words.');
 

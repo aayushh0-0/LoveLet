@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { motion } from 'framer-motion';
+import { renderToStaticMarkup } from 'react-dom/server';
 import {
   AlignCenter,
   AlignLeft,
@@ -41,6 +42,10 @@ import {
   resolvePaperLabel,
 } from './editorOptions';
 import { renderFormattedLetterText } from './formatLetterText';
+import {
+  paginateLetterText,
+  serializeLetterPageRange,
+} from './letterPagination';
 import {
   StickerSelectionOverlay,
   useStickerInteraction,
@@ -88,6 +93,7 @@ interface LetterPreviewDeskProps {
   onToggleItalic: () => void;
   onTextAlignChange: (align: NonNullable<LetterElementStyle['textAlign']>) => void;
   onMessageChange: (text: string) => void;
+  onReflowMessage: (segments: string[]) => void;
   onSelectPage: (pageId: string) => void;
   onAddPage: () => void;
   onRemovePage: (pageId: string) => void;
@@ -160,6 +166,7 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = React.memo(({
   onToggleItalic,
   onTextAlignChange,
   onMessageChange,
+  onReflowMessage,
   onSelectPage,
   onAddPage,
   onRemovePage,
@@ -195,8 +202,197 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = React.memo(({
   const headingMenuRef = React.useRef<HTMLDivElement | null>(null);
   const linkPopoverRef = React.useRef<HTMLDivElement | null>(null);
   const letterSheetRef = React.useRef<HTMLElement | null>(null);
+  const firstPageProbeRef = React.useRef<HTMLElement | null>(null);
+  const continuationPageProbeRef = React.useRef<HTMLElement | null>(null);
+  const alternateContinuationProbeRef = React.useRef<HTMLElement | null>(null);
   const prevPageCountRef = React.useRef(pages.length);
   const pendingNewPageRevealRef = React.useRef(false);
+  const [pageCapacities, setPageCapacities] = React.useState<[number, number, number]>([
+    0, 0, 0,
+  ]);
+  const [pageMeasureWidths, setPageMeasureWidths] = React.useState<[number, number, number]>([
+    0, 0, 0,
+  ]);
+  const [paginationRevision, setPaginationRevision] = React.useState(0);
+
+  const firstProbePage = pages[0] ?? activePage;
+  const continuationProbePage = pages[1] ?? firstProbePage;
+  const firstHasTrim = firstProbePage.backgroundConfig.botanicalTrim !== false;
+  const continuationHasTrim = continuationProbePage.backgroundConfig.botanicalTrim !== false;
+  const alternateContinuationHasTrim = !continuationHasTrim;
+  const alternateContinuationProbePage = React.useMemo(
+    () => ({
+      ...continuationProbePage,
+      backgroundConfig: {
+        ...continuationProbePage.backgroundConfig,
+        botanicalTrim: alternateContinuationHasTrim,
+      },
+    }),
+    [continuationProbePage, alternateContinuationHasTrim]
+  );
+
+  React.useLayoutEffect(() => {
+    let isMounted = true;
+    const getBody = (sheet: HTMLElement | null) =>
+      sheet?.querySelector<HTMLElement>('[data-letter-message]') ?? null;
+    const firstBody = getBody(firstPageProbeRef.current);
+    const continuationBody = getBody(continuationPageProbeRef.current);
+    const alternateContinuationBody = getBody(alternateContinuationProbeRef.current);
+    if (!firstBody || !continuationBody || !alternateContinuationBody) return undefined;
+
+    const updateCapacities = () => {
+      if (!isMounted) return;
+      const next: [number, number, number] = [
+        firstBody.clientHeight,
+        continuationBody.clientHeight,
+        alternateContinuationBody.clientHeight,
+      ];
+      const nextWidths: [number, number, number] = [
+        firstBody.clientWidth,
+        continuationBody.clientWidth,
+        alternateContinuationBody.clientWidth,
+      ];
+      setPageCapacities((current) =>
+        current.every((value, index) => value === next[index]) ? current : next
+      );
+      setPageMeasureWidths((current) =>
+        current.every((value, index) => value === nextWidths[index]) ? current : nextWidths
+      );
+    };
+
+    updateCapacities();
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateCapacities) : null;
+    observer?.observe(firstBody);
+    observer?.observe(continuationBody);
+    observer?.observe(alternateContinuationBody);
+    const handleWindowResize = () => {
+      updateCapacities();
+      setPaginationRevision((revision) => revision + 1);
+    };
+    window.addEventListener('resize', handleWindowResize);
+    void document.fonts?.ready.then(updateCapacities);
+
+    return () => {
+      isMounted = false;
+      observer?.disconnect();
+      window.removeEventListener('resize', handleWindowResize);
+    };
+  }, [
+    activeFontFamily,
+    activeFontSize,
+    activeItalic,
+    activeTextAlign,
+    closingSignature,
+    decorToggles.showFloral,
+    decorToggles.showStamp,
+    decorToggles.showWaxNote,
+    firstHasTrim,
+    pages[0]?.id,
+    recipientName,
+    title,
+    continuationHasTrim,
+    alternateContinuationHasTrim,
+    pages[1]?.id,
+  ]);
+
+  React.useLayoutEffect(() => {
+    if (
+      !activeMessage ||
+      pageCapacities.some((capacity) => capacity <= 0) ||
+      pageMeasureWidths.some((width) => width <= 0)
+    ) {
+      return;
+    }
+
+    const createMeasureElement = (sheet: HTMLElement | null) => {
+      const body = sheet?.querySelector<HTMLElement>('[data-letter-message]');
+      if (!body || body.clientWidth <= 0) return null;
+      const measureElement = body.cloneNode(false) as HTMLElement;
+      measureElement.removeAttribute('id');
+      Object.assign(measureElement.style, {
+        position: 'fixed',
+        left: '-10000px',
+        top: '0',
+        display: 'block',
+        flex: 'none',
+        width: `${body.clientWidth}px`,
+        height: 'auto',
+        minHeight: '0',
+        maxHeight: 'none',
+        overflow: 'visible',
+        transform: 'none',
+        boxSizing: 'border-box',
+      });
+      document.body.appendChild(measureElement);
+      return measureElement;
+    };
+
+    const measures = [
+      createMeasureElement(firstPageProbeRef.current),
+      createMeasureElement(continuationPageProbeRef.current),
+      createMeasureElement(alternateContinuationProbeRef.current),
+    ];
+    if (measures.some((measure) => !measure)) {
+      measures.forEach((measure) => measure?.remove());
+      return;
+    }
+
+    try {
+      const defaultContinuationCapacity =
+        firstHasTrim === continuationHasTrim ? pageCapacities[1] : pageCapacities[2];
+      const pageCapacitiesByIndex = [
+        pageCapacities[0],
+        ...pages.slice(1).map((page) =>
+          (page.backgroundConfig.botanicalTrim !== false) === continuationHasTrim
+            ? pageCapacities[1]
+            : pageCapacities[2]
+        ),
+        defaultContinuationCapacity,
+      ];
+      const ranges = paginateLetterText(
+        activeMessage,
+        pageCapacitiesByIndex,
+        (text, start, end, page) => {
+        const pageHasTrim = (pages[page] ?? firstProbePage).backgroundConfig.botanicalTrim !== false;
+        const measureIndex =
+          page === 0 ? 0 : pageHasTrim === continuationHasTrim ? 1 : 2;
+        const measureElement = measures[measureIndex]!;
+        const candidate = serializeLetterPageRange(text, start, end);
+        measureElement.innerHTML = renderToStaticMarkup(renderFormattedLetterText(candidate));
+        return Math.max(
+          measureElement.scrollHeight,
+          measureElement.getBoundingClientRect().height
+        );
+        }
+      );
+      onReflowMessage(
+        ranges.map(({ start, end }) => serializeLetterPageRange(activeMessage, start, end))
+      );
+    } finally {
+      measures.forEach((measure) => measure?.remove());
+    }
+  }, [
+    activeFontFamily,
+    activeFontSize,
+    activeItalic,
+    activeMessage,
+    activeTextAlign,
+    closingSignature,
+    decorToggles.showFloral,
+    decorToggles.showStamp,
+    decorToggles.showWaxNote,
+    firstHasTrim,
+    onReflowMessage,
+    pageCapacities,
+    pageMeasureWidths,
+    paginationRevision,
+    recipientName,
+    title,
+    continuationHasTrim,
+    firstProbePage,
+    pages,
+  ]);
 
   React.useEffect(() => {
     const prevCount = prevPageCountRef.current;
@@ -264,6 +460,7 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = React.memo(({
   const showTornCorner = showBotanicalTrim && decorToggles.showTornCorner;
   const showRibbon = showBotanicalTrim && decorToggles.showRibbon !== false;
   const showWaxNote = decorToggles.showWaxNote !== false;
+  const hasAutomaticPages = pages.some((page) => page.id.startsWith('auto-page-'));
 
   const todayLabel = React.useMemo(() => {
     try {
@@ -370,9 +567,11 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = React.memo(({
     }
   };
 
+  const activePageMessage =
+    activePage.elements.find((element) => element.type === 'text')?.content.text ?? '';
   const renderedFormattedMessage = React.useMemo(
-    () => renderFormattedLetterText(activeMessage),
-    [activeMessage]
+    () => renderFormattedLetterText(activePageMessage),
+    [activePageMessage]
   );
 
   const handleCommitRotation = React.useCallback(
@@ -824,7 +1023,7 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = React.memo(({
       </div>
 
       {/* Bottom Action Bar (Pagination + Add Page + Preview + Save Draft + Continue to Envelope) */}
-      <div className="studio-panel rounded-2xl border border-[#C9A86A]/55 px-3 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+      <div className="studio-panel min-w-0 rounded-2xl border border-[#C9A86A]/55 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           <div className="inline-flex items-center gap-1 rounded-lg border border-[#C9A86A]/70 bg-[#FFFDF8] px-1 py-1 font-label text-[11px] font-semibold text-[#3E2A20] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] whitespace-nowrap">
             <button
@@ -850,7 +1049,7 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = React.memo(({
             >
               <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
-            {pages.length > 1 && (
+            {pages.length > 1 && !hasAutomaticPages && (
               <button
                 type="button"
                 onClick={() => onRemovePage(activePage.id)}
@@ -875,7 +1074,7 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = React.memo(({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+        <div className="flex min-w-0 w-full flex-wrap items-center gap-1.5 xl:w-auto xl:shrink-0">
           <button
             type="button"
             id="btn-preview-letter"
@@ -907,6 +1106,94 @@ const LetterPreviewDesk: React.FC<LetterPreviewDeskProps> = React.memo(({
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
+      </div>
+
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed left-[-10000px] top-0 z-[-1] w-[680px]"
+        style={{ visibility: 'hidden' }}
+      >
+        <LetterComposition
+          ref={firstPageProbeRef}
+          canvasId="letter-pagination-first-probe"
+          page={firstProbePage}
+          pageIndex={0}
+          templateId={templateId}
+          title={title}
+          recipientName={recipientName}
+          closingSignature={closingSignature}
+          dateLabel={todayLabel}
+          environmentalEffect="none"
+          message={null}
+          messageStyle={{
+            fontFamily: activeFontFamily,
+            fontSize: activeFontSize,
+            textAlign: activeTextAlign,
+            italic: activeItalic,
+            color: activeInkColor,
+          }}
+          showStamp={firstHasTrim && decorToggles.showStamp}
+          showFloral={firstHasTrim && decorToggles.showFloral}
+          showTornCorner={false}
+          showRibbon={false}
+          showWaxNote={false}
+          readOnly
+          isPaginationProbe
+        />
+        <LetterComposition
+          ref={continuationPageProbeRef}
+          canvasId="letter-pagination-continuation-probe"
+          page={continuationProbePage}
+          pageIndex={1}
+          templateId={templateId}
+          title={title}
+          recipientName={recipientName}
+          closingSignature={closingSignature}
+          dateLabel={todayLabel}
+          environmentalEffect="none"
+          message={null}
+          messageStyle={{
+            fontFamily: activeFontFamily,
+            fontSize: activeFontSize,
+            textAlign: activeTextAlign,
+            italic: activeItalic,
+            color: activeInkColor,
+          }}
+          showStamp={continuationHasTrim && decorToggles.showStamp}
+          showFloral={continuationHasTrim && decorToggles.showFloral}
+          showTornCorner={false}
+          showRibbon={false}
+          showWaxNote={false}
+          readOnly
+          isPaginationProbe
+        />
+        <LetterComposition
+          ref={alternateContinuationProbeRef}
+          canvasId="letter-pagination-alternate-continuation-probe"
+          page={alternateContinuationProbePage}
+          pageIndex={1}
+          templateId={templateId}
+          title={title}
+          recipientName={recipientName}
+          closingSignature={closingSignature}
+          dateLabel={todayLabel}
+          environmentalEffect="none"
+          message={null}
+          messageStyle={{
+            fontFamily: activeFontFamily,
+            fontSize: activeFontSize,
+            textAlign: activeTextAlign,
+            italic: activeItalic,
+            color: activeInkColor,
+          }}
+          showStamp={alternateContinuationHasTrim && decorToggles.showStamp}
+          showFloral={alternateContinuationHasTrim && decorToggles.showFloral}
+          showTornCorner={false}
+          showRibbon={false}
+          showWaxNote={false}
+          readOnly
+          isPaginationProbe
+        />
       </div>
 
       <ConfirmActionModal

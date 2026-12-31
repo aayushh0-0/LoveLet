@@ -123,6 +123,7 @@ export interface EditorState extends EditorSnapshot {
   updateActivePageBackground: (patch: Partial<PageBackgroundConfig>) => void;
   selectElement: (elementId: string | null) => void;
   updatePrimaryMessage: (text: string) => void;
+  reflowPrimaryMessage: (segments: string[]) => void;
   updateElementContent: (elementId: string, contentPatch: Partial<LetterElementContent>) => void;
   updateElementStyle: (elementId: string, stylePatch: Partial<LetterElementStyle>) => void;
   addTextElement: (initialText?: string) => void;
@@ -836,7 +837,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   addPage: () =>
     set((state) =>
       applyMutation(state, (draft) => {
-        const newPage = createDefaultPage(draft.templateId, draft.pages.length);
+        const newPage = createDefaultPage(
+          draft.templateId,
+          draft.pages.length,
+          createId('manual-page')
+        );
         draft.pages = [...draft.pages, newPage];
         draft.activePageId = newPage.id;
         draft.selectedElementId = newPage.elements[0]?.id ?? null;
@@ -897,71 +902,213 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   updatePrimaryMessage: (text) =>
     set((state) => {
-      const pageIndex = state.pages.findIndex((p) => p.id === state.activePageId);
-      const targetIndex = pageIndex >= 0 ? pageIndex : 0;
-      const targetPage = state.pages[targetIndex];
+      const targetPage = state.pages[0];
       if (!targetPage) return state;
+      const targetElement = targetPage.elements.find((el) => el.type === 'text');
+      const nextPages = state.pages.map((page, index) => {
+        if (index === 0) {
+          if (targetElement) {
+            return {
+              ...page,
+              elements: page.elements.map((element) =>
+                element.id === targetElement.id
+                  ? { ...element, content: { ...element.content, text } }
+                  : element
+              ),
+            };
+          }
 
-      const selectedText = targetPage.elements.find(
-        (el) => el.id === state.selectedElementId && el.type === 'text'
-      );
-      const firstText = targetPage.elements.find((el) => el.type === 'text');
-      const targetElement = selectedText ?? firstText;
-
-      if (targetElement) {
-        const currentText = targetElement.content.text ?? '';
-        if (currentText === text && state.selectedElementId === targetElement.id) {
-          return state;
-        }
-        const nextPages = state.pages.map((page, idx) => {
-          if (idx !== targetIndex) return page;
-          return {
-            ...page,
-            elements: page.elements.map((el) =>
-              el.id === targetElement.id
-                ? { ...el, content: { ...el.content, text } }
-                : el
-            ),
+          const template = INITIAL_TEMPLATES[state.templateId];
+          const newElement: LetterElement = {
+            id: createId('el'),
+            pageId: page.id,
+            type: 'text',
+            content: { text },
+            styleConfig: {
+              fontFamily: template.defaultFontFamily,
+              fontSize: 'md',
+              textAlign: 'center',
+              color: '#3C3325',
+              italic: template.defaultItalic,
+            },
+            orderIndex: page.elements.length,
           };
-        });
-        return commitMutation(
-          state,
-          {
-            ...extractSnapshotRef(state),
-            pages: nextPages,
-            selectedElementId: targetElement.id,
-          },
-          true
-        );
+          return { ...page, elements: [...page.elements, newElement] };
+        }
+
+        return {
+          ...page,
+          elements: page.elements.map((element) =>
+            element.type === 'text'
+              ? { ...element, content: { ...element.content, text: '' } }
+              : element
+          ),
+        };
+      });
+
+      if (
+        targetElement?.content.text === text &&
+        nextPages.every(
+          (page, index) =>
+            index === 0 ||
+            page.elements.every(
+              (element) => element.type !== 'text' || element.content.text === ''
+            )
+        )
+      ) {
+        return state;
       }
 
-      const template = INITIAL_TEMPLATES[state.templateId];
-      const newEl: LetterElement = {
-        id: createId('el'),
-        pageId: targetPage.id,
-        type: 'text',
-        content: { text },
-        styleConfig: {
-          fontFamily: template.defaultFontFamily,
-          fontSize: 'md',
-          textAlign: 'center',
-          color: '#3C3325',
-          italic: template.defaultItalic,
-        },
-        orderIndex: targetPage.elements.length,
-      };
-      const nextPages = state.pages.map((page, idx) =>
-        idx === targetIndex ? { ...page, elements: [...page.elements, newEl] } : page
-      );
       return commitMutation(
         state,
-        {
-          ...extractSnapshotRef(state),
-          pages: nextPages,
-          selectedElementId: newEl.id,
-        },
+        { ...extractSnapshotRef(state), pages: nextPages },
         true
       );
+    }),
+
+  reflowPrimaryMessage: (segments) =>
+    set((state) => {
+      const normalizedSegments = segments.length > 0 ? segments : [''];
+      const firstPage = state.pages[0];
+      if (!firstPage) return state;
+      const firstText = firstPage.elements.find((element) => element.type === 'text');
+      const retainedManualPageCount = state.pages.reduce(
+        (count, page, index) =>
+          index > 0 &&
+          (page.id.startsWith('manual-page-') ||
+            page.elements.some((element) => element.type !== 'text'))
+            ? index + 1
+            : count,
+        1
+      );
+      const pageCount = Math.max(normalizedSegments.length, retainedManualPageCount);
+      const nextPages = state.pages.slice(0, pageCount);
+
+      while (nextPages.length < pageCount) {
+        const page = createDefaultPage(
+          state.templateId,
+          nextPages.length,
+          createId('auto-page')
+        );
+        page.backgroundConfig = { ...firstPage.backgroundConfig };
+        page.elements = page.elements.map((element) =>
+          element.type === 'text' && firstText
+            ? { ...element, styleConfig: { ...firstText.styleConfig } }
+            : element
+        );
+        nextPages.push(page);
+      }
+
+      const idMap = new Map<string, string>();
+      const reflowedPages = nextPages.map((page, index) => {
+        let pageId = page.id;
+        if (index > 0 && index < normalizedSegments.length && !pageId.startsWith('auto-page-')) {
+          pageId = createId('auto-page');
+          idMap.set(page.id, pageId);
+        }
+        const messageElement = page.elements.find((element) => element.type === 'text');
+        const elements = messageElement
+          ? page.elements.map((element) => {
+              if (element.type !== 'text') return element;
+              if (element.id !== messageElement.id) {
+                return {
+                  ...element,
+                  content: {
+                    ...element.content,
+                    text: index < normalizedSegments.length ? '' : element.content.text ?? '',
+                  },
+                };
+              }
+              return {
+                ...element,
+                pageId,
+                content: {
+                  ...element.content,
+                  text: normalizedSegments[index] ?? '',
+                },
+                styleConfig: firstText
+                  ? { ...element.styleConfig, ...firstText.styleConfig }
+                  : element.styleConfig,
+              };
+            })
+          : [
+              ...page.elements,
+              {
+                id: createId('el'),
+                pageId,
+                type: 'text' as const,
+                content: { text: normalizedSegments[index] ?? '' },
+                styleConfig: firstText
+                  ? { ...firstText.styleConfig }
+                  : {
+                      fontFamily: INITIAL_TEMPLATES[state.templateId].defaultFontFamily,
+                      fontSize: 'md' as const,
+                      textAlign: 'center' as const,
+                      color: '#3C3325',
+                      italic: INITIAL_TEMPLATES[state.templateId].defaultItalic,
+                    },
+                orderIndex: page.elements.length,
+              },
+            ];
+
+        return {
+          ...page,
+          id: pageId,
+          orderIndex: index,
+          elements: elements.map((element) => ({
+            ...element,
+            pageId,
+          })),
+        };
+      });
+
+      const activePageId = idMap.get(state.activePageId) ?? state.activePageId;
+      const hasChanged =
+        reflowedPages.length !== state.pages.length ||
+        reflowedPages.some((page, index) => {
+          const oldPage = state.pages[index];
+          return (
+            !oldPage ||
+            page.id !== oldPage.id ||
+            page.elements.length !== oldPage.elements.length ||
+            page.elements.some((element, elementIndex) => {
+              const oldElement = oldPage.elements[elementIndex];
+              return (
+                !oldElement ||
+                element.id !== oldElement.id ||
+                element.pageId !== oldElement.pageId ||
+                element.content.text !== oldElement.content.text ||
+                element.styleConfig.fontFamily !== oldElement.styleConfig.fontFamily ||
+                element.styleConfig.fontSize !== oldElement.styleConfig.fontSize ||
+                element.styleConfig.textAlign !== oldElement.styleConfig.textAlign ||
+                element.styleConfig.color !== oldElement.styleConfig.color ||
+                element.styleConfig.italic !== oldElement.styleConfig.italic
+              );
+            })
+          );
+        });
+      if (!hasChanged) return state;
+
+      const activePageExists = reflowedPages.some((page) => page.id === activePageId);
+      const nextActivePageId = activePageExists ? activePageId : reflowedPages[0].id;
+      const activePage = reflowedPages.find((page) => page.id === nextActivePageId)!;
+      const selectedElementId = activePage.elements.some(
+        (element) => element.id === state.selectedElementId
+      )
+        ? state.selectedElementId
+        : activePage.elements.find((element) => element.type === 'text')?.id ?? null;
+
+      return {
+        pages: reflowedPages,
+        elements: flattenElements(reflowedPages),
+        activePageId: nextActivePageId,
+        selectedElementId,
+        isDirty: true,
+        cloudDirty: true,
+        editSeq: state.editSeq + 1,
+        cloudSaveStatus: state.cloudSaveStatus === 'conflict' ? 'conflict' : 'unsaved',
+        cloudSaveError: null,
+      };
     }),
 
   updateElementContent: (elementId, contentPatch) =>
